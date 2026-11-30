@@ -13,7 +13,7 @@ rev = "2c606141936f1eeef17fa3043a72095b4765b9c2"
 [[instructions]]
 path = "instructions.md"
 
-[initial-prompt]
+[prompt]
 path = "prompts/initial.md"
 
 [skills.ponytail-review]

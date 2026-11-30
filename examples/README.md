@@ -4,14 +4,14 @@ Each directory here is an agent project: a `pandra.toml` with the files it names
 
 | Agent | What it does |
 | --- | --- |
-| [hello-world](hello-world/) | Greets you with a card that shows Pandra delivered its instructions, its skill, and its initial prompt. |
+| [hello-world](hello-world/) | Greets you with a card that shows Pandra delivered its instructions, its skill, and its prompt. |
 | [reviewer](reviewer/) | Reviews the changes in your repository, built from widely recommended parts: Karpathy's coding guidelines, the ponytail-review skill, and the Context7 MCP server. |
 
 ## hello-world
 
-The smallest agent that uses every part a definition usually has: instructions (`instructions.md`), one skill (`skills/greet`), and an initial prompt (`prompts/initial.md`). It reads and changes nothing in the workspace.
+The smallest agent that uses every part a definition usually has: instructions (`instructions.md`), one skill (`skills/greet`), and a prompt (`prompts/initial.md`). It reads and changes nothing in the workspace.
 
-Run it headless. The initial prompt is the message, so no `--prompt` is needed, and the answer goes to stdout:
+Run it headless. The agent's prompt is the message, so no `--prompt` is needed, and the answer goes to stdout:
 
 ```sh
 pandra run github.com/pandra-io/pandra/examples/hello-world --harness claude-code
@@ -33,9 +33,9 @@ Hope my-project is treating you well today, Boop!
 
 Each part of the answer shows that one part of the agent arrived:
 
-- "Beep" and "Boop" are words of a made-up language that only the skill defines, and the initial prompt, `Say hello.`, does not name the skill, so they show that the harness loaded the skill and chose it by its description.
+- "Beep" and "Boop" are words of a made-up language that only the skill defines, and the prompt, `Say hello.`, does not name the skill, so they show that the harness loaded the skill and chose it by its description.
 - The last line comes from the instructions.
-- The answer itself shows that the initial prompt was sent.
+- The answer itself shows that the prompt was sent.
 
 To check that `--prompt-append` reaches the agent, ask for the sentence in another language:
 
@@ -56,7 +56,7 @@ It is made of parts that many coding-agent setups recommend, each pinned in `pan
 | Instructions | `instructions.md` | What to review, the form of the review, and that a headless run states its assumptions instead of asking |
 | Skill | [`ponytail-review`](https://github.com/DietrichGebert/ponytail/tree/v5.3.3/skills/ponytail-review) of DietrichGebert/ponytail, at `v5.3.3` | A review in order of importance: correct, safe, holds under load, tested, fast, lean |
 | MCP server | [`io.github.upstash/context7`](https://github.com/upstash/context7) 4.7.0, remote | Current documentation of the libraries a change uses, so the reviewer checks an API instead of guessing |
-| Initial prompt | `prompts/initial.md` | "Review the uncommitted changes in the workspace. If there are none, review the last commit." |
+| Prompt | `prompts/initial.md` | "Review the uncommitted changes in the workspace. If there are none, review the last commit." |
 
 Run it headless from inside the repository to review:
 
@@ -65,7 +65,7 @@ cd ~/src/my-project
 pandra run github.com/pandra-io/pandra/examples/reviewer --harness codex > review.md
 ```
 
-To review something else, replace the initial prompt:
+To review something else, replace the agent's prompt:
 
 ```sh
 pandra run github.com/pandra-io/pandra/examples/reviewer --harness codex \

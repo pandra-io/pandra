@@ -10,5 +10,5 @@ path = "instructions.md"
 [skills.greet]
 path = "skills/greet"
 
-[initial-prompt]
+[prompt]
 path = "prompts/initial.md"
