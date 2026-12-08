@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "generation": "sha256:5bb8587e7c566c2532177856b65661aedc40dbfbbe52a1c24b64814dbda7c2fe",
+  "entries": {
+    "settings.json": {
+      "file": {
+        "digest": "sha256:afc30ac4a6f29bd832c653add2fa8cbddb9d23b8c1896ee7083205328e9f45f9"
+      }
+    },
+    "skills/review": {
+      "link": {
+        "target": "/home/me/.local/share/pandra/environments/agents/53a48ea9277ac9c7ca895b3748a1ea2d14f23d8b1938e3a06869ac19e2fd757a/generations/5bb8587e7c566c2532177856b65661aedc40dbfbbe52a1c24b64814dbda7c2fe/skills/review"
+      }
+    }
+  }
+}

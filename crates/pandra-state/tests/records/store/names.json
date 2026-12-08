@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "names": {
+    "built": {
+      "digest": "sha256:9c37a057434e4a7813af01fd6d4e5a45c4bdac68bce98635930919dfd9879c13",
+      "origin": {
+        "kind": "build",
+        "project_dir": "/p"
+      },
+      "bound_at": "2026-11-09T06:00:00Z",
+      "builder": "pandra 0.1.0"
+    },
+    "loaded": {
+      "digest": "sha256:2f069cfba9c8d9eeb9ee881b7edac4d3c2bb6f5511da70406aff835102f4c061",
+      "origin": {
+        "kind": "load",
+        "file": "/p.pandra"
+      },
+      "bound_at": "2026-11-09T06:00:00Z",
+      "builder": "pandra 0.1.0"
+    }
+  }
+}

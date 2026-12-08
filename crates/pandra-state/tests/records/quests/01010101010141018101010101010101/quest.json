@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "id": "01010101010141018101010101010101",
+  "name": "change",
+  "guild": "/nonexistent/pandra-guild.toml",
+  "guild_identity": "/nonexistent/pandra-guild.toml",
+  "profile": "cross-review",
+  "started_at": "1970-01-01T00:00:00Z",
+  "owner_pid": 4242,
+  "socket": "/nonexistent/quest.sock",
+  "control": "09090909090949098909090909090909",
+  "workspace": {
+    "path": "@DATA@/workspaces/010101010101",
+    "kind": {
+      "worktree": {
+        "common_dir": "/work/app/.git",
+        "branch": "pandra/010101010101",
+        "start_commit": "0101010101010101010101010101010101010101"
+      }
+    }
+  },
+  "definition": {
+    "table": "sha256:b679d3bcfbf1b2cc88ebaa14cff7cde764ba901b9d9a26afdfcef40b24a70871",
+    "schemas": {
+      "schemas/plan.json": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    }
+  },
+  "remove": false
+}

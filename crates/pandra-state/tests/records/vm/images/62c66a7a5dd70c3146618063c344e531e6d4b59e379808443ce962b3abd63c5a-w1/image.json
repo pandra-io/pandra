@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "env": [
+    [
+      "PATH",
+      "/usr/bin"
+    ]
+  ]
+}

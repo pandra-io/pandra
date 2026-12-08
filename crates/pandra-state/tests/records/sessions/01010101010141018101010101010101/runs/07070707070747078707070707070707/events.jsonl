@@ -1,0 +1,4 @@
+{"type":"warning","code":"permission_denied","message":"1 permission request was denied: Bash","details":null}
+{"type":"answer","text":"Done.\nTwo lines.","data":{"ok":true}}
+{"type":"error","code":"harness_failed","origin":"harness","message":"the harness failed","issues":[],"details":null,"remediation":[]}
+{"type":"result","session_id":"01010101010141018101010101010101","outcome":"failed","exit_code":1,"usage":{"input_tokens":10,"output_tokens":null,"cached_input_tokens":null,"cost_usd":0.25},"skills":null,"refused_beyond_limit":0}

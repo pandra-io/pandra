@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "identity": {
+    "kind": "oci",
+    "key": "ghcr.io/acme/x"
+  },
+  "references": {
+    "tag:2": "sha256:3e5a65292c3092c58aa4433d4886e56bc3996f6c3fcc59476bcb3ea5c3d5f409",
+    "digest:sha256:81ae3986df29469eba39545cd2153076b9fb3f98e89d1d940dab2171c3b9db9f": "sha256:81ae3986df29469eba39545cd2153076b9fb3f98e89d1d940dab2171c3b9db9f"
+  },
+  "packages": {
+    "sha256:3e5a65292c3092c58aa4433d4886e56bc3996f6c3fcc59476bcb3ea5c3d5f409": {
+      "commit": null,
+      "fetched_at": "2026-11-10T12:00:00Z",
+      "registry_names": {}
+    },
+    "sha256:81ae3986df29469eba39545cd2153076b9fb3f98e89d1d940dab2171c3b9db9f": {
+      "commit": null,
+      "fetched_at": "2026-11-10T12:00:00Z",
+      "registry_names": {}
+    }
+  }
+}

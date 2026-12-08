@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "id": "07070707070747078707070707070707",
+  "interaction": "headless",
+  "started_at": "2026-11-09T06:12:03Z",
+  "ended_at": "2026-11-09T06:20:00Z",
+  "outcome": "completed",
+  "exit_code": 0,
+  "usage": {
+    "input_tokens": 1200,
+    "output_tokens": 300,
+    "cached_input_tokens": 800,
+    "cost_usd": 0.25
+  },
+  "owner_pid": 4242,
+  "socket": "/home/me/.local/share/pandra/run/sock/0123456789ab.sock",
+  "launch": {
+    "pid": 4244,
+    "started_at": "18446744"
+  },
+  "ancestry": {
+    "parent_run": "02020202020242028202020202020202",
+    "parent_session": "03030303030343038303030303030303",
+    "root_run": "02020202020242028202020202020202",
+    "depth": 1
+  },
+  "active_session": "01010101010141018101010101010101",
+  "sessions_created": [
+    "01010101010141018101010101010101"
+  ],
+  "sessions_activated": [
+    "01010101010141018101010101010101",
+    "04040404040444048404040404040404"
+  ],
+  "pandra_skill": true,
+  "effective": {
+    "harness": "claude-code",
+    "harness_path": "/usr/local/bin/claude",
+    "harness_version": "2.1.285",
+    "permission_mode": "auto",
+    "model": "opus",
+    "effort": "high",
+    "provider": "anthropic",
+    "harness_args": 2,
+    "output_schema_sha256": "1212121212121212121212121212121212121212121212121212121212121212",
+    "environment": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+    "generation": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+    "mcp_configurations": {
+      "github": {
+        "configuration": "work",
+        "method": "remote:https://api.githubcopilot.com/mcp/",
+        "replaced": false
+      }
+    }
+  },
+  "nested": {
+    "max_depth": 1
+  },
+  "runtime_mcp_servers": [
+    {
+      "name": "files",
+      "transport": "stdio",
+      "program_or_origin": "files-server"
+    }
+  ],
+  "added": {
+    "instruction_sources": [],
+    "skill_sources": [],
+    "instructions": [
+      {
+        "source": "pandra",
+        "paths": [
+          "/home/me/.config/pandra/AGENTS.md"
+        ],
+        "sha256": "3434343434343434343434343434343434343434343434343434343434343434"
+      }
+    ],
+    "first_launch_instructions": [],
+    "skills": []
+  },
+  "pandra_version": "0.1.0",
+  "guild": {
+    "file": "/home/me/app/pandra-guild.toml",
+    "identity": "/home/me/app/pandra-guild.toml",
+    "member": "coder",
+    "profile": "cross-review",
+    "quest": {
+      "name": "change",
+      "id": "7d3e01a2b3c4d5e6f708192a3b4c5d6e",
+      "attempt": 1,
+      "step": "implement",
+      "check_of": null,
+      "turn": 2
+    }
+  },
+  "skills": [
+    {
+      "session_id": "01010101010141018101010101010101",
+      "skills": {
+        "loaded": [
+          "review"
+        ],
+        "preloaded": [
+          "notes"
+        ],
+        "not_loaded": [
+          "simplify"
+        ],
+        "loaded_in_run": [
+          "review"
+        ]
+      }
+    }
+  ],
+  "vm": {
+    "image": "ghcr.io/acme/base:1",
+    "image_digest": "sha256:5656565656565656565656565656565656565656565656565656565656565656",
+    "kernel": "6.12.1",
+    "cpus": 2,
+    "memory": "2GiB",
+    "network": "balanced",
+    "allow_hosts": [
+      "a.test:443",
+      "b.test:8443"
+    ],
+    "publish": [
+      "8080:3000"
+    ]
+  }
+}

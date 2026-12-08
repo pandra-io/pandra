@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "subject": {
+    "source": {
+      "kind": "oci",
+      "key": "ghcr.io/acme/x"
+    }
+  },
+  "approved_digest": "sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+  "servers": {
+    "github": {
+      "ConnectsTo": "https://api.githubcopilot.com"
+    }
+  },
+  "tools": {
+    "review": {
+      "entries": [
+        "Bash(ls)"
+      ]
+    }
+  },
+  "approved_at": "2026-11-10T12:00:00Z"
+}

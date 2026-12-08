@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "allowed_hosts": [
+    "a.example.com:443",
+    "b.example.com:8443"
+  ],
+  "network": "open"
+}

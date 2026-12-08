@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "id": "01010101010141018101010101010101",
+  "name": "pr-12",
+  "created_at": "2026-11-09T06:12:03Z",
+  "updated_at": "2026-11-09T06:20:00Z",
+  "state": "removing",
+  "removal": {
+    "started_at": "2026-11-09T07:00:00Z",
+    "forced": true
+  },
+  "owner": null,
+  "agent": {
+    "identity": {
+      "kind": "oci",
+      "key": "ghcr.io/acme/reviewer"
+    },
+    "package_digest": "sha256:abababababababababababababababababababababababababababababababab"
+  },
+  "target": "work",
+  "harness": "claude-code",
+  "added_instructions": [
+    {
+      "source": "pandra",
+      "paths": [
+        "/home/me/.config/pandra/AGENTS.md"
+      ],
+      "sha256": "3434343434343434343434343434343434343434343434343434343434343434"
+    }
+  ],
+  "preload": {
+    "skills": [
+      {
+        "name": "notes",
+        "bytes": 64
+      },
+      {
+        "name": "review",
+        "bytes": 67
+      }
+    ],
+    "bytes": 482,
+    "sha256": "26217f09d3e0f8da4fcf7f5409558ed9408cecdaa72e67ec04f76d316fe2dd9b"
+  },
+  "environment": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+  "generation": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+  "conversation": {
+    "id": "6f1c2a8e-0d4b-4c1e-9a7f-3b2d1e0c9f8a",
+    "path": "/home/me/session.jsonl"
+  },
+  "resumable": true,
+  "workspace": {
+    "path": "@DATA@/workspaces/010101010101",
+    "kind": {
+      "worktree": {
+        "common_dir": "/home/me/repo/.git",
+        "branch": "pandra/010101010101",
+        "start_commit": "0101010101010101010101010101010101010101"
+      }
+    }
+  },
+  "lineage": {
+    "kind": "fork",
+    "session": "09090909090949098909090909090909"
+  },
+  "ancestry": {
+    "parent_run": "03030303030343038303030303030303",
+    "parent_session": "08080808080848088808080808080808",
+    "root_run": "04040404040444048404040404040404"
+  },
+  "runs": [
+    {
+      "run_id": "01010101010141018101010101010101",
+      "activated_at": "2026-11-09T06:12:03Z"
+    }
+  ],
+  "vm": {
+    "disk": "0123456789abcdef0123456789abcdef",
+    "image": "ghcr.io/pandra-io/vm-base@sha256:1212121212121212121212121212121212121212121212121212121212121212",
+    "image_digest": "sha256:3434343434343434343434343434343434343434343434343434343434343434",
+    "image_env": [
+      [
+        "PATH",
+        "/usr/bin"
+      ]
+    ]
+  },
+  "guild": {
+    "file": "/home/me/app/pandra-guild.toml",
+    "identity": "/home/me/app/pandra-guild.toml",
+    "member": "checker",
+    "profile": "cross-review",
+    "quest": {
+      "name": "change",
+      "id": "7d3e01a2b3c4d5e6f708192a3b4c5d6e",
+      "attempt": 1,
+      "step": "style",
+      "check_of": "implement"
+    }
+  }
+}
