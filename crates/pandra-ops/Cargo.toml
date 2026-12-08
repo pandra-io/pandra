@@ -1,0 +1,86 @@
+[package]
+name = "pandra-ops"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+# What only tests use: the options in `ContextOptions` (failure points, stand-ins for servers, and
+# small limits), `testing::ContextBuilder`, which builds a test's context, and `pandra.lock` read at
+# the synthetic `version = 0`.
+failpoints = ["pandra-project/failpoints", "pandra-vm/failpoints"]
+
+[dependencies]
+pandra-backend.workspace = true
+pandra-config.workspace = true
+pandra-fs.workspace = true
+pandra-git.workspace = true
+# The boot file and the guest's SSH server configuration, which the test guest reads and the VM's
+# start writes.
+pandra-guest.workspace = true
+pandra-harness.workspace = true
+pandra-harness-antigravity.workspace = true
+pandra-harness-claude.workspace = true
+pandra-harness-codex.workspace = true
+pandra-harness-pi.workspace = true
+pandra-http.workspace = true
+# The writer version, which names the unpacked images a VM disk is cloned from.
+pandra-image.workspace = true
+pandra-mcp.workspace = true
+# The network of a VM run: its rules, the user-space stack, and the egress it calls.
+pandra-net.workspace = true
+# The host's interface addresses, which a VM's rules refuse as local; rustix has no getifaddrs.
+nix.workspace = true
+pandra-oci.workspace = true
+pandra-package.workspace = true
+pandra-project.workspace = true
+pandra-protocol.workspace = true
+pandra-proxy.workspace = true
+pandra-secrets.workspace = true
+pandra-state.workspace = true
+# The kernel, guest, and base image this build pins, which prune keeps.
+pandra-vm.workspace = true
+# The accept key of an attached client's WebSocket handshake.
+base64.workspace = true
+# Structured answers are validated against the user's JSON Schema by Pandra itself.
+boon.workspace = true
+# A step's checks run at the same time, each borrowing the quest's state.
+futures-util.workspace = true
+# SHA-1 for the same accept key.
+ring.workspace = true
+# The effective user, for the rule that a harness refuses to skip permissions as root.
+rustix.workspace = true
+# Already in the tree through serde_json: the light form of a quest's output a resume reads, and
+# a script's input file, serialized from the quest's outputs as they are, without a copy.
+serde.workspace = true
+serde_json.workspace = true
+# The edit distance behind the session names a selector that matches none suggests.
+strsim.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+# The parser the proxy reads a base URL with, which decides whether a refused one is shown.
+url.workspace = true
+# The values `config secret set` writes and the forms of a source in the file.
+toml_edit.workspace = true
+# Piped secret input is wiped once read.
+zeroize.workspace = true
+
+[dev-dependencies]
+# The tests of this crate build it with `failpoints`, so tests of crashes need no flag and the
+# unit tests can build their contexts with `testing::ContextBuilder`.
+pandra-ops = { path = ".", features = ["failpoints"] }
+# The records and guild labels the tests write, built from fixed values.
+pandra-protocol = { workspace = true, features = ["test-util"] }
+pandra-state = { workspace = true, features = ["test-util"] }
+# The driver's tests speak Claude Code's protocol with the fake harness.
+pandra-test-support.workspace = true
+# Splits a printed remediation step into the words a test runs.
+shlex.workspace = true
+# A paused clock, so tests of timeouts take no real time.
+tokio = { workspace = true, features = ["test-util"] }
+
+[lints]
+workspace = true
