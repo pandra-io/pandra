@@ -1,0 +1,13 @@
+{
+  "answers": [
+    {
+      "args": [
+        "get",
+        "PANDRA_VALUE"
+      ],
+      "stdout": "",
+      "stderr": "Error: fnox::provider::auth_failed (https://fnox.jdx.dev/providers/aws-sm)\n\n  \u00d7 AWS Secrets Manager: authentication failed: other: the credential provider\n  \u2502 was not enabled: no providers in chain provided credentials\n  help: Check network connectivity\n\n",
+      "exit": 1
+    }
+  ]
+}

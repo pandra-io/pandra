@@ -1,0 +1,31 @@
+[package]
+name = "pandra-secrets"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+flate2.workspace = true # the pinned fnox archive
+futures-util.workspace = true # join_all for resolve_all
+pandra-fs.workspace = true
+pandra-http.workspace = true # the download of the pinned fnox
+pandra-protocol.workspace = true
+serde_json.workspace = true # the json-key of an AWS secret
+tar.workspace = true # the pinned fnox archive, read without unpacking
+thiserror.workspace = true
+tokio.workspace = true
+toml_edit.workspace = true # the fnox configuration of one source
+zeroize.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+secret-service.workspace = true
+zbus.workspace = true
+
+[dev-dependencies]
+pandra-test-support.workspace = true
+
+[lints]
+workspace = true

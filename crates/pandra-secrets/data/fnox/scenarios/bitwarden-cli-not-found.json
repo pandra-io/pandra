@@ -1,0 +1,13 @@
+{
+  "answers": [
+    {
+      "args": [
+        "get",
+        "PANDRA_VALUE"
+      ],
+      "stdout": "",
+      "stderr": "Error: fnox::provider::cli_not_found (https://fnox.jdx.dev/providers/bitwarden)\n\n  \u00d7 Bitwarden: CLI tool 'bw' not found\n  help: Install the bw CLI tool:\n          brew install bitwarden-cli\n\n",
+      "exit": 1
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "answers": [
+    {
+      "args": [
+        "get",
+        "PANDRA_VALUE"
+      ],
+      "stdout": "",
+      "stderr": "Error: fnox::provider::cli_failed (https://fnox.jdx.dev/providers/bitwarden)\n\n  \u00d7 Bitwarden: command failed: Not found.\n  help: Check your Bitwarden configuration\n\n",
+      "exit": 1
+    }
+  ]
+}

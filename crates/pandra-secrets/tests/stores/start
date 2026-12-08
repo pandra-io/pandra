@@ -1,0 +1,131 @@
+#!/usr/bin/env bash
+# Starts the real stores the ignored tests of pandra-secrets read, each on loopback with dummy
+# values: a session bus with GNOME Keyring for the Linux keychain, AWS Emulator for AWS Secrets
+# Manager, and Vaultwarden with the real `bw` CLI for Bitwarden. Writes what the tests need to
+# DIR/env as NAME=VALUE lines, and what `stop` ends to DIR/pids and DIR/container.
+#
+# usage: start DIR   (DIR must not exist)
+set -euo pipefail
+
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+tls=$(cd "$here/../../../pandra-test-support/data/tls" && pwd)
+
+# Vaultwarden by digest: 1.37.5, the image `vaultwarden/server:latest` named on 2026-11-14.
+VAULTWARDEN_IMAGE=vaultwarden/server@sha256:4fe17f415f90087377d37c755e0ea3cf189dcc6794e49cdd2a9adbb4937d9e1f
+# Dummy credentials of the throwaway Bitwarden account.
+BW_EMAIL=test@pandra.test
+BW_PASSWORD=dummy-master-password-1
+
+dir=${1:?usage: start DIR}
+[ ! -e "$dir" ] || { echo "start: $dir exists" >&2; exit 2; }
+
+missing=0
+need() {
+    command -v "$1" >/dev/null || { echo "start: $1 is missing: $2" >&2; missing=1; }
+}
+need dbus-daemon "apt-get install -y dbus"
+need dbus-send "apt-get install -y dbus"
+need gnome-keyring-daemon "apt-get install -y gnome-keyring"
+need secret-tool "apt-get install -y libsecret-tools"
+need aws-emulator "install AWS Emulator (crates/pandra-secrets/tests/stores/README.md)"
+need docker "install Docker and start its daemon"
+need bw "npm install -g @bitwarden/cli@2026.10.1"
+need curl "apt-get install -y curl"
+python=${PANDRA_TEST_PYTHON:-python3}
+"$python" -I -c 'import cryptography' 2>/dev/null ||
+    { echo "start: $python has no cryptography package: pip install cryptography" >&2; missing=1; }
+[ "$missing" = 0 ] || exit 1
+
+mkdir -p "$dir"
+dir=$(cd "$dir" && pwd)
+: > "$dir/pids"
+env_file=$dir/env
+: > "$env_file"
+put() { printf '%s=%s\n' "$1" "$2" >> "$env_file"; }
+# Loopback services are reached directly, never through a proxy of the machine.
+direct() { env -u HTTPS_PROXY -u HTTP_PROXY -u https_proxy -u http_proxy -u ALL_PROXY -u all_proxy "$@"; }
+wait_for() {
+    local what=$1
+    shift
+    for _ in $(seq 60); do
+        "$@" >/dev/null 2>&1 && return 0
+        sleep 1
+    done
+    echo "start: $what did not come up" >&2
+    exit 1
+}
+
+# The keychain: a session bus of its own, and GNOME Keyring on it with an unlocked login collection.
+mkdir "$dir/keyring-home"
+bus=$(dbus-daemon --config-file="$here/session-bus.conf" --fork --print-address=1 --print-pid=1)
+address=$(sed -n 1p <<< "$bus")
+sed -n 2p <<< "$bus" >> "$dir/pids"
+printf 'dummy-keyring-password' | env -i HOME="$dir/keyring-home" DBUS_SESSION_BUS_ADDRESS="$address" PATH=/usr/bin:/bin \
+    gnome-keyring-daemon --foreground --unlock --components=secrets > "$dir/keyring.log" 2>&1 &
+echo $! >> "$dir/pids"
+# Ready once the default alias names the login collection, which the tests store in.
+keyring_ready() {
+    env -i DBUS_SESSION_BUS_ADDRESS="$address" PATH=/usr/bin:/bin dbus-send --session --print-reply \
+        --dest=org.freedesktop.secrets /org/freedesktop/secrets org.freedesktop.Secret.Service.ReadAlias string:default |
+        grep -q /collection/
+}
+wait_for "GNOME Keyring" keyring_ready
+put DBUS_SESSION_BUS_ADDRESS "$address"
+
+# AWS Secrets Manager: AWS Emulator on a free port, without signature checks or telemetry.
+mkdir "$dir/aws-home"
+HOME=$dir/aws-home aws-emulator -p 0 -a off -t off < /dev/null > "$dir/aws.log" 2>&1 &
+echo $! >> "$dir/pids"
+wait_for "AWS Emulator" grep -q endpoint_url "$dir/aws.log"
+read -r endpoint ca < <("$python" -I -c '
+import json, sys
+for line in open(sys.argv[1]):
+    fields = json.loads(line).get("fields", {}) if line.startswith("{") else {}
+    if "endpoint_url" in fields:
+        print(fields["endpoint_url"], fields["ca_file"])
+        break
+' "$dir/aws.log")
+# The tools trust only the bundle they are given, which then also has to reach github.com.
+cat /etc/ssl/certs/ca-certificates.crt ${SSL_CERT_FILE:+"$SSL_CERT_FILE"} "$ca" > "$dir/aws-bundle.pem"
+create_secret() {
+    direct curl -fsS --cacert "$ca" -X POST "$endpoint/" \
+        -H 'Content-Type: application/x-amz-json-1.1' -H 'X-Amz-Target: secretsmanager.CreateSecret' \
+        -d "$("$python" -I -c 'import json, sys, uuid; print(json.dumps({"Name": sys.argv[1], "SecretString": sys.argv[2], "ClientRequestToken": str(uuid.uuid4())}))' "$1" "$2")" |
+        "$python" -I -c 'import json, sys; print(json.load(sys.stdin)["ARN"])'
+}
+put AWS_ENDPOINT_URL "$endpoint"
+put PANDRA_TEST_AWS_BUNDLE "$dir/aws-bundle.pem"
+put PANDRA_TEST_AWS_STRING_ARN "$(create_secret test/greeter dummy-aws-value-13)"
+put PANDRA_TEST_AWS_JSON_ARN "$(create_secret test/db '{"password":"dummy-db-pw-14","port":5432,"nested":{"a":1}}')"
+
+# Bitwarden: Vaultwarden over TLS with the test certificate, an account, and one item.
+mkdir "$dir/vaultwarden-certs" "$dir/bw-data"
+cp "$tls/server.pem" "$tls/server-key.pem" "$dir/vaultwarden-certs/"
+chmod 644 "$dir/vaultwarden-certs/"*
+container=$(docker run -d -p 127.0.0.1::80 -v "$dir/vaultwarden-certs:/certs:ro" \
+    -e 'ROCKET_TLS={certs="/certs/server.pem",key="/certs/server-key.pem"}' \
+    -e SIGNUPS_ALLOWED=true -e I_REALLY_WANT_VOLATILE_STORAGE=true -e DOMAIN=https://127.0.0.1 \
+    "$VAULTWARDEN_IMAGE")
+echo "$container" > "$dir/container"
+server=https://127.0.0.1:$(docker port "$container" 80/tcp | head -n 1 | sed 's/.*://')
+wait_for Vaultwarden direct curl -fsS --cacert "$tls/ca.pem" "$server/alive"
+direct env SSL_CERT_FILE="$tls/ca.pem" "$python" -I "$here/register-vaultwarden.py" "$server" "$BW_EMAIL" "$BW_PASSWORD"
+bw_program=$(command -v bw)
+bw() { direct env BITWARDENCLI_APPDATA_DIR="$dir/bw-data" NODE_EXTRA_CA_CERTS="$tls/ca.pem" "$bw_program" "$@"; }
+bw config server "$server" > /dev/null
+session=$(BW_PASSWORD=$BW_PASSWORD bw login "$BW_EMAIL" --passwordenv BW_PASSWORD --raw)
+item=$(bw get template item --session "$session" | "$python" -I -c '
+import json, sys
+item = json.load(sys.stdin)
+item.update(name="Greeter", notes="dummy-bw-note-17",
+            login={"username": "dummy-bw-user-16", "password": "dummy-bw-value-15", "uris": [], "totp": None},
+            fields=[{"name": "api-token", "value": "dummy-bw-field-18", "type": 1}])
+print(json.dumps(item))' | bw encode)
+bw create item "$item" --session "$session" > /dev/null
+bw sync --session "$session" > /dev/null
+put BW_SESSION "$session"
+put BITWARDENCLI_APPDATA_DIR "$dir/bw-data"
+put NODE_EXTRA_CA_CERTS "$tls/ca.pem"
+put PANDRA_TEST_BW_PATH "$(dirname "$bw_program"):$(dirname "$(command -v node)")"
+
+echo "started; the tests read $env_file"
