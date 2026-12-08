@@ -1,0 +1,2 @@
+{"dir":"in","line":"{\"type\":\"control_request\",\"request_id\":\"init-1\",\"request\":{\"subtype\":\"initialize\"}}"}
+{"dir":"out","line":"{\"type\":\"control_response\",\"response\":{\"subtype\":\"success\",\"request_id\":\"init-1\",\"response\":{\"account\":{\"subscriptionType\":\"Claude API\",\"apiProvider\":\"firstParty\"},\"current_permission_mode\":\"default\"}}}"}

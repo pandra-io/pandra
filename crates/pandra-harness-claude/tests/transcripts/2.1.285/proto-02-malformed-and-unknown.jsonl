@@ -1,0 +1,4 @@
+{"dir":"in","line":"this is not json"}
+{"dir":"in","line":"{\"type\":\"bogus_type\"}"}
+{"dir":"in","line":"{\"type\":\"control_request\",\"request_id\":\"probe-x\",\"request\":{\"subtype\":\"no_such_subtype\"}}"}
+{"dir":"in","line":"{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"Reply OK\"},\"parent_tool_use_id\":null}"}

@@ -1,0 +1,2 @@
+{"dir":"in","line":"{\"type\":\"control_request\",\"request_id\":\"probe-ee2fecad\",\"request\":{\"subtype\":\"initialize\",\"hooks\":null}}"}
+{"dir":"out","line":"{\"type\":\"control_response\",\"response\":{\"subtype\":\"success\",\"request_id\":\"probe-ee2fecad\",\"response\":{\"account\":{\"tokenSource\":\"none\",\"apiKeySource\":\"ANTHROPIC_API_KEY\",\"apiProvider\":\"firstParty\"},\"current_permission_mode\":\"auto\"}}}"}

@@ -1,0 +1,8 @@
+{"dir":"in","line":"{\"type\":\"control_request\",\"request_id\":\"p-init\",\"request\":{\"subtype\":\"initialize\",\"hooks\":null}}"}
+{"dir":"out","line":"{\"type\":\"control_response\",\"response\":{\"subtype\":\"success\",\"request_id\":\"p-init\",\"response\":{\"account\":{\"email\":\"<redacted>\",\"subscriptionType\":\"<redacted>\",\"apiProvider\":\"firstParty\"},\"current_permission_mode\":\"auto\"},\"pending_permission_requests\":[],\"pending_user_dialog_requests\":[]}}"}
+{"dir":"in","line":"{\"type\":\"control_request\",\"request_id\":\"p-gs1\",\"request\":{\"subtype\":\"get_settings\"}}"}
+{"dir":"out","line":"{\"type\":\"control_response\",\"response\":{\"subtype\":\"success\",\"request_id\":\"p-gs1\",\"response\":{\"effective\":{},\"sources\":[],\"applied\":{\"model\":\"claude-sonnet-5-5\",\"effort\":\"low\",\"advisor\":null,\"ultracode\":false,\"ultracodeRequested\":false,\"ultracodeAvailable\":true}}}}"}
+{"dir":"in","line":"{\"type\":\"control_request\",\"request_id\":\"p-spm\",\"request\":{\"subtype\":\"set_permission_mode\",\"mode\":\"auto\"}}"}
+{"dir":"out","line":"{\"type\":\"control_response\",\"response\":{\"subtype\":\"success\",\"request_id\":\"p-spm\",\"response\":{\"mode\":\"auto\"}}}"}
+{"dir":"in","line":"{\"type\":\"control_request\",\"request_id\":\"p-gs2\",\"request\":{\"subtype\":\"get_settings\"}}"}
+{"dir":"out","line":"{\"type\":\"control_response\",\"response\":{\"subtype\":\"success\",\"request_id\":\"p-gs2\",\"response\":{\"effective\":{},\"sources\":[],\"applied\":{\"model\":\"claude-sonnet-5-5\",\"effort\":\"low\",\"advisor\":null,\"ultracode\":false,\"ultracodeRequested\":false,\"ultracodeAvailable\":true}}}}"}
