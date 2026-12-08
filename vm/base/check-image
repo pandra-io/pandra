@@ -1,0 +1,94 @@
+#!/bin/sh
+# Checks a built base image from inside it, run as root: its tools, the user `agent` and its
+# unlocked account, no host key, and an SSH login as `agent` through the image's `sshd -i`.
+# Usage: check-image NODE_VERSION
+set -eu
+
+fail() {
+    echo "check-image: $*"
+    exit 1
+}
+
+[ "$#" -eq 1 ] || fail "usage: check-image NODE_VERSION"
+node_version=$1
+
+# 1. The OpenSSH server's files and the user.
+for key in /etc/ssh/ssh_host_*; do
+    [ ! -e "$key" ] || fail "host key in the image: $key"
+done
+passwd=$(getent passwd agent) || fail "no user agent"
+[ "$passwd" = "agent:x:1000:1000::/home/agent:/bin/bash" ] || fail "agent's passwd entry is $passwd"
+shadow=$(getent shadow agent) || fail "no shadow entry for agent"
+password=$(echo "$shadow" | cut -d: -f2)
+case "$password" in
+    '!'*) fail "agent's account is locked" ;;
+esac
+[ -x /usr/sbin/sshd ] || fail "/usr/sbin/sshd is not executable"
+[ -x /usr/bin/socat ] || fail "/usr/bin/socat is not executable"
+
+# 2. The tools, as agent.
+as_agent() {
+    runuser -u agent -- "$@"
+}
+for tool in git rg curl npx uv uvx gh bwrap ps less; do
+    as_agent "$tool" --version >/dev/null 2>&1 || fail "$tool --version failed"
+done
+as_agent sudo -n true || fail "sudo -n true failed for agent"
+node=$(as_agent node --version) || fail "node --version failed"
+[ "$node" = "v$node_version" ] || fail "node is $node, not v$node_version"
+python=$(as_agent uv python find) || fail "uv python find failed"
+case "$python" in
+    /usr/local/share/uv/python/*) ;;
+    *) fail "uv python find gives $python" ;;
+esac
+as_agent test -r /etc/ssl/certs/ca-certificates.crt || fail "/etc/ssl/certs/ca-certificates.crt is not readable"
+for tool in node uv gh; do
+    as_agent test -r "/usr/local/share/doc/$tool/LICENSE" || fail "no license of $tool in /usr/local/share/doc/$tool"
+done
+
+# 3. A key login as agent through `sshd -i`, with the run's server configuration.
+# Process 1 makes /run/sshd in the tmpfs it mounts on /run; sshd started as root exits without it.
+[ -d /run/sshd ] || mkdir -m 0755 /run/sshd
+# Outside /tmp: sshd's StrictModes refuses a key file below a world-writable directory.
+dir=/var/lib/check-image
+rm -rf "$dir"
+mkdir -m 0755 "$dir" "$dir/authorized_keys"
+ssh-keygen -q -t ed25519 -N '' -f "$dir/host_key" || fail "ssh-keygen of the host key failed"
+ssh-keygen -q -t ed25519 -N '' -f "$dir/user_key" || fail "ssh-keygen of the user key failed"
+cp "$dir/user_key.pub" "$dir/authorized_keys/agent"
+chmod 0644 "$dir/authorized_keys/agent"
+host_key=$(cat "$dir/host_key.pub")
+echo "guest $host_key" > "$dir/known_hosts"
+
+# The lines of pandra_guest::sshd_config("agent") in crates/pandra-guest/src/boot.rs, in its
+# order, but for the paths of the first two. Copy that function's text again when it changes.
+cat > "$dir/sshd_config" <<EOF
+HostKey $dir/host_key
+AuthorizedKeysFile $dir/authorized_keys/%u
+AllowUsers agent root
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+UsePAM no
+PermitRootLogin forced-commands-only
+AllowTcpForwarding remote
+PermitListen none
+PermitOpen none
+AllowStreamLocalForwarding remote
+StreamLocalBindUnlink yes
+X11Forwarding no
+AllowAgentForwarding no
+PermitTunnel no
+PrintMotd no
+PrintLastLog no
+PidFile none
+EOF
+
+/usr/sbin/sshd -t -f "$dir/sshd_config" || fail "sshd -t refuses the configuration"
+user=$(ssh -F /dev/null -i "$dir/user_key" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+    -o UserKnownHostsFile="$dir/known_hosts" -o HostKeyAlias=guest -o BatchMode=yes \
+    -o ProxyCommand="/usr/sbin/sshd -i -f $dir/sshd_config" agent@guest id -un) ||
+    fail "the SSH login as agent failed"
+[ "$user" = "agent" ] || fail "the SSH login ran as $user"
+rm -rf "$dir"
+
+echo "check-image: ok"

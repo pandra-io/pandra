@@ -1,0 +1,93 @@
+#!/bin/sh
+# Checks a built kernel's configuration against what the guest needs.
+# Usage: check-config FILE
+# Prints one line per requirement that fails and exits 1 if any did.
+set -eu
+
+[ "$#" -eq 1 ] || { echo "usage: check-config FILE" >&2; exit 2; }
+file=$1
+[ -r "$file" ] || { echo "check-config: cannot read $file" >&2; exit 2; }
+
+failed=0
+
+# Each option must be exactly `=y`: `=m` fails, since nothing loads modules.
+need() {
+    for option in "$@"; do
+        if ! grep -qx "$option=y" "$file"; then
+            echo "missing: $option=y"
+            failed=1
+        fi
+    done
+}
+
+# Each option must have no `CONFIG_X=` line.
+absent() {
+    for option in "$@"; do
+        if grep -q "^$option=" "$file"; then
+            echo "must be unset: $option"
+            failed=1
+        fi
+    done
+}
+
+# Virtualization.framework's devices are virtio over PCI.
+need CONFIG_PCI CONFIG_PCI_HOST_GENERIC CONFIG_VIRTIO_PCI
+# The root disk.
+need CONFIG_VIRTIO_BLK
+# The network device.
+need CONFIG_VIRTIO_NET
+# console=hvc0.
+need CONFIG_VIRTIO_CONSOLE CONFIG_HVC_DRIVER
+# The shared directories (virtiofs).
+need CONFIG_FUSE_FS CONFIG_VIRTIO_FS
+# Entropy, which sshd needs from its first connection.
+need CONFIG_HW_RANDOM CONFIG_HW_RANDOM_VIRTIO
+# socat's VSOCK-LISTEN, through which the host's ssh reaches the guest's sshd.
+need CONFIG_VSOCKETS CONFIG_VIRTIO_VSOCKETS
+# The root file system, with the security.* attributes images carry (file capabilities).
+need CONFIG_EXT4_FS CONFIG_EXT4_FS_SECURITY
+# The initial RAM disk.
+need CONFIG_BLK_DEV_INITRD
+# What process 1 mounts, /run and its /run/sshd among them.
+need CONFIG_DEVTMPFS CONFIG_TMPFS CONFIG_PROC_FS CONFIG_SYSFS
+# devpts, from which the guest's sshd allocates the terminal of `ssh -tt`.
+need CONFIG_UNIX98_PTYS
+# File handles (name_to_handle_at), which tools in the guest use on the shared directories.
+need CONFIG_FHANDLE
+# cgroup v2 (the controllers stay as defconfig has them).
+need CONFIG_CGROUPS
+# bubblewrap and Codex's sandbox.
+need CONFIG_NAMESPACES CONFIG_USER_NS CONFIG_PID_NS CONFIG_NET_NS CONFIG_UTS_NS CONFIG_IPC_NS
+# The harnesses' sandboxes.
+need CONFIG_SECCOMP CONFIG_SECCOMP_FILTER
+# Codex's legacy Landlock mode.
+need CONFIG_SECURITY CONFIG_SECURITY_LANDLOCK
+# Images and tools that stack directories.
+need CONFIG_OVERLAY_FS
+# IPv4, and Unix sockets: sshd's privilege separation and the sockets the host's ssh forwards into the guest.
+need CONFIG_NET CONFIG_INET CONFIG_UNIX
+# IPv6 loopback for programs binding ::1; egress stays IPv4 only.
+need CONFIG_IPV6
+# Boot time.
+need CONFIG_HZ_1000
+
+# Every driver is built in.
+absent CONFIG_MODULES
+# No kexec and no hibernation in a guest.
+absent CONFIG_KEXEC CONFIG_KEXEC_FILE CONFIG_HIBERNATION
+# The network rules are the host's.
+absent CONFIG_NETFILTER
+# Nothing in the guest uses vsock to itself, and the kernel stays smaller without it.
+absent CONFIG_VSOCKETS_LOOPBACK
+
+# A kernel that builds Landlock in but leaves it out of CONFIG_LSM has it off.
+lsm=$(sed -n 's/^CONFIG_LSM="\(.*\)"$/\1/p' "$file")
+case ",$lsm," in
+    *,landlock,*) ;;
+    *)
+        echo "CONFIG_LSM lacks landlock"
+        failed=1
+        ;;
+esac
+
+exit "$failed"

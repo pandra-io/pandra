@@ -1,0 +1,30 @@
+#!/bin/sh
+# Checks that no layer of a local image's linux/arm64 variant, the one a VM pulls, holds an SSH
+# host key. check-image sees only the merged file system, where a key that a later layer removes
+# is gone, though anyone who pulls the image can still read it from its layer.
+# Usage: check-layers IMAGE
+set -eu
+
+[ "$#" -eq 1 ] || { echo "usage: check-layers IMAGE" >&2; exit 2; }
+for tool in docker jq tar; do
+    command -v "$tool" >/dev/null 2>&1 || { echo "check-layers: $tool is not installed" >&2; exit 1; }
+done
+
+dir=$(mktemp -d)
+trap 'rm -rf "$dir"' EXIT
+docker image save --platform linux/arm64 -o "$dir/image.tar" "$1"
+mkdir "$dir/image"
+tar -xf "$dir/image.tar" -C "$dir/image"
+layers=$(jq -r '.[].Layers[]' "$dir/image/manifest.json")
+
+found=0
+for layer in $layers; do
+    names=$(tar -tf "$dir/image/$layer")
+    keys=$(printf '%s\n' "$names" | { grep -E '^(\./)?etc/ssh/ssh_host_' || [ $? = 1 ]; })
+    if [ -n "$keys" ]; then
+        printf 'check-layers: host key in layer %s: %s\n' "$layer" "$keys"
+        found=1
+    fi
+done
+[ "$found" = 0 ] || exit 1
+echo "check-layers: ok"

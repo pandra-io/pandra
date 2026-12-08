@@ -1,0 +1,2 @@
+version=6.18.65
+image=ghcr.io/pandra-io/vm-kernel@sha256:ed870cc5b13da1be4c15b2ddb1dc767da1160c0d0d3ec26dcb53fc1ab2eda9dc
