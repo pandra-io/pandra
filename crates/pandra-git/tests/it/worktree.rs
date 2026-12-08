@@ -842,17 +842,13 @@ fn a_worktree_whose_status_lists_more_than_a_mebibyte_has_its_changes_found() {
     assert_eq!(found, Some(Work::Changes(format!("{deep}/000{tail}"))));
 }
 
-/// Its Git directory's path takes 2,022 bytes, which Linux's 4,096-byte paths allow and macOS's
-/// 1,024-byte paths refuse, and a message cut at 1,088 bytes keeps less than its 2,051.
-#[cfg(target_os = "linux")]
+/// Git names a bad value of `core.compression` whole in its message, in every version.
 #[test]
 fn a_work_check_git_refuses_reports_gits_whole_message() {
     let fixture = Fixture::new();
     let worktree = fixture.create().expect("create");
-    // Git's message names the 2,022 bytes of the path after `fatal: not a git repository: `, 29
-    // bytes, so it has 2,051 bytes in all.
-    let gone = format!("/nonexistent/{}", vec!["b".repeat(200); 10].join("/"));
-    fs::write(worktree.path.join(".git"), format!("gitdir: {gone}\n")).expect("a .git file");
+    let bad = "x".repeat(2_000);
+    fixture.repo.set_config("core.compression", &bad);
 
     let found = worktree.work(&fixture.env());
 
@@ -860,10 +856,11 @@ fn a_work_check_git_refuses_reports_gits_whole_message() {
         panic!("unknown work: {found:?}");
     };
     assert!(
-        reason.contains("fatal: not a git repository: /nonexistent/bbb"),
+        reason.contains("fatal: bad numeric config value 'xxx"),
         "{reason}"
     );
-    assert!(reason.ends_with("...[2051 bytes in all]"), "{reason}");
+    assert!(!reason.contains(&bad), "{reason}");
+    assert!(reason.ends_with(" bytes in all]"), "{reason}");
 }
 
 #[test]
