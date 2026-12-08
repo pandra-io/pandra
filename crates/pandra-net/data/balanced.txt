@@ -1,0 +1,67 @@
+# The destinations the `balanced` preset adds to `minimal`: package registries, Debian's
+# mirrors, and code hosts. One destination per line, as `--allow-host` takes it; the port is
+# 443 when omitted.
+#
+# Written on 2026-11-26 from the defaults these sandboxes publish, keeping only hosts of the
+# groups below:
+#   Claude Code on the web: https://code.claude.com/docs/en/cloud-environments#default-allowed-domains
+#   Codex cloud: https://developers.openai.com/codex/cloud/internet-access (common dependencies)
+#   Cursor: https://cursor.com/docs/agent/security/run-modes (network access defaults)
+# Docker Sandboxes' Balanced policy names its groups only; its hosts are shown by
+# `sbx policy ls` (https://docs.docker.com/ai/sandboxes/security/policy/). Devin publishes no
+# default list (https://docs.devin.ai/onboard-devin/repo-setup).
+# The base image's apt sources name http://deb.debian.org for both its archive and its security
+# updates, so that host is allowed on port 80 too.
+
+# group: npm
+registry.npmjs.org
+registry.yarnpkg.com
+
+# group: pypi
+pypi.org
+files.pythonhosted.org
+pythonhosted.org
+pypi.python.org
+
+# group: crates
+crates.io
+index.crates.io
+static.crates.io
+
+# group: go
+proxy.golang.org
+sum.golang.org
+index.golang.org
+goproxy.io
+
+# group: rubygems
+rubygems.org
+index.rubygems.org
+api.rubygems.org
+
+# group: maven
+repo.maven.apache.org
+repo1.maven.org
+
+# group: nuget
+api.nuget.org
+
+# group: debian
+deb.debian.org
+deb.debian.org:80
+security.debian.org
+
+# group: github
+github.com
+api.github.com
+codeload.github.com
+raw.githubusercontent.com
+objects.githubusercontent.com
+release-assets.githubusercontent.com
+
+# group: gitlab
+gitlab.com
+
+# group: bitbucket
+bitbucket.org
+api.bitbucket.org

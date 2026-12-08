@@ -1,0 +1,21 @@
+[package]
+name = "pandra-net"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+rustix.workspace = true # ENOBUFS of a datagram send
+smoltcp.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["net", "time"] }
+
+[dev-dependencies]
+pandra-test-support.workspace = true # the tests' guest over a socket pair
+tokio = { workspace = true, features = ["test-util"] } # a paused clock for the lookup's and the handshake's timeouts
+
+[lints]
+workspace = true
