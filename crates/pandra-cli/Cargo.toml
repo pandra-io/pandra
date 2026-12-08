@@ -1,0 +1,50 @@
+[package]
+name = "pandra-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "pandra"
+path = "src/main.rs"
+
+[features]
+# The failure points of `pandra-ops`, for tests that crash the binary at a chosen step.
+failpoints = ["pandra-ops/failpoints"]
+
+[dependencies]
+clap.workspace = true
+clap_complete.workspace = true
+icu_properties.workspace = true
+pandra-acp.workspace = true
+pandra-console.workspace = true
+pandra-fs.workspace = true
+pandra-guest.workspace = true
+pandra-mcp-server.workspace = true
+# `--allow-host`'s destinations.
+pandra-net.workspace = true
+pandra-ops.workspace = true
+pandra-package.workspace = true
+pandra-protocol.workspace = true
+# The value the hidden prompt reads.
+pandra-secrets.workspace = true
+rustix = { workspace = true, features = ["event", "stdio"] }
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+# Piped secret input is wiped once read.
+zeroize.workspace = true
+
+[dev-dependencies]
+jsonschema.workspace = true
+# The guild labels the tests show, built from fixed values.
+pandra-protocol = { workspace = true, features = ["test-util"] }
+pandra-test-support.workspace = true
+rustix = { workspace = true, features = ["event", "pty"] }
+shlex.workspace = true
+
+[lints]
+workspace = true
