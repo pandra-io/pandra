@@ -1,0 +1,29 @@
+//! The crate's integration tests, one module per area, built as one test binary.
+
+mod add_input;
+mod archive;
+mod browser_page;
+mod build;
+mod common;
+mod compose;
+mod content;
+mod definition;
+mod discovery;
+mod edit;
+mod guild;
+mod guild_edit;
+mod guild_lock;
+mod guild_profile;
+mod lock;
+mod lockfile;
+mod names;
+mod next;
+mod output_schema;
+mod outside;
+mod plugin;
+mod provenance;
+mod quest;
+mod quest_file;
+mod quest_problems;
+mod schema;
+mod scope;
