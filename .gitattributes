@@ -1,0 +1,6 @@
+# Files committed byte for byte from upstream projects. Their sources and SHA-256 are in the
+# README.md beside them. GitHub leaves them out of language statistics and collapses their diffs.
+crates/pandra-package/data/*.txt linguist-vendored linguist-generated
+crates/pandra-package/vendor/**/*.json linguist-vendored linguist-generated
+# Diagrams rendered from the NAME.excalidraw scene beside them: change the scene and render it again.
+*.excalidraw.svg -diff linguist-generated
