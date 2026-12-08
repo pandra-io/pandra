@@ -1,0 +1,4 @@
+{
+  "rule": "3.2 a matcher's regular expression is one Rust's regex crate parses",
+  "schema_detects": false
+}

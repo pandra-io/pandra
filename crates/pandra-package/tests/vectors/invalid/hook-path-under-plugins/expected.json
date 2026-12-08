@@ -1,0 +1,4 @@
+{
+  "rule": "3.2 a path lies under hooks/agents/<name>/",
+  "schema_detects": true
+}

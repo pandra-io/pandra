@@ -1,0 +1,4 @@
+{
+  "rule": "6 sha256 digests",
+  "schema_detects": true
+}

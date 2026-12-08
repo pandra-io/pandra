@@ -1,0 +1,4 @@
+{
+  "rule": "2 mcp holds only server.json",
+  "schema_detects": false
+}

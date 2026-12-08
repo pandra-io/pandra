@@ -1,0 +1,4 @@
+[
+  {"path": "agent.json", "type": "file", "executable": false, "text": "{\"$schema\":\"https://pandra.io/schemas/agent-package/0.1.0.schema.json\",\"name\":\"minimal\"}"},
+  {"path": "plugin.json", "type": "file", "executable": false, "text": "{\"$schema\":\"https://agent-plugins.org/schemas/1.0.0/plugin.schema.json\",\"name\":\"minimal\"}"}
+]

@@ -1,0 +1,4 @@
+{
+  "rule": "3.2 hooks/agents/ holds only directories",
+  "schema_detects": false
+}

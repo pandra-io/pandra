@@ -1,0 +1,7 @@
+[
+  {"path": "agent.json", "type": "file", "executable": false, "text": "{\"$schema\":\"https://pandra.io/schemas/agent-package/0.1.0.schema.json\",\"name\":\"namespaces\",\"namespaces\":{\"git-helpers\":[\"commit\"],\"superpowers\":[\"brainstorming\"]},\"provenance\":{\"dependencies\":[{\"component\":\"skill\",\"digest\":\"sha256:ed7002b439e9ac845f22357d822bac1444730fbdb6016d3ec9432297b9ec9f73\",\"name\":\"brainstorming\",\"path\":\"skills/brainstorming\",\"revision\":\"8d2e4c1b9f0a3e5d7c6b8a9f0e1d2c3b4a596877\",\"uri\":\"git+https://github.com/obra/superpowers\"}]},\"skills\":[\"brainstorming\",\"commit\",\"review\"]}"},
+  {"path": "plugin.json", "type": "file", "executable": false, "text": "{\"$schema\":\"https://agent-plugins.org/schemas/1.0.0/plugin.schema.json\",\"name\":\"namespaces\"}"},
+  {"path": "skills/brainstorming/SKILL.md", "type": "file", "executable": false, "text": "---\nname: brainstorming\ndescription: Explores an idea with the user before any design\n---\n# Brainstorming\n"},
+  {"path": "skills/commit/SKILL.md", "type": "file", "executable": false, "text": "---\nname: commit\ndescription: Writes a commit message for the staged changes\n---\n# Commit\n"},
+  {"path": "skills/review/SKILL.md", "type": "file", "executable": false, "text": "---\nname: review\ndescription: Reviews a change for correctness and style\n---\n# Review\n"}
+]

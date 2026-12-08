@@ -1,0 +1,1 @@
+{"$schema":"https://pandra.io/schemas/agent-package/0.1.0.schema.json","name":"ssh-source","provenance":{"source":{"revision":"9431a2a42bb7048b0f44f80bab5088e5afa1fc2b","uri":"git+ssh://git@GitHub.com:22/acme/agents.git?ref=main"}}}

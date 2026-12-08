@@ -1,0 +1,4 @@
+{
+  "rule": "6 an oci URI has no tag or digest",
+  "schema_detects": false
+}

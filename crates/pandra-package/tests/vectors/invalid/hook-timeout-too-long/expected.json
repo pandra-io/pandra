@@ -1,0 +1,4 @@
+{
+  "rule": "3.2 a timeout is at most 2147483 seconds",
+  "schema_detects": true
+}

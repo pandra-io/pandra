@@ -1,0 +1,4 @@
+{
+  "rule": "4.5 no literal $ right before an input",
+  "schema_detects": false
+}

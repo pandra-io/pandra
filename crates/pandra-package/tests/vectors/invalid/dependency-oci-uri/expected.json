@@ -1,0 +1,4 @@
+{
+  "rule": "6 dependency URIs are Git or HTTP sources",
+  "schema_detects": true
+}

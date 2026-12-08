@@ -1,0 +1,4 @@
+{
+  "rule": "4.5 the runtime is node, uv, or binary",
+  "schema_detects": false
+}

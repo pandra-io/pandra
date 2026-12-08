@@ -1,0 +1,4 @@
+{
+  "rule": "4.1 copied methods have the fields of their id",
+  "schema_detects": false
+}

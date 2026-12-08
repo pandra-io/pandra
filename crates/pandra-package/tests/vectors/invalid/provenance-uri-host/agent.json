@@ -1,0 +1,1 @@
+{"$schema":"https://pandra.io/schemas/agent-package/0.1.0.schema.json","name":"minimal","provenance":{"source":{"revision":"8d2e4c1b9f0a3e5d7c6b8a9f0e1d2c3b4a596877","uri":"git+https://[v1.example]/x.git"}}}

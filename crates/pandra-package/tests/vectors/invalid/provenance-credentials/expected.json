@@ -1,0 +1,4 @@
+{
+  "rule": "6 no credentials in URIs",
+  "schema_detects": false
+}

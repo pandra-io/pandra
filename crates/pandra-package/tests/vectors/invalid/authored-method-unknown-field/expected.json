@@ -1,0 +1,4 @@
+{
+  "rule": "3 authored method bodies define every field",
+  "schema_detects": false
+}

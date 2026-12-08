@@ -1,0 +1,4 @@
+{
+  "rule": "3.2 every directory under hooks/agents/ has a hook",
+  "schema_detects": false
+}

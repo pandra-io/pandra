@@ -1,0 +1,4 @@
+{
+  "rule": "9 config equals agent.json",
+  "schema_detects": false
+}

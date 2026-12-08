@@ -1,0 +1,4 @@
+{
+  "rule": "3.2 a command has no NUL",
+  "schema_detects": true
+}

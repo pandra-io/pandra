@@ -1,0 +1,4 @@
+{
+  "rule": "8 byte-identical canonical archive",
+  "schema_detects": false
+}

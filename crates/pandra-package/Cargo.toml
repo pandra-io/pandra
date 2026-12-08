@@ -1,0 +1,29 @@
+[package]
+name = "pandra-package"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+granit-parser.workspace = true
+regex-syntax.workspace = true
+icu_properties.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+serde_path_to_error.workspace = true
+sha2.workspace = true
+spdx.workspace = true
+thiserror.workspace = true
+unicode-normalization.workspace = true
+
+[dev-dependencies]
+jsonschema.workspace = true
+pandra-test-support.workspace = true
+proptest.workspace = true # URL hosts against the WHATWG parser
+url.workspace = true # the WHATWG URL parser that reqwest connects with

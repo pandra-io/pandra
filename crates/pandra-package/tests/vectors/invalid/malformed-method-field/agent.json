@@ -1,0 +1,1 @@
+{"$schema":"https://pandra.io/schemas/agent-package/0.1.0.schema.json","mcpServers":{"clock":{"default":"npm:@acme/clock","methods":[{"id":"npm:@acme/clock","package":{"identifier":"@acme/clock","packageArguments":"--verbose","registryType":"npm","transport":{"type":"stdio"},"version":"2.1.0"}}]}},"name":"minimal"}

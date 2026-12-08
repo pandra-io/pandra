@@ -1,0 +1,4 @@
+{
+  "rule": "2 no Windows device names",
+  "schema_detects": false
+}

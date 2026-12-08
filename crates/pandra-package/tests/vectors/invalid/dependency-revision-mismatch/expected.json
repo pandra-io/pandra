@@ -1,0 +1,4 @@
+{
+  "rule": "6 revision exactly for Git sources",
+  "schema_detects": true
+}

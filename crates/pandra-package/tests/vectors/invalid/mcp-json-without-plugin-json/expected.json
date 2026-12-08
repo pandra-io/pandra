@@ -1,0 +1,4 @@
+{
+  "rule": "7 no mcp.json without plugin.json",
+  "schema_detects": false
+}

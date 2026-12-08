@@ -1,0 +1,4 @@
+{
+  "rule": "3 namespaces differ in more than ASCII case",
+  "schema_detects": false
+}

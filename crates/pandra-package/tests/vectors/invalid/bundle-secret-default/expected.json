@@ -1,0 +1,4 @@
+{
+  "rule": "4.3 a secret input has no default",
+  "schema_detects": false
+}

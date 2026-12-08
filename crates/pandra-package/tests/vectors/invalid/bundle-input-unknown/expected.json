@@ -1,0 +1,4 @@
+{
+  "rule": "4.5 a variable refers to an input",
+  "schema_detects": false
+}

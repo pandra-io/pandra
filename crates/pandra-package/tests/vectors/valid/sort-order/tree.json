@@ -1,0 +1,12 @@
+[
+  {"path": "skills/order/B", "type": "file", "executable": false, "text": "B\n"},
+  {"path": "skills/order/SKILL.md", "type": "file", "executable": false, "text": "---\nname: order\ndescription: Holds files whose names show the order of archive entries\n---\n"},
+  {"path": "skills/order/a-b", "type": "file", "executable": false, "text": "a-b\n"},
+  {"path": "skills/order/a.txt", "type": "file", "executable": false, "text": "a.txt\n"},
+  {"path": "skills/order/a/b", "type": "directory"},
+  {"path": "skills/order/a/b-c", "type": "file", "executable": false, "text": "a/b-c\n"},
+  {"path": "skills/order/a/c", "type": "file", "executable": false, "text": "a/c\n"},
+  {"path": "skills/order/a0", "type": "file", "executable": false, "text": "a0\n"},
+  {"path": "agent.json", "type": "file", "executable": false, "text": "{\"$schema\":\"https://pandra.io/schemas/agent-package/0.1.0.schema.json\",\"name\":\"sort-order\",\"skills\":[\"order\"]}"},
+  {"path": "plugin.json", "type": "file", "executable": false, "text": "{\"$schema\":\"https://agent-plugins.org/schemas/1.0.0/plugin.schema.json\",\"name\":\"sort-order\"}"}
+]

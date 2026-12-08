@@ -1,0 +1,54 @@
+{
+  "servers": {
+    "files": {
+      "method": "npm:@acme/files",
+      "argv": [
+        "npx",
+        "-y",
+        "@acme/files@1.0.0",
+        "/work/repo/data",
+        "--mode=fast"
+      ],
+      "env": [
+        {
+          "name": "LOG_LEVEL",
+          "value": "debug"
+        }
+      ]
+    },
+    "indexer": {
+      "method": "oci:ghcr.io/acme/indexer",
+      "argv": [
+        "docker",
+        "run",
+        "-i",
+        "--rm",
+        "-e",
+        "API_REGION",
+        "-e",
+        "MODE",
+        "ghcr.io/acme/indexer:2.0.1"
+      ],
+      "env": [
+        {
+          "name": "API_REGION",
+          "value": "eu-west-1"
+        },
+        {
+          "name": "MODE",
+          "value": "batch"
+        }
+      ]
+    },
+    "search": {
+      "method": "remote:https://search.acme.example/{index}/mcp?q={query}",
+      "url": "https://search.acme.example/docs/mcp?q=a%20b%2Fc%3Fd%26e",
+      "headers": [
+        {
+          "name": "X-Team",
+          "value": "acme"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,4 @@
+{
+  "rule": "3.2 a matcher is at most 1,024 bytes",
+  "schema_detects": true
+}

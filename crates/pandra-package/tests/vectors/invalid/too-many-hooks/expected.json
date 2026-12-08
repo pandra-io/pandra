@@ -1,0 +1,4 @@
+{
+  "rule": "3.2 at most 1,000 hooks",
+  "schema_detects": true
+}

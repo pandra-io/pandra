@@ -1,0 +1,4 @@
+{
+  "rule": "2 paths of at most 4,096 bytes",
+  "schema_detects": false
+}

@@ -1,0 +1,4 @@
+{
+  "rule": "3.2 a timeout is at least 1 second",
+  "schema_detects": true
+}

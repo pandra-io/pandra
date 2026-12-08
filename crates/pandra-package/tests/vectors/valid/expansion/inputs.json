@@ -1,0 +1,17 @@
+{
+  "servers": {
+    "files": {
+      "--mode": "fast",
+      "LOG_LEVEL": "debug"
+    },
+    "indexer": {
+      "API_REGION": "eu-west-1"
+    },
+    "search": {
+      "X-Team": "acme",
+      "index": "docs",
+      "query": "a b/c?d&e"
+    }
+  },
+  "workspace": "/work/repo"
+}

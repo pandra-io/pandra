@@ -1,0 +1,1 @@
+{"$schema":"https://pandra.io/schemas/agent-package/0.1.0.schema.json","mcpServers":{"notes":{"bundle":{"digest":"sha256:b751d4418de695fbe59a5b29c5706f16335a845af0e8be984d1774f27918bc0a"}}},"name":"bundled-server"}

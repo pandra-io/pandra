@@ -1,0 +1,4 @@
+{
+  "rule": "4.5 a uv server's uv.lock is a regular file",
+  "schema_detects": false
+}

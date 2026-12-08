@@ -1,0 +1,4 @@
+{
+  "rule": "4.5 the entry point is not manifest.json",
+  "schema_detects": false
+}

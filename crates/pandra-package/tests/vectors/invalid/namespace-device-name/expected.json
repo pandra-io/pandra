@@ -1,0 +1,4 @@
+{
+  "rule": "3 namespaces are not device names",
+  "schema_detects": true
+}

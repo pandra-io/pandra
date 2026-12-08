@@ -1,0 +1,4 @@
+{
+  "rule": "3.2 a plugin's name follows the namespace grammar",
+  "schema_detects": true
+}

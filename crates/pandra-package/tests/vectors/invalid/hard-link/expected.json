@@ -1,0 +1,4 @@
+{
+  "rule": "2 no hard links",
+  "schema_detects": false
+}

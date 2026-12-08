@@ -1,0 +1,4 @@
+{
+  "rule": "4.5 a bundled server has only bundle",
+  "schema_detects": true
+}

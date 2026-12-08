@@ -1,0 +1,1 @@
+{"$schema":"https://pandra.io/schemas/agent-package/0.1.0.schema.json","name":"minimal","provenance":{"dependencies":[{"component":"hooks","digest":"sha256:ed7002b439e9ac845f22357d822bac1444730fbdb6016d3ec9432297b9ec9f73","uri":"https://example.com/instructions.md"}]}}

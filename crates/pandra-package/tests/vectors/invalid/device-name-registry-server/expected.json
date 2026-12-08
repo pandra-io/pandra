@@ -1,0 +1,4 @@
+{
+  "rule": "3 names of servers with registry are not device names",
+  "schema_detects": true
+}

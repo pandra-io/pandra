@@ -1,0 +1,4 @@
+{
+  "rule": "3.1 the paths of a namespaced skill fit below plugins/<namespace>/",
+  "schema_detects": false
+}

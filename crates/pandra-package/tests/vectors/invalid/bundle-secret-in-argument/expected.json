@@ -1,0 +1,4 @@
+{
+  "rule": "4.3 a secret input is not in an argument",
+  "schema_detects": false
+}

@@ -1,0 +1,4 @@
+{
+  "rule": "6 an oci base has no revision or path",
+  "schema_detects": true
+}

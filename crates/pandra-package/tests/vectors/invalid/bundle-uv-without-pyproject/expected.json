@@ -1,0 +1,4 @@
+{
+  "rule": "4.5 a uv server has pyproject.toml and uv.lock",
+  "schema_detects": false
+}

@@ -1,0 +1,6 @@
+[
+  {"path": "agent.json", "type": "file", "executable": false, "text": "{\"$schema\":\"https://pandra.io/schemas/agent-package/0.1.0.schema.json\",\"mcpServers\":{\"notes\":{\"bundle\":{\"digest\":\"sha256:b751d4418de695fbe59a5b29c5706f16335a845af0e8be984d1774f27918bc0a\"}}},\"name\":\"bundled-server\"}"},
+  {"path": "mcp/notes/index.js", "type": "file", "executable": false, "text": "require('./server.js').start();\n"},
+  {"path": "mcp/notes/manifest.json", "type": "file", "executable": false, "text": "{\"author\":{\"name\":\"unknown\"},\"description\":\"MCP server bundled in an agent package\",\"manifest_version\":\"0.4\",\"name\":\"notes\",\"server\":{\"entry_point\":\"index.js\",\"mcp_config\":{\"args\":[\"${__dirname}/index.js\",\"--data\",\"${__dirname}/data\"],\"command\":\"node\",\"env\":{\"NOTES_TOKEN\":\"${user_config.token}\"}},\"type\":\"node\"},\"user_config\":{\"token\":{\"description\":\"Notes API token\",\"required\":true,\"sensitive\":true,\"title\":\"token\",\"type\":\"string\"}},\"version\":\"0.0.0\"}"},
+  {"path": "plugin.json", "type": "file", "executable": false, "text": "{\"$schema\":\"https://agent-plugins.org/schemas/1.0.0/plugin.schema.json\",\"name\":\"bundled-server\"}"}
+]

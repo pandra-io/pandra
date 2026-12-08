@@ -1,0 +1,4 @@
+{
+  "rule": "4.5 no variable but __dirname, user_config, and WORKSPACE",
+  "schema_detects": false
+}

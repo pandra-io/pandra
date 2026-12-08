@@ -1,0 +1,4 @@
+{
+  "rule": "4.5 the directory has the bundle's digest",
+  "schema_detects": false
+}

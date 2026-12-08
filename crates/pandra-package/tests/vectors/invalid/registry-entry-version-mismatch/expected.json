@@ -1,0 +1,4 @@
+{
+  "rule": "4.2 stored version equals the registry version",
+  "schema_detects": false
+}

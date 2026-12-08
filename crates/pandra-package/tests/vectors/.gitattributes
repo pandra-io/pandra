@@ -1,0 +1,2 @@
+# Vectors are compared byte for byte, so Git must never convert their line endings.
+* -text

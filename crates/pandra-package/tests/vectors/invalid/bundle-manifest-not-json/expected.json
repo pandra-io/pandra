@@ -1,0 +1,4 @@
+{
+  "rule": "4.5 manifest.json is a JSON object",
+  "schema_detects": false
+}

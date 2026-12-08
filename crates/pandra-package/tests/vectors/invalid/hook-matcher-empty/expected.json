@@ -1,0 +1,4 @@
+{
+  "rule": "3.2 an empty matcher is omitted",
+  "schema_detects": true
+}

@@ -1,0 +1,4 @@
+{
+  "rule": "3.2 a plugin's hook has its directory",
+  "schema_detects": false
+}

@@ -1,0 +1,7 @@
+[
+  {"path": "agent.json", "type": "file", "executable": false, "text": "{\"$schema\":\"https://pandra.io/schemas/agent-package/0.1.0.schema.json\",\"name\":\"minimal\"}"},
+  {"path": "LICENSES/Apache-2.0.txt", "type": "file", "executable": false, "text": "Apache License\nVersion 2.0, January 2004\n"},
+  {"path": "LICENSES/LLVM-exception.md", "type": "file", "executable": false, "text": "LLVM Exceptions to the Apache 2.0 License\n"},
+  {"path": "LICENSES/LicenseRef-Proprietary.txt", "type": "file", "executable": false, "text": "All rights reserved.\n"},
+  {"path": "LICENSES/MIT", "type": "file", "executable": false, "text": "MIT License\n"}
+]

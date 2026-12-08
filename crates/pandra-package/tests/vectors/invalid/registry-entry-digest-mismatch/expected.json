@@ -1,0 +1,4 @@
+{
+  "rule": "4.2 stored entry has the registry digest",
+  "schema_detects": false
+}

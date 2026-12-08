@@ -1,0 +1,593 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pandra.io/schemas/agent-package/0.1.0.schema.json",
+  "title": "Agent Package manifest",
+  "description": "agent.json of the Agent Package Specification 0.1.0 (sections 3 to 6). The specification defines further rules that a JSON Schema cannot express: the manifest bytes are their own JCS serialization, skills and provenance dependencies are sorted, license is an SPDX expression, provenance URIs have a DNS name or bracketed IPv6 host and no credentials and paths are relative, method ids are derived from their bodies and unique, method bodies follow section 4, and the manifest agrees with the other files of the package.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "const": "https://pandra.io/schemas/agent-package/0.1.0.schema.json"
+    },
+    "name": {
+      "$ref": "#/$defs/name"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(\\.(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(\\+[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$"
+    },
+    "description": {
+      "type": "string"
+    },
+    "homepage": {
+      "type": "string"
+    },
+    "repository": {
+      "type": "string"
+    },
+    "license": {
+      "description": "An SPDX license expression with identifiers from the SPDX License List 3.29.0 or LicenseRef- identifiers.",
+      "type": "string"
+    },
+    "authors": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "skills": {
+      "description": "Sorted byte-wise, without repeats.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/skillName"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "namespaces": {
+      "description": "The skills that have a namespace, by namespace. Each list is sorted byte-wise, every name is in skills, no skill is in two namespaces, and no two namespaces are equal when ASCII case is ignored.",
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/namespace"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/skillName"
+        },
+        "minItems": 1,
+        "uniqueItems": true
+      },
+      "minProperties": 1
+    },
+    "mcpServers": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/serverName"
+      },
+      "patternProperties": {
+        "^(con|prn|aux|nul|com[0-9]|lpt[0-9])$": {
+          "description": "A server named like a Windows device has no registry entry or bundle, which would be stored under mcp/<name>/.",
+          "$ref": "#/$defs/mcpServer",
+          "not": {
+            "anyOf": [
+              {
+                "required": ["registry"]
+              },
+              {
+                "required": ["bundle"]
+              }
+            ]
+          }
+        }
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/mcpServer"
+      },
+      "minProperties": 1
+    },
+    "env": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/envVarName"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/envDeclaration"
+      },
+      "minProperties": 1
+    },
+    "hooks": {
+      "description": "The hooks, in the order of the producer's input (section 3.2).",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/hook"
+      },
+      "minItems": 1,
+      "maxItems": 1000
+    },
+    "provenance": {
+      "$ref": "#/$defs/provenance"
+    },
+    "extensions": {
+      "description": "Tool-specific data under reverse-domain keys; the values keep their own form.",
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$"
+      },
+      "minProperties": 1
+    }
+  },
+  "required": ["$schema", "name"],
+  "additionalProperties": false,
+  "$defs": {
+    "name": {
+      "description": "An agent or skill name: 1 to 64 characters from [a-z0-9-], starting and ending with a letter or digit, with no --.",
+      "type": "string",
+      "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+      "not": {
+        "pattern": "--"
+      }
+    },
+    "skillName": {
+      "description": "A skill name: a name that, since it names the directory skills/<name>/, is not a Windows device name.",
+      "$ref": "#/$defs/name",
+      "not": {
+        "pattern": "^(con|prn|aux|nul|com[0-9]|lpt[0-9])$"
+      }
+    },
+    "namespace": {
+      "description": "A namespace: 1 to 64 characters from [A-Za-z0-9._-], starting and ending with a letter or digit, and, since it names a directory, not a Windows device name before its first dot.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9]([A-Za-z0-9._-]{0,62}[A-Za-z0-9])?$",
+      "not": {
+        "pattern": "^([Cc][Oo][Nn]|[Pp][Rr][Nn]|[Aa][Uu][Xx]|[Nn][Uu][Ll]|[Cc][Oo][Mm][0-9]|[Ll][Pp][Tt][0-9])(\\.|$)"
+      }
+    },
+    "serverName": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*$"
+    },
+    "envVarName": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "commit": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+    },
+    "gitUri": {
+      "type": "string",
+      "pattern": "^git\\+(https|ssh)://"
+    },
+    "envDeclaration": {
+      "description": "An environment variable the agent expects, without a value; isRequired and isSecret are written only when true.",
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "isRequired": {
+          "const": true
+        },
+        "isSecret": {
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "mcpServer": {
+      "type": "object",
+      "properties": {
+        "methods": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/method"
+          },
+          "minItems": 1
+        },
+        "default": {
+          "description": "The id of one of the methods.",
+          "type": "string"
+        },
+        "registry": {
+          "$ref": "#/$defs/registry"
+        },
+        "bundle": {
+          "$ref": "#/$defs/bundle"
+        },
+        "required": {
+          "description": "Whether the agent cannot do its job without this server; written only when true.",
+          "const": true
+        }
+      },
+      "oneOf": [
+        {
+          "description": "A server that runs a package or connects to a remote.",
+          "required": ["methods", "default"],
+          "not": {
+            "required": ["bundle"]
+          }
+        },
+        {
+          "description": "A bundled server, whose code is in mcp/<name>/ (section 4.5).",
+          "required": ["bundle"],
+          "not": {
+            "anyOf": [
+              {
+                "required": ["methods"]
+              },
+              {
+                "required": ["default"]
+              },
+              {
+                "required": ["registry"]
+              }
+            ]
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "method": {
+      "description": "An id and exactly one body. The body is a server.json Package or RemoteTransport whose rules depend on whether the server has registry (sections 3 and 4.1), so this schema does not check it.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "package": {
+          "type": "object"
+        },
+        "remote": {
+          "type": "object"
+        }
+      },
+      "required": ["id"],
+      "oneOf": [
+        {
+          "required": ["package"]
+        },
+        {
+          "required": ["remote"]
+        }
+      ],
+      "additionalProperties": false
+    },
+    "registry": {
+      "type": "object",
+      "properties": {
+        "digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "name": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": ["digest", "name", "url", "version"],
+      "additionalProperties": false
+    },
+    "bundle": {
+      "type": "object",
+      "properties": {
+        "digest": {
+          "description": "The digest of the deterministic archive of mcp/<name>/.",
+          "$ref": "#/$defs/digest"
+        }
+      },
+      "required": ["digest"],
+      "additionalProperties": false
+    },
+    "provenance": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "object",
+          "properties": {
+            "uri": {
+              "$ref": "#/$defs/gitUri"
+            },
+            "revision": {
+              "$ref": "#/$defs/commit"
+            },
+            "path": {
+              "type": "string"
+            }
+          },
+          "required": ["uri", "revision"],
+          "additionalProperties": false
+        },
+        "base": {
+          "type": "object",
+          "properties": {
+            "uri": {
+              "type": "string"
+            },
+            "digest": {
+              "$ref": "#/$defs/digest"
+            },
+            "revision": {
+              "$ref": "#/$defs/commit"
+            },
+            "path": {
+              "type": "string"
+            }
+          },
+          "required": ["uri", "digest"],
+          "if": {
+            "properties": {
+              "uri": {
+                "pattern": "^git\\+"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "uri": {
+                "$ref": "#/$defs/gitUri"
+              }
+            },
+            "required": ["revision"]
+          },
+          "else": {
+            "properties": {
+              "uri": {
+                "pattern": "^oci://"
+              }
+            },
+            "not": {
+              "anyOf": [
+                {
+                  "required": ["revision"]
+                },
+                {
+                  "required": ["path"]
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "dependencies": {
+          "description": "Sorted byte-wise by component, then byte-wise by name or numerically by index.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/dependency"
+          },
+          "minItems": 1
+        }
+      },
+      "minProperties": 1,
+      "additionalProperties": false
+    },
+    "hook": {
+      "description": "A hook: an agent's own, which runs a file under hooks/agents/<name>/, or a plugin's, which runs a command with /bin/sh -c. A matcher that is not a list of names must also be a regular expression that the parser of Rust's regex crate accepts.",
+      "type": "object",
+      "properties": {
+        "event": {
+          "enum": ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop"]
+        },
+        "matcher": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024,
+          "not": {
+            "const": "*"
+          }
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^hooks/agents/[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?/.+$"
+        },
+        "command": {
+          "type": "string",
+          "pattern": "^[^\u0000]+$"
+        },
+        "plugin": {
+          "$ref": "#/$defs/namespace"
+        },
+        "timeout": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483
+        }
+      },
+      "required": ["event"],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": ["path"],
+          "not": {
+            "anyOf": [
+              {
+                "required": ["command"]
+              },
+              {
+                "required": ["plugin"]
+              }
+            ]
+          }
+        },
+        {
+          "required": ["command", "plugin"],
+          "not": {
+            "required": ["path"]
+          }
+        }
+      ],
+      "if": {
+        "properties": {
+          "event": {
+            "enum": ["UserPromptSubmit", "Stop"]
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": ["matcher"]
+        }
+      }
+    },
+    "dependency": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "enum": ["hooks", "instructions", "prompt", "skill"]
+        },
+        "plugin": {
+          "$ref": "#/$defs/namespace"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "index": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "uri": {
+          "type": "string"
+        },
+        "revision": {
+          "$ref": "#/$defs/commit"
+        },
+        "path": {
+          "type": "string"
+        },
+        "digest": {
+          "$ref": "#/$defs/digest"
+        }
+      },
+      "required": ["component", "uri", "digest"],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "component": {
+                "const": "skill"
+              }
+            }
+          },
+          "then": {
+            "required": ["name"],
+            "not": {
+              "anyOf": [
+                {
+                  "required": ["index"]
+                },
+                {
+                  "required": ["plugin"]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "component": {
+                "const": "hooks"
+              }
+            }
+          },
+          "then": {
+            "required": ["plugin"],
+            "not": {
+              "anyOf": [
+                {
+                  "required": ["name"]
+                },
+                {
+                  "required": ["index"]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "component": {
+                "const": "instructions"
+              }
+            }
+          },
+          "then": {
+            "required": ["index"],
+            "not": {
+              "anyOf": [
+                {
+                  "required": ["name"]
+                },
+                {
+                  "required": ["plugin"]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "component": {
+                "const": "prompt"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": ["name"]
+                },
+                {
+                  "required": ["index"]
+                },
+                {
+                  "required": ["plugin"]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "uri": {
+                "pattern": "^git\\+"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "uri": {
+                "$ref": "#/$defs/gitUri"
+              }
+            },
+            "required": ["revision"]
+          },
+          "else": {
+            "properties": {
+              "uri": {
+                "pattern": "^https://"
+              }
+            },
+            "not": {
+              "required": ["revision"]
+            }
+          }
+        }
+      ],
+      "additionalProperties": false
+    }
+  }
+}

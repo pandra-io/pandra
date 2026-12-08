@@ -1,0 +1,4 @@
+{
+  "rule": "3.2 matchers only on SessionStart, PreToolUse, and PostToolUse",
+  "schema_detects": true
+}

@@ -1,0 +1,18 @@
+{
+  "servers": {
+    "events": {
+      "method": "remote:https://events.acme.example/sse#sse",
+      "url": "https://events.acme.example/sse",
+      "headers": []
+    },
+    "transports": {
+      "method": "npm:@acme/transports",
+      "argv": [
+        "npx",
+        "-y",
+        "@acme/transports@1.0.0"
+      ],
+      "env": []
+    }
+  }
+}

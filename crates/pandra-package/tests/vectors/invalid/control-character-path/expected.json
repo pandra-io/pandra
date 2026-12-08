@@ -1,0 +1,4 @@
+{
+  "rule": "2 no control characters",
+  "schema_detects": false
+}

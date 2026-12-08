@@ -1,0 +1,4 @@
+{
+  "rule": "5 declarations carry no value",
+  "schema_detects": true
+}

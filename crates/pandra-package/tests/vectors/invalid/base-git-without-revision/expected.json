@@ -1,0 +1,4 @@
+{
+  "rule": "6 a git base has its commit",
+  "schema_detects": true
+}

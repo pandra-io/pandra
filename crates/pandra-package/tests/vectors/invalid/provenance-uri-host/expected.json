@@ -1,0 +1,4 @@
+{
+  "rule": "6 hosts are DNS names or IPv6 addresses",
+  "schema_detects": false
+}

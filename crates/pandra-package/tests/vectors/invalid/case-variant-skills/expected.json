@@ -1,0 +1,4 @@
+{
+  "rule": "2 top-level names compared after case folding",
+  "schema_detects": false
+}

@@ -1,0 +1,4 @@
+{
+  "rule": "4.5 env names match [A-Za-z_][A-Za-z0-9_]*",
+  "schema_detects": false
+}

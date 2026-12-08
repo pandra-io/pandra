@@ -1,0 +1,6 @@
+{
+  "agent.json": "sha256:f4508eaeff55943f8f8ead173e1ab6af6d4ed6fbb0494f62ccbe3404a6a49259",
+  "archive.tar": "sha256:196f328e7c36a0857a9fbc94440bc2ee03e4c6de006e055b6f88538c654a8b32",
+  "oci-manifest.json": "sha256:ef4bd1dfeed06d16f3206bb8fe20cdbd7b5fbaecc90ce8cca3ad390f31765d53",
+  "package.agent.tar": "sha256:738a9c700672c7da864ba3244a229b9e94534ca3901582872afa3451f31b372d"
+}

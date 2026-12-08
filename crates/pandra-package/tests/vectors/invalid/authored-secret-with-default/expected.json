@@ -1,0 +1,4 @@
+{
+  "rule": "4.3 secret without default",
+  "schema_detects": false
+}

@@ -1,0 +1,4 @@
+{
+  "rule": "3 namespaces have at most 64 characters",
+  "schema_detects": true
+}

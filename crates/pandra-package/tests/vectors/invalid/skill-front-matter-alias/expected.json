@@ -1,0 +1,4 @@
+{
+  "rule": "3 no YAML aliases in SKILL.md front matter",
+  "schema_detects": false
+}

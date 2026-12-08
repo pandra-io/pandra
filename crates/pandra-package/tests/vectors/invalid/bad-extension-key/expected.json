@@ -1,0 +1,4 @@
+{
+  "rule": "3 reverse-domain extension keys",
+  "schema_detects": true
+}

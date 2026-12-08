@@ -1,0 +1,1 @@
+{"$schema":"https://pandra.io/schemas/agent-package/0.1.0.schema.json","env":{"LOG_LEVEL":{"default":"info","description":"How much to log"}},"name":"minimal"}

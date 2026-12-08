@@ -1,0 +1,4 @@
+{
+  "rule": "2 no segment ending in . or a space",
+  "schema_detects": false
+}

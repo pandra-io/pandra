@@ -1,0 +1,4 @@
+{
+  "rule": "4.5 a bundle holds manifest.json",
+  "schema_detects": false
+}

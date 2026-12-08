@@ -1,0 +1,4 @@
+{
+  "rule": "8 every ancestor has an entry",
+  "schema_detects": false
+}

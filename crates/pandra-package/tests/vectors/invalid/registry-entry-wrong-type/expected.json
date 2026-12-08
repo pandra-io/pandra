@@ -1,0 +1,4 @@
+{
+  "rule": "4.2 stored packages and remotes are arrays of objects",
+  "schema_detects": false
+}

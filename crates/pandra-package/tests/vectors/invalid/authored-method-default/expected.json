@@ -1,0 +1,4 @@
+{
+  "rule": "3 authored method bodies omit defaults",
+  "schema_detects": false
+}

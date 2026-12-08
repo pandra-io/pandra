@@ -1,0 +1,4 @@
+{
+  "rule": "4.5 input keys match [a-z][a-z0-9_]*",
+  "schema_detects": false
+}

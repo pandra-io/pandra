@@ -1,0 +1,4 @@
+{
+  "rule": "3 SemVer version",
+  "schema_detects": true
+}

@@ -1,0 +1,4 @@
+{
+  "rule": "4.5 env sets no variable the runtime reads",
+  "schema_detects": false
+}

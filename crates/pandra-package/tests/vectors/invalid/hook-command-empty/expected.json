@@ -1,0 +1,4 @@
+{
+  "rule": "3.2 a command is not empty",
+  "schema_detects": true
+}

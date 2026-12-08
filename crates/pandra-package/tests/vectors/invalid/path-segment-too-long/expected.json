@@ -1,0 +1,4 @@
+{
+  "rule": "2 segments of at most 255 bytes",
+  "schema_detects": false
+}

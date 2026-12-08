@@ -1,0 +1,1 @@
+{"$schema":"https://pandra.io/schemas/agent-package/0.1.0.schema.json","hooks":[{"command":"node \"${CLAUDE_PLUGIN_ROOT}/x.js\"","event":"SessionStart","plugin":"-bad"}],"name":"minimal"}
