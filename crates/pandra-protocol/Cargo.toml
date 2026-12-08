@@ -1,0 +1,31 @@
+[package]
+name = "pandra-protocol"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+# The JSON Schema generation, which the schema test uses and pandra-mcp-server turns on for its tools' input schemas.
+schema = ["dep:schemars"]
+# The guild labels the tests of the crates above this one build: `testing`.
+test-util = []
+
+[dependencies]
+pandra-package.workspace = true
+schemars = { workspace = true, optional = true }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+# Checks the specification's examples against the published schemas.
+jsonschema.workspace = true
+# The tests of this crate build it with `schema`, so the schema test needs no flag.
+pandra-protocol = { path = ".", features = ["schema"] }
+proptest.workspace = true # the RFC 3339 round trip
+
+[lints]
+workspace = true
