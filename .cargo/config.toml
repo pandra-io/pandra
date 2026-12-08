@@ -1,0 +1,18 @@
+[alias]
+xtask = "run --package xtask --quiet --locked --"
+
+# Dependency cooldown, as Codex and omnigent keep one: when cargo resolves (`cargo add`,
+# `cargo update`), it skips crate versions published less than seven days ago unless
+# `Cargo.lock` already has them, so a compromised or yanked release has time to surface before
+# it is locked. For a fix that cannot wait, `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow` lifts
+# it for one command.
+[registry]
+global-min-publish-age = "7 days"
+
+# Property tests run the same cases on every run and write no failure files into the tree
+# (the pandra-testing skill). Every process cargo starts gets these, and only
+# proptest reads them. A variable set in the environment takes precedence, so a run that explores
+# sets `PROPTEST_RNG_SEED` and `PROPTEST_CASES` itself.
+[env]
+PROPTEST_RNG_SEED = "0"
+PROPTEST_DISABLE_FAILURE_PERSISTENCE = "1"

@@ -1,0 +1,125 @@
+# cargo-mutants reads this file, so every run tests the same way. It runs every test of the
+# workspace for the unmutated tree and for each mutant, since tests start the binaries that other
+# packages build (test_workspace = true is not enough: the unmutated run still tests only the
+# mutated packages), and leaves ignored files, such as node_modules, out of the copies it builds.
+test_tool = "nextest"
+all_features = true
+additional_cargo_args = ["--workspace", "--locked"]
+additional_cargo_test_args = ["--fail-fast"]
+exclude_globs = ["crates/pandra-test-support/**"]
+gitignore = true
+
+# Each entry of exclude_re excludes one mutant that no test should catch, under a comment with its
+# reason: equivalent, when no input tells the mutant from the code, or ruled out, with the test that
+# would catch it and why no such test is written. The entry is the mutant's line from missed.txt as
+# a regular expression anchored at both ends: the line and column become \d+:\d+, every other
+# special character is escaped with \, and a ' becomes . since the entry is a TOML literal string:
+#
+#   # Equivalent: `len` is never 0 here, since the caller returns early on an empty list.
+#   '^crates/pandra-ops/src/budget\.rs:\d+:\d+: replace > with >= in Budget::fits$',
+#
+# The entries stand in the order of their paths, so two runs that add entries for different files
+# rarely change the same lines, and their pull requests merge without a conflict. The entries under
+# one comment form a group, which stays together: its entries stand in the order of their paths,
+# and the groups in the order of their first entries' paths. An entry's path is its text from ^ to
+# the first :, with each \ escape undone, and paths compare part by part between the /, so
+# crates/pandra-harness/... sorts before crates/pandra-harness-claude/..., and quest/human/... before
+# quest/human.rs. The fences of the mutants and tidy quests refuse a list out of this order, which
+# quests/exclude-order.py checks. Equal paths may stand in any order: put a new entry after the
+# entries of the same file, and a new group after every group whose first entry has the same path.
+exclude_re = [
+  # Equivalent: the mutant reserves three times what the lines under a verdict can take, so they still fit and the verdict's text is the same; only the String's capacity tells it apart, and a test of that pins the arithmetic. The column stays in the entry, since the line's other `+` mutants reserve too little and the tests catch them.
+  '^crates/pandra-cli/src/quest/human/lines_file\.rs:\d+:54: replace \+ with \* in CommandTails::tail$',
+  # Equivalent: only `quest_checks_failed` has a `checks` array in its details, so for every other error the text of the checks that refused is empty and writing it shows nothing.
+  '^crates/pandra-cli/src/quest/human\.rs:\d+:\d+: replace match guard error\.code == ErrorCode::QuestChecksFailed with true in QuestHuman::emit$',
+  # Ruled out: only a Git before 2.32 lists less below an untracked directory than the listing adds, and the tests run a later Git, which lists the same entries itself.
+  '^crates/pandra-git/src/local\.rs:\d+:\d+: replace \|\| with && in add_below_untracked$',
+  # Ruled out: only a `.git` another user owns tells these from the code, and only root can make one; the verification run as root shows it (servers.md journey 12 step 5, worktrees.md journey 1 steps 7 and 8, output.md journey 13 step 7).
+  '^crates/pandra-git/src/repository_root\.rs:\d+:\d+: replace owned_by_current_user -> bool with true$',
+  '^crates/pandra-git/src/repository_root\.rs:\d+:\d+: replace && with \|\| in owned_by_current_user$',
+  '^crates/pandra-git/src/repository_root\.rs:\d+:\d+: replace && with \|\| in repository_root$',
+  '^crates/pandra-git/src/repository_root\.rs:\d+:\d+: replace sudo_user_owns -> bool with (true|false)$',
+  '^crates/pandra-git/src/repository_root\.rs:\d+:\d+: replace == with != in sudo_user_owns$',
+  # Equivalent: the default body returns Vec::new(), which is the same value as vec![].
+  '^crates/pandra-harness/src/adapter\.rs:\d+:\d+: replace Adapter::skill_dirs -> Vec<RoleRef> with vec!\[\]$',
+  # Ruled out: these Debug impls exist so the types can be Debug without showing secrets, and no production code prints them (no log, message, or output does). Empty output shows no secret either, so a test could only catch the mutant by pinning the Debug text, which is a change detector of trivial forwarding code (testing section 1, no tests of trivial code).
+  '^crates/pandra-harness/src/adapter\.rs:\d+:\d+: replace <impl fmt::Debug for LaunchInput<._>>::fmt -> fmt::Result with Ok\(Default::default\(\)\)$',
+  '^crates/pandra-harness-codex/src/codec\.rs:\d+:\d+: replace <impl fmt::Debug for CodecStart>::fmt -> fmt::Result with Ok\(Default::default\(\)\)$',
+  '^crates/pandra-ops/src/testing\.rs:\d+:\d+: replace <impl fmt::Debug for ContextBuilder>::fmt -> fmt::Result with Ok\(Default::default\(\)\)$',
+  # Equivalent: the count starts four short of the title's `Skill: `, so the loop joins the names a little longer before it stops, or joins them all; the title it would have stopped at already passed 100 characters, so both titles are cut to the same first 99 characters and `…`.
+  '^crates/pandra-harness/src/tools\.rs:\d+:\d+: replace \+ with - in read_title$',
+  # Equivalent: every supported Claude Code (2.1.285 and later) writes `user_message_uuids` on a
+  # result exactly when it writes `user_message_uuid` (the recorded transcripts; the Agent SDK
+  # reference sets the list together with the field), so `&&` and `||` agree. The column picks
+  # this `&&` out of the function's others, as the `:42` below picks the guard's.
+  '^crates/pandra-harness-claude/src/codec/turns\.rs:\d+:47: replace && with \|\| in ClaudeCodec::take_turn$',
+  # Ruled out: the guard is false only for a second `started` of the running submission, which
+  # Claude Code reports once per submission (the recorded transcripts), or for a prompt that starts
+  # while another submission's turn runs, which no caller writes: a run writes one prompt, and a
+  # conversation writes its next prompt after the last turn ended.
+  '^crates/pandra-harness-claude/src/codec/turns\.rs:\d+:\d+: replace match guard active != id && self\.pending\[index\]\.message with true in ClaudeCodec::on_started$',
+  '^crates/pandra-harness-claude/src/codec/turns\.rs:\d+:42: replace && with \|\| in ClaudeCodec::on_started$',
+  # Equivalent: Pi answers a `prompt` with a `data.disposition` only when it succeeded
+  # (`rpc-types.ts`); a failed command's answer has `success: false` and no `data`, so its
+  # disposition is none and the guard never decides.
+  '^crates/pandra-harness-pi/src/codec\.rs:\d+:\d+: replace match guard response\.success with true in PiCodec::on_message_answer$',
+  # Ruled out: the two differ only in a case the codec does not handle yet, a rewritten
+  # message whose `queued` answer follows a `queue_update` that changed only the follow-up queue,
+  # where `>=` gives the right result; its fix adds the codec row that tells them apart.
+  '^crates/pandra-harness-pi/src/codec\.rs:\d+:\d+: replace > with >= in PiCodec::on_queue_update$',
+  # Ruled out: only a row that takes the kept builds exactly to the byte bound tells `>=` from `>`, and the bytes a kept build takes hold the absolute paths it was built from, so their sum depends on the test's temporary directory and such a row would compute its bound with arithmetic of its own (pandra-testing: expected values come from outside the code); the rows past the byte bound, and the entries rows at and one past their bound, guard the comparison. The column stays in the entry, since the tests catch the entries comparison's `>=` on the same line.
+  '^crates/pandra-ops/src/build_scope\.rs:\d+:24: replace > with >= in BuildScope::keep$',
+  # Equivalent: a run's outcome holds an answer only when its report has no error (`Report::conclude`), and a quest runs its members headless, so a run with an answer completed with exit code 0 (`outcome_of`, `Report::exit_code`): the guard is true wherever the answer and the session are both there.
+  '^crates/pandra-ops/src/guild/quest/mod\.rs:\d+:\d+: replace match guard succeeded with true in completed$',
+  # Equivalent: a step keeps `before_restart` only from the start of a turn that started it over until that turn reaches a session or ends with its answer, and the quest starts another step's turn only after the current one ended with its answer, while a resume goes on at the step whose turn did not (`position` returns `failed_at` for it); so at `finish` only the current step can have `before_restart`, and `failed_at` makes it either told, which the guard holds for, or started over, which the arm before the match returns for, and the guard is never false where it is reached.
+  '^crates/pandra-ops/src/guild/quest/progress\.rs:\d+:\d+: replace match guard told == Some\(index\) with true in Replay<.q>::finish$',
+  # Equivalent: a `{` inside a placeholder leaves `inside` true and is skipped either way, and a `}` outside one leaves `inside` false; the mutant only drops that `}` from the characters, and no caller of outside_placeholders looks for `}` (host_of and authority_of look for `]`, `:`, `/`, `?`, `#`, `@`, and the start of `://`).
+  '^crates/pandra-ops/src/mcp_registry\.rs:\d+:\d+: replace match guard !inside with true in outside_placeholders$',
+  '^crates/pandra-ops/src/mcp_registry\.rs:\d+:\d+: replace match guard inside with true in outside_placeholders$',
+  # Equivalent: every caller passes `SourceInput::Discover` exactly when the project is not confined, so the two operands always agree: `build_project`, `sync`, and a run's preflight pass `Discover` and no confinement, the build of a fetched repository (`pull/git.rs`) passes `Given` and its confinement, and a local base (`obtain_local` in `agents.rs`) passes `Given` exactly when its project, whose confinement it takes, is confined.
+  '^crates/pandra-ops/src/project\.rs:\d+:\d+: replace && with \|\| in build_fetched$',
+  # Ruled out: the warning's minutes differ only for a limit of 60 seconds or more, which a run
+  # reaches only after waiting that long (pandra-testing: a test takes a fraction of a second),
+  # and the message is built by a private helper (never a private helper on its own).
+  '^crates/pandra-ops/src/run/background\.rs:\d+:\d+: replace / with % in background_work_stopped$',
+  '^crates/pandra-ops/src/run/background\.rs:\d+:\d+: replace / with \* in background_work_stopped$',
+  # Ruled out: each makes the turn loop take the end of a turn of a submission it does not follow
+  # as its own. A codec ends only the turns of the submissions it was given, and the loop follows
+  # each of them until its turn ends, except a message it stopped waiting for after a failed write
+  # closed the harness's input, a case the loop does not handle yet, whose fix
+  # changes what the loop does with such an end.
+  '^crates/pandra-ops/src/run/driver/messages\.rs:\d+:\d+: replace Messages::owns -> bool with true$',
+  '^crates/pandra-ops/src/run/driver/messages\.rs:\d+:\d+: replace Controller::ends -> bool with true$',
+  '^crates/pandra-ops/src/run/driver/wait\.rs:\d+:\d+: replace match guard self\.ends\(submission, &turn\) with true in Controller::turn$',
+  # Equivalent: a `Rejected` that reaches this arm names the prompt, since the arm before it
+  # disposes of every message the loop holds, and the codecs refuse only the prompt or a message
+  # the loop still holds (Codex's steer and turn/start, Pi's prompt response).
+  '^crates/pandra-ops/src/run/driver/wait\.rs:\d+:\d+: replace match guard id == submission with true in Controller::turn$',
+  # Equivalent: the guard only skips writing `resumable = true` to a record that already holds
+  # it; the write it skips changes nothing else but `updated_at`, which the run's release writes
+  # again when the run ends.
+  '^crates/pandra-ops/src/run/driver\.rs:\d+:\d+: replace match guard !run\.session\(session\)\.resumable with true in Controller::record_conversation$',
+  # Ruled out: the conversation's record is opened as a regular file (`open_regular_below`), whose read fails only with an I/O error of the device, and never with EINTR on a local file system; neither can be made without a test-only failure point (pandra-testing, no test-only hooks). Under these a read error is retried without end, or EINTR fails the read.
+  '^crates/pandra-ops/src/session/logs/reader\.rs:\d+:\d+: replace match guard error\.kind\(\) == std::io::ErrorKind::Interrupted with (true|false) in ConversationReader::read$',
+  '^crates/pandra-ops/src/session/logs/reader\.rs:\d+:\d+: replace == with != in ConversationReader::read$',
+  # Ruled out: only a removal that stops after the workspace was taken tells it from the code, and the test that makes one (remove_unreadable::a_stopped_removal_reports_what_it_removed, and the stopped-removal step in pandra-cli's sessions tests) makes the homes directory read-only, so it skips as root, where this mutant run runs; run as uid 1000 it catches the mutant.
+  '^crates/pandra-ops/src/session/unreadable\.rs:\d+:\d+: replace Taken::removed -> Option<&.static str> with None$',
+  # Equivalent: `dropped` grows only in `charge`'s branch for a budget that is already `None`, so `dropped > 0` holds only when `budget.is_none()` does, and `budget.is_none() || dropped < 0` decides as the code does for every walk.
+  '^crates/pandra-project/src/definition/parse\.rs:\d+:50: replace > with < in Walker<.text>::clear_problems$',
+  # Equivalent: toml_edit gives each table header a position of its own, one more than the header before it, and the tables a header does not write (an implicit or dotted table) none; so a member's own table and `[members]` never share a position, except for two tables with none, which needs an implicit member table such as `[members.two.sub]`, a member the guild file refuses (an unknown key, no source) before `guild add` edits it, and the member set aside for its own problems is the one edited, which `set_member` replaces before it gets here.
+  '^crates/pandra-project/src/edit/guild\.rs:\d+:\d+: replace < with <= in GuildEdit::set_member$',
+  # Equivalent: the sections from `key`'s own index, rather than after it, are searched only once no table's first key is `key`, so the extra section matches no table and the position is the same. The column stays in the entry, since the line's `-` mutant takes the section before `key` and the tests catch it.
+  '^crates/pandra-project/src/edit/mod\.rs:\d+:54: replace \+ with \* in DefinitionEdit::position_for$',
+  # Ruled out: only an error other than a missing or overlong path, such as a directory on the way without search permission, tells the guard from `true`, and the test that makes one (guild::a_member_behind_a_directory_that_cannot_be_searched_is_refused) takes the permission away, so it skips as root, where this mutant run runs; run as uid 1000 it catches the mutant.
+  '^crates/pandra-project/src/guild/find\.rs:\d+:\d+: replace match guard matches!\( error\.kind\(\), io::ErrorKind::NotFound \| io::ErrorKind::InvalidFilename \) with true in confined$',
+  # Ruled out: the size of each read of the scan back for a quest's last complete event is a constant the spec does not state (pandra-testing, no tests of constants); every size finds the same newline, and only how much the scan reads, and charges, changes.
+  '^crates/pandra-state/src/sessions/quests\.rs:\d+:\d+: replace \* with \+$',
+  # Ruled out: a seek to one byte before the end of an open regular file fails only with InvalidInput, for an empty file, and no other error can be made without a test-only failure point (pandra-testing, no test-only hooks).
+  '^crates/pandra-state/src/sessions/quests\.rs:\d+:\d+: replace match guard error\.kind\(\) == io::ErrorKind::InvalidInput with true in Sessions::resume_quest$',
+  # Equivalent: when the last complete event ends the file, cutting the file to that length changes nothing.
+  '^crates/pandra-state/src/sessions/quests\.rs:\d+:\d+: replace < with <= in Sessions::resume_quest$',
+  # Ruled out: only an error other than a missing path tells the guard from `true` when the quest's directory is inspected, and once `quests/` passed its check only a `quests/` without search permission gives one; the test that makes one (quests::a_quest_whose_directory_cannot_be_inspected_is_an_io_error) takes the permission away, so it skips as root, where this mutant run runs; run as uid 1000 it catches the mutant.
+  '^crates/pandra-state/src/sessions/quests\.rs:\d+:\d+: replace match guard error\.kind\(\) == io::ErrorKind::NotFound with true in Sessions::read_quest$',
+  # Ruled out: `started` is the fixed start time of the records that tests build with `pandra_state::testing`, which only the tests of this crate and the crates above it call; a test sets a time it checks itself, so no test reads this one, and a test that compares it with 2026-11-09 would test a constant of test code (pandra-testing, no tests of constants or trivial code).
+  '^crates/pandra-state/src/testing\.rs:\d+:\d+: replace \+ with - in started$',
+]

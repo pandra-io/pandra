@@ -1,0 +1,22 @@
+# Clippy settings for the whole workspace; the lint levels are in [workspace.lints] in
+# Cargo.toml.
+
+# Flag any function with a bool parameter, not just functions with four or more.
+# A bool argument is unreadable at the call site (report(true)) and can't grow a
+# third mode; use a two-variant enum or two methods instead.
+max-fn-params-bools = 0
+
+# Allow unwrap, expect, and printing in tests, where a panic is the assertion.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-print-in-tests = true
+
+# Product names written as they are spelled, beside Clippy's own list.
+doc-valid-idents = ["OpenAI", "ChatGPT", ".."]
+
+# Methods only a test binary's shared builder calls. The list binds only the crates that warn on
+# clippy::disallowed_methods, which the workspace allows: today the integration tests of
+# pandra-cli and pandra-ops, whose commands get the sandbox's environment from one builder.
+disallowed-methods = [
+    { path = "std::process::Command::env_clear", reason = "build the command with the test binary's shared builder: Sandbox::command or Sandbox::program in crates/pandra-cli/tests/it/common/mod.rs, command_with_env in crates/pandra-ops/tests/it/common/mod.rs; a command whose environment differs on purpose says why in #[expect(clippy::disallowed_methods, reason = ...)]" },
+]

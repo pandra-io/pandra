@@ -1,0 +1,44 @@
+# cargo-nextest runs every test in its own process. The doctests run apart, under `cargo test --doc`
+# (`cargo xtask test`), because nextest does not run them.
+
+[profile.default]
+# Report every failure in one run.
+fail-fast = false
+# No `retries`: a flaky test is fixed, never retried (the pandra-testing skill).
+# The slowest tests, those of the 128 MiB read budget, take about 7 s on a 4-core machine. A test
+# still running after 10 s is reported as slow, and one still running after 60 s is killed and
+# fails, so a hung test fails the run instead of stalling it.
+slow-timeout = { period = "10s", terminate-after = 6 }
+
+# Creating and walking thousands of files competes with the other tests' file I/O on macOS, and
+# under that load these tests run past the 60 s limit.
+[[profile.default.overrides]]
+platform = 'cfg(target_os = "macos")'
+filter = '''
+package(pandra-ops) & (
+    test(=guild::sync::sync_charges_a_projects_files_to_the_same_budget)
+    | test(=guild::sync::sync_charges_stored_packages_to_one_budget)
+    | test(=guild::trust::trust_reads_the_members_under_one_budget)
+    | test(=quest::preflight::schema_files_are_charged_to_the_budget)
+    | test(=base::chains::a_chain_shares_one_source_budget)
+    | test(=base::chains::a_chain_charges_the_external_sources_of_its_bases)
+    | test(=plugin::budget::previous_reads_leave_the_budget_to_required_reads)
+    | test(=plugin::budget::previous_reads_leave_the_budget_to_local_plugins)
+)
+'''
+threads-required = "num-test-threads"
+
+# macOS checks a newly written executable on its first run, one file at a time, about 0.25 s each.
+# The copy tests write and run new fake clipboard programs, so side by side the last of them wait
+# past the copy's 2 s deadline.
+[[profile.default.overrides]]
+platform = 'cfg(target_os = "macos")'
+filter = 'package(pandra-console) & (test(/^clipboard::/) | test(/^app::tests::copy::/))'
+threads-required = "num-test-threads"
+
+# The same check (#654): this test's fake `pandra` script, new on each run, must answer within the
+# wait's 1 s, which other tests starting new executables beside it push past.
+[[profile.default.overrides]]
+platform = 'cfg(target_os = "macos")'
+filter = 'package(pandra-mcp-server) & test(=tools::a_short_wait_reads_an_ended_session)'
+threads-required = "num-test-threads"

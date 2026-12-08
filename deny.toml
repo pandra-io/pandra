@@ -1,0 +1,39 @@
+[graph]
+all-features = true
+
+[licenses]
+allow = [
+    "0BSD", # smoltcp, managed
+    "Apache-2.0",
+    "BSD-3-Clause", # subtle (through rustls)
+    "CDLA-Permissive-2.0", # webpki-root-certs
+    "ISC", # ring, rustls-webpki, untrusted
+    "MIT",
+    "MIT-0",
+    "Unicode-3.0",
+    "Zlib",
+]
+
+[advisories]
+# zvariant, zvariant_derive, and zbus_names moved into zbus 6.0 and are no longer published on their
+# own. They reach us through secret-service, whose latest stable release (5.2) needs zbus 5; drop
+# these once a stable secret-service on zbus 6 lets us upgrade.
+ignore = [
+    { id = "RUSTSEC-2026-0370", reason = "zvariant: merged into zbus 6; secret-service's latest stable release (5.2) needs zbus 5, so no upgrade exists yet" },
+    { id = "RUSTSEC-2026-0371", reason = "zbus_names: merged into zbus 6; secret-service's latest stable release (5.2) needs zbus 5, so no upgrade exists yet" },
+    { id = "RUSTSEC-2026-0372", reason = "zvariant_derive: merged into zbus 6; secret-service's latest stable release (5.2) needs zbus 5, so no upgrade exists yet" },
+]
+
+[bans]
+multiple-versions = "warn"
+deny = [
+    { crate = "openssl" },
+    { crate = "openssl-sys" },
+    { crate = "native-tls" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []
