@@ -1,6 +1,6 @@
 // The documentation site, served as a Worker with static assets. Cloudflare's
-// Workers Builds runs `pnpm docs:build` on every push: a push to main deploys
-// the site, and a push to another branch uploads a preview version.
+// Workers Builds runs `pnpm docs:build` on a push to main that changes the
+// site's files and deploys the site; it builds no other branch.
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "pandra-docs",

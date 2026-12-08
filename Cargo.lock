@@ -1893,7 +1893,7 @@ dependencies = [
 
 [[package]]
 name = "pandra-acp"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "pandra-fs",
  "pandra-harness",
@@ -1911,7 +1911,7 @@ dependencies = [
 
 [[package]]
 name = "pandra-backend"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "nix",
  "pandra-backend",
@@ -1928,7 +1928,7 @@ dependencies = [
 
 [[package]]
 name = "pandra-cli"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "clap",
  "clap_complete",
@@ -1955,7 +1955,7 @@ dependencies = [
 
 [[package]]
 name = "pandra-config"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "jsonschema",
  "pandra-config",
@@ -1976,7 +1976,7 @@ dependencies = [
 
 [[package]]
 name = "pandra-console"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
  "pandra-fs",
@@ -1997,7 +1997,7 @@ dependencies = [
 
 [[package]]
 name = "pandra-fs"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "nix",
  "pandra-test-support",
@@ -2009,7 +2009,7 @@ dependencies = [
 
 [[package]]
 name = "pandra-git"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "pandra-fs",
  "pandra-package",
@@ -2024,7 +2024,7 @@ dependencies = [
 
 [[package]]
 name = "pandra-guest"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "pandra-fs",
  "pandra-test-support",
@@ -2037,7 +2037,7 @@ dependencies = [
 
 [[package]]
 name = "pandra-harness"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "flate2",
  "pandra-fs",
@@ -2056,7 +2056,7 @@ dependencies = [
 
 [[package]]
 name = "pandra-harness-antigravity"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "pandra-fs",
  "pandra-harness",
@@ -2068,7 +2068,7 @@ dependencies = [
 
 [[package]]
 name = "pandra-harness-claude"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "icu_properties",
  "pandra-fs",
@@ -2083,7 +2083,7 @@ dependencies = [
 
 [[package]]
 name = "pandra-harness-codex"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
  "pandra-fs",
@@ -2099,7 +2099,7 @@ dependencies = [
 
 [[package]]
 name = "pandra-harness-pi"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "pandra-fs",
  "pandra-harness",
@@ -2111,7 +2111,7 @@ dependencies = [
 
 [[package]]
 name = "pandra-http"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "http",
  "hyper-util",
@@ -2130,7 +2130,7 @@ dependencies = [
 
 [[package]]
 name = "pandra-image"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "flate2",
  "mkext4",
@@ -2145,7 +2145,7 @@ dependencies = [
 
 [[package]]
 name = "pandra-mcp"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "pandra-fs",
  "pandra-http",
@@ -2158,7 +2158,7 @@ dependencies = [
 
 [[package]]
 name = "pandra-mcp-server"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "futures-util",
  "pandra-backend",
@@ -2177,7 +2177,7 @@ dependencies = [
 
 [[package]]
 name = "pandra-net"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "pandra-test-support",
  "rustix",
@@ -2188,7 +2188,7 @@ dependencies = [
 
 [[package]]
 name = "pandra-oci"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
  "pandra-fs",
@@ -2206,7 +2206,7 @@ dependencies = [
 
 [[package]]
 name = "pandra-ops"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
  "boon",
@@ -2251,7 +2251,7 @@ dependencies = [
 
 [[package]]
 name = "pandra-package"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "granit-parser",
  "icu_properties",
@@ -2271,7 +2271,7 @@ dependencies = [
 
 [[package]]
 name = "pandra-project"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "flate2",
  "jsonschema",
@@ -2293,7 +2293,7 @@ dependencies = [
 
 [[package]]
 name = "pandra-protocol"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "jsonschema",
  "pandra-package",
@@ -2307,7 +2307,7 @@ dependencies = [
 
 [[package]]
 name = "pandra-proxy"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
  "http-body-util",
@@ -2331,7 +2331,7 @@ dependencies = [
 
 [[package]]
 name = "pandra-secrets"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "flate2",
  "futures-util",
@@ -2351,7 +2351,7 @@ dependencies = [
 
 [[package]]
 name = "pandra-state"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "pandra-fs",
  "pandra-package",
@@ -2366,7 +2366,7 @@ dependencies = [
 
 [[package]]
 name = "pandra-test-support"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
  "flate2",
@@ -2395,7 +2395,7 @@ dependencies = [
 
 [[package]]
 name = "pandra-vm"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "block2",
  "dispatch2",
@@ -3995,7 +3995,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "pandra-test-support",
  "proc-macro2",

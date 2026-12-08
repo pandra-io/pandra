@@ -92,7 +92,7 @@ async fn the_server_answers_both_eras() {
                 ("/result/capabilities/extensions", Value::Null),
                 (
                     "/result/serverInfo",
-                    json!({"name": "pandra", "version": "0.0.0"}),
+                    json!({"name": "pandra", "version": env!("CARGO_PKG_VERSION")}),
                 ),
             ],
         ),

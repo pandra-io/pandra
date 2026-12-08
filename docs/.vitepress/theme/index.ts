@@ -5,7 +5,6 @@ import { h } from 'vue'
 import '@fontsource-variable/mona-sans/standard.css'
 import '@fontsource-variable/geist-mono'
 import './style.css'
-import StatusBanner from './components/StatusBanner.vue'
 import PageActions from './components/PageActions.vue'
 import IntroVideo from './components/IntroVideo.vue'
 import HeroHarnesses from './components/HeroHarnesses.vue'
@@ -31,7 +30,6 @@ export default {
   extends: DefaultTheme,
   Layout: () =>
     h(DefaultTheme.Layout, null, {
-      'layout-top': () => h(StatusBanner),
       'layout-bottom': () => h(Mermaid),
       'home-hero-image': () => h(IntroVideo),
       'home-hero-after': () => h(HeroHarnesses),

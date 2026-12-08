@@ -625,66 +625,6 @@ html {
   scroll-behavior: smooth;
 }
 
-/* ---------- Status banner ---------- */
-
-/* A first guess at the banner's height for pages without client scripts;
-   the banner corrects it once it can measure itself. */
-:root {
-  --vp-layout-top-height: 2.25rem;
-}
-
-@media (max-width: 767px) {
-  :root {
-    --vp-layout-top-height: 4rem;
-  }
-}
-
-.status-banner {
-  display: grid;
-  place-items: center;
-  min-block-size: var(--vp-layout-top-height);
-  box-sizing: border-box;
-  /* Out of the flow: VitePress offsets the navigation and content by
-     --vp-layout-top-height itself. It scrolls away on small screens. */
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline: 0;
-  z-index: calc(var(--vp-z-index-nav) + 1);
-  background: var(--pd-canvas-2);
-  border-block-end: 1px solid var(--pd-rule);
-  color: var(--pd-muted);
-  font-size: 0.8125rem;
-  line-height: 1.25rem;
-  padding: 0.5rem 1.5rem;
-  text-align: center;
-}
-
-@media (min-width: 960px) {
-  .status-banner {
-    position: fixed;
-  }
-}
-
-.status-banner p {
-  margin: 0;
-}
-
-.status-banner code {
-  font-family: var(--vp-font-family-mono);
-  font-size: 0.75rem;
-  color: var(--pd-ink);
-}
-
-.status-banner a {
-  color: var(--pd-ink);
-  font-weight: 500;
-  text-decoration: underline;
-  text-decoration-color: var(--pd-rule-strong);
-  text-underline-offset: 0.2em;
-  margin-inline-start: 0.5rem;
-  white-space: nowrap;
-}
-
 /* ---------- Page actions (Markdown for people and agents) ---------- */
 
 .page-actions {

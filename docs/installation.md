@@ -14,8 +14,6 @@ The optional microVM backend requires macOS 13 or later on Apple Silicon.
 
 ## Install script
 
-> The current release is `0.1.0-rc.2`, a preview of `0.1.0`. Where an example below pins `0.1.0` (such as the install URL or container tag), use `0.1.0-rc.2` until `0.1.0` ships. Preview releases do not include build provenance attestations, so `gh attestation verify` does not apply to them.
-
 ```sh
 curl -fsSL https://pandra.io/install.sh | sh
 ```

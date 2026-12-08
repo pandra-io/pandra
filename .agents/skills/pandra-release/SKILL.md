@@ -1,6 +1,6 @@
 ---
 name: pandra-release
-description: Use when releasing Pandra - the release and publish workflows, the pandra.io redirect rules, the site's deployment and access, the checks of a published release, patch releases, and updating the VM kernel and base image.
+description: Use when releasing Pandra - the release and publish workflows, the pandra.io redirect rules, the site's deployment, the checks of a published release, patch releases, and updating the VM kernel and base image.
 ---
 
 # Releasing Pandra
@@ -11,7 +11,7 @@ A dispatch of `release.yml` on any ref is a dry run: it builds and checks the as
 
 ## The site
 
-Cloudflare Workers Builds deploys `main` to the site at `https://pandra.io` and uploads a preview of every other branch that changes the docs, each at its own Version URL on `workers.dev`. Until the first release, Cloudflare Access lets only the maintainers open either.
+Cloudflare Workers Builds deploys a push to `main` of `pandra-io/pandra` to the site at `https://pandra.io` when the push changes what `pnpm docs:build` reads: `docs/`, the pnpm and wrangler files at the root, or the schemas the reference pages are generated from.
 
 ## The VM kernel and base image
 
@@ -24,7 +24,7 @@ A Pandra build pins the guest kernel and the base image by digest, in `vm/kernel
 
 ## Redirects on pandra.io
 
-`pandra.io` sends the install script's URLs and the schema URLs that Pandra writes to the GitHub release assets with these redirect rules of the zone (Rules, Redirect Rules), each a `302` that drops the query string. Redirect rules run before Cloudflare Access, so they answer a client that has not signed in while Access still protects the site.
+`pandra.io` sends the install script's URLs and the schema URLs that Pandra writes to the GitHub release assets with these redirect rules of the zone (Rules, Redirect Rules), each a `302` that drops the query string.
 
 | Request path on `pandra.io` | Redirects to |
 | --- | --- |
@@ -42,7 +42,7 @@ While prereleases are the only releases, the rules for `/install.sh` and the fiv
 
 For each release `X.Y.Z`:
 
-1. Set `[workspace.package] version` in `Cargo.toml` to `X.Y.Z`. For the first release, also remove the preview notes that name the newest prerelease (`0.1.0-rc.N`) from `docs/README.md`, `docs/installation.md`, and `docs/automate/ai-agents.md` and the status banner in `docs/.vitepress/theme/components/StatusBanner.vue`, and change Cloudflare Access so that it protects only the previews' Version URLs and no longer `pandra.io`. Commit it through a pull request into `main`, then tag the merged commit `vX.Y.Z` (signed) and push the tag, which starts `release.yml`.
+1. Set `[workspace.package] version` in `Cargo.toml` to `X.Y.Z`. Commit it through a pull request into `main`, then tag the merged commit `vX.Y.Z` (signed) and push the tag, which starts `release.yml`.
 2. Approve `guest-push` and then `release` in the `release` environment when each waits. Download `release-assets` (`gh run download <run-id> -n release-assets`) and check them:
    - list each archive: `tar -tzf pandra-<target>.tar.gz` shows `pandra-<target>/pandra`, `LICENSE`, and `README.md`;
    - install with the unchanged `install.sh`, with `PANDRA_TEST_RELEASE` set to the downloaded directory and a fake `curl` on `PATH` that copies `$PANDRA_TEST_RELEASE/<archive>` to its `--output` path (the one in `crates/pandra-cli/tests/it/dist.rs`);
