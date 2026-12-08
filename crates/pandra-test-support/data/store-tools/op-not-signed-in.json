@@ -1,0 +1,12 @@
+{
+  "answers": [
+    {
+      "args": [
+        "read"
+      ],
+      "stdout": "",
+      "stderr": "[ERROR] 2026/11/14 09:00:00 You are not currently signed in. Please run `op signin --help` for instructions\n",
+      "exit": 1
+    }
+  ]
+}

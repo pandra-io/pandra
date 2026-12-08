@@ -1,0 +1,38 @@
+[package]
+name = "pandra-test-support"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+base64.workspace = true # Basic credentials of the in-process OCI registry
+pandra-fs.workspace = true # `git_env` gives the `EnvVars` a lookup of a repository takes
+pandra-package.workspace = true # the in-process OCI registry serves packages as `OciArtifact`s
+pandra-protocol.workspace = true # the fake harness's `${now}`, written as Pandra writes a time
+rcgen.workspace = true # certificates for the names a test serves, signed by a test authority made at run time
+reqwest.workspace = true # the fake harness's `Fetch` step, an HTTP client that honors the proxy variables as a harness's does
+flate2.workspace = true # gzipped tar files built in tests, such as harness packages
+jsonschema.workspace = true # ACP messages checked against the vendored ACP v1 schema
+memchr.workspace = true # finds a canary in the staged programs of tens of megabytes a fixture holds
+rustls.workspace = true # the in-process HTTPS server
+rustls-pki-types.workspace = true # the committed test certificates and key in PEM
+rustix = { workspace = true, features = ["event", "stdio"] } # process group, session, signals, standard input and output, and whether its output still has a reader, of the fake harness without unsafe code
+serde.workspace = true
+sha2.workspace = true # the SHA-512 of the fake update server's manifests
+smoltcp.workspace = true # the network tests' guest, a second interface over a socket pair; the workspace's features alone, so feature unification changes nothing in pandra-net
+serde_json.workspace = true
+thiserror.workspace = true
+tar.workspace = true # tar files built in tests
+zip.workspace = true # zip files built in tests, such as MCP Bundles
+tokio.workspace = true # the fake harness's signal streams
+tokio-rustls.workspace = true # a guest's TLS client over a stream of the network tests' guest
+toml_edit.workspace = true # renders and reads the quest files of tests
+
+[dev-dependencies]
+proptest.workspace = true # the presets' values read back
+
+[lints]
+workspace = true

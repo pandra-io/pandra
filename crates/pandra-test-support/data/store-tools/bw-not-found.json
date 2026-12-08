@@ -1,0 +1,12 @@
+{
+  "answers": [
+    {
+      "args": [
+        "get"
+      ],
+      "stdout": "",
+      "stderr": "Not found.\n",
+      "exit": 1
+    }
+  ]
+}

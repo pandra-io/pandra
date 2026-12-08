@@ -1,0 +1,21 @@
+{
+  "answers": [
+    {
+      "args": [
+        "read",
+        "--no-newline"
+      ],
+      "stdout": "dummy-op-value-11",
+      "stderr": "",
+      "exit": 0
+    },
+    {
+      "args": [
+        "read"
+      ],
+      "stdout": "dummy-op-value-11\n",
+      "stderr": "",
+      "exit": 0
+    }
+  ]
+}

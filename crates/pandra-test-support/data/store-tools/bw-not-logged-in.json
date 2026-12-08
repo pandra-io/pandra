@@ -1,0 +1,12 @@
+{
+  "answers": [
+    {
+      "args": [
+        "get"
+      ],
+      "stdout": "",
+      "stderr": "You are not logged in.\n",
+      "exit": 1
+    }
+  ]
+}

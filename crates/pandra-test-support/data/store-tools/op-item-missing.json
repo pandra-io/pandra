@@ -1,0 +1,12 @@
+{
+  "answers": [
+    {
+      "args": [
+        "read"
+      ],
+      "stdout": "",
+      "stderr": "[ERROR] 2026/11/14 09:00:00 \"Greeter\" isn't an item in the \"Work\" vault. Specify the item with its UUID, name, or domain.\n",
+      "exit": 1
+    }
+  ]
+}
