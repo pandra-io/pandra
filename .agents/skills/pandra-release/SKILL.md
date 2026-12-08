@@ -1,6 +1,6 @@
 ---
 name: pandra-release
-description: Use when releasing Pandra - the release and publish workflows, the pandra.io redirect rules, the site's deployment, the checks of a published release, patch releases, and updating the VM kernel and base image.
+description: Use when releasing Pandra - the release and publish workflows, the pandra.io redirect rules, the Homebrew tap, the site's deployment, the checks of a published release, patch releases, and updating the VM kernel and base image.
 ---
 
 # Releasing Pandra
@@ -52,7 +52,8 @@ For each release `X.Y.Z`:
    Before publishing the draft, check that `docker logout ghcr.io; docker pull --platform linux/arm64 <reference>` exits 0 for the guest image's reference by digest, which the summary of the run's `guest-push` job shows and the builds pinned. If `pandra schema --json` of the new binary lists a file-schema `url` that the previous release did not, point the old URL's rule at `https://github.com/pandra-io/pandra/releases/download/v<previous>/<name>.schema.json` and add a rule for the new URL before publishing.
 3. Edit the draft's notes, then publish the draft, which makes it immutable. Tick "Set as the latest release" only when `X.Y.Z` is the highest version released so far: `https://pandra.io/install.sh`, the schema URLs, and the image's `X.Y` and `latest` tags follow that mark, so a patch of an older minor must not take it.
 4. Approve `publish.yml` in the `release` environment, and watch it finish before publishing another release.
-5. On a clean machine, run `curl -fsSL https://pandra.io/X.Y.Z/install.sh | sh`, the checked install of `docs/installation.md` with the same URL, and `docker run --rm ghcr.io/pandra-io/pandra:X.Y.Z version`.
-6. Check the redirects. `curl -sSI https://pandra.io/X.Y.Z/install.sh`, and for a release marked latest `curl -sSI https://pandra.io/install.sh`, answer `302` with the `Location` of the table. For each file-schema `url` that `pandra schema --json` of the release marked latest lists, `curl -sSI <url>` answers `302` and `curl -fsSL <url>` prints the same bytes as `pandra schema <name>`. After the first release, also check once that an editor follows the redirect: a `pandra.toml` with its `#:schema` line validates in VS Code with Even Better TOML.
+5. For a release marked latest, point the Homebrew tap at it: `gh workflow run update.yml --repo pandra-io/homebrew-tap -f version=X.Y.Z`. The tap's workflow checks each archive's SHA-256 and attestation and commits `pandra X.Y.Z` to `Casks/pandra.rb`; a patch of an older minor leaves the tap alone.
+6. On a clean machine, run `curl -fsSL https://pandra.io/X.Y.Z/install.sh | sh`, the checked install of `docs/installation.md` with the same URL, `docker run --rm ghcr.io/pandra-io/pandra:X.Y.Z version`, and, for a release marked latest, `brew install pandra-io/tap/pandra` (or `brew upgrade --cask pandra`) and `pandra version`.
+7. Check the redirects. `curl -sSI https://pandra.io/X.Y.Z/install.sh`, and for a release marked latest `curl -sSI https://pandra.io/install.sh`, answer `302` with the `Location` of the table. For each file-schema `url` that `pandra schema --json` of the release marked latest lists, `curl -sSI <url>` answers `302` and `curl -fsSL <url>` prints the same bytes as `pandra schema <name>`. After the first release, also check once that an editor follows the redirect: a `pandra.toml` with its `#:schema` line validates in VS Code with Even Better TOML.
 
 A mistake found after publication is fixed by a patch release, never by an edited asset.

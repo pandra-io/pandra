@@ -33,6 +33,16 @@ gh attestation verify install.sh --repo pandra-io/pandra \
 sh install.sh
 ```
 
+## Homebrew
+
+On macOS or Linux with [Homebrew](https://brew.sh):
+
+```sh
+brew install pandra-io/tap/pandra
+```
+
+The Homebrew cask installs the same binary as the install script, checked against the release's SHA-256 checksum.
+
 ## Install in your coding agent
 
 Pandra ships with a skill that helps your coding agent use it:
@@ -58,7 +68,7 @@ The minimal container image `ghcr.io/pandra-io/pandra:$VERSION` holds only the `
 
 ## Staying up to date
 
-To upgrade, run the install script again, then reinstall Pandra's skill for any personal harness you use.
+To upgrade, run the install script again, or `brew upgrade --cask pandra` if you installed with Homebrew, then reinstall Pandra's skill for any personal harness you use.
 
 ## Shell completion
 

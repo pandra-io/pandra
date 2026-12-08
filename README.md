@@ -79,7 +79,7 @@ pandra run github.com/acme/reviewer
 curl -fsSL https://pandra.io/install.sh | sh
 ```
 
-Pandra is one binary for macOS and Linux, and for Windows through WSL2. You can also install it [in other ways](https://pandra.io/installation), such as from its container image.
+Pandra is one binary for macOS and Linux, and for Windows through WSL2. You can also install it with Homebrew (`brew install pandra-io/tap/pandra`) or [in other ways](https://pandra.io/installation), such as from its container image.
 
 ## Features
 
