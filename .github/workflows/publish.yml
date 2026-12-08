@@ -1,0 +1,85 @@
+name: Publish
+
+# Runs when the owner publishes the draft that release.yml created: builds, pushes, and attests the
+# container image from the published Linux archives.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+# One run per release: a second run of the same tag would push and attest the same image again.
+concurrency:
+  group: publish-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+
+jobs:
+  image:
+    runs-on: ubuntu-26.04
+    environment: release
+    permissions:
+      contents: read  # check out the repository and download the release's assets
+      packages: write  # push the container image to ghcr.io
+      id-token: write  # sign the image's provenance attestation
+      attestations: write  # read the archives' attestation from release.yml, and store the image's
+    env:
+      IMAGE: ghcr.io/pandra-io/pandra
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      # Only a release that release.yml made: its tag names a version, and its archives carry the
+      # attestation release.yml signed in a run of that tag.
+      - name: Check the release's tag
+        run: |
+          printf '%s' "$TAG" | grep -Eqx 'v[0-9]+\.[0-9]+\.[0-9]+' || { echo "not a release tag: $TAG" >&2; exit 1; }
+      - name: Download and check the Linux archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$TAG" --dir assets --pattern 'pandra-*-unknown-linux-musl.tar.gz' --pattern 'sha256.sum'
+          cd assets
+          for archive in pandra-x86_64-unknown-linux-musl.tar.gz pandra-aarch64-unknown-linux-musl.tar.gz; do
+            grep -Fqx "$(sha256sum "$archive")" sha256.sum || { echo "$archive does not match sha256.sum" >&2; exit 1; }
+            gh attestation verify "$archive" --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" --source-ref "refs/tags/$TAG"
+          done
+      - name: Lay out the Linux binaries
+        run: |
+          mkdir -p image/linux/amd64 image/linux/arm64
+          tar -xzf assets/pandra-x86_64-unknown-linux-musl.tar.gz -C image/linux/amd64 --strip-components=1 pandra-x86_64-unknown-linux-musl/pandra
+          tar -xzf assets/pandra-aarch64-unknown-linux-musl.tar.gz -C image/linux/arm64 --strip-components=1 pandra-aarch64-unknown-linux-musl/pandra
+      - name: Log in to ghcr.io
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Build and push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${TAG#v}"
+          tags=(-t "$IMAGE:$version")
+          # X.Y and latest follow the release the owner marked as latest, as releases/latest does.
+          # Assigned first, so a failed API call stops the job instead of skipping the floating tags.
+          latest="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)"
+          if [ "$latest" = "$TAG" ]; then
+            tags+=(-t "$IMAGE:${version%.*}" -t "$IMAGE:latest")
+          fi
+          docker buildx create --use --driver docker-container \
+            --driver-opt image=moby/buildkit@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
+          docker buildx build --platform linux/amd64,linux/arm64 --file dist/Dockerfile \
+            --build-arg "VERSION=$version" --build-arg "REVISION=$GITHUB_SHA" \
+            --provenance=false --sbom=false --push "${tags[@]}" --metadata-file metadata.json image
+          # The digest is checked before it reaches GITHUB_ENV.
+          digest="$(jq -r '."containerimage.digest"' metadata.json)"
+          printf '%s' "$digest" | grep -Eqx 'sha256:[0-9a-f]{64}' || { echo "unexpected image digest" >&2; exit 1; }
+          echo "digest=$digest" >> "$GITHUB_ENV"
+      - name: Attest the image
+        if: ${{ !github.event.repository.private }}
+        uses: actions/attest-build-provenance@v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ env.digest }}
+          push-to-registry: true
