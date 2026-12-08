@@ -1,0 +1,22 @@
+[package]
+name = "pandra-harness-pi"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+pandra-fs.workspace = true
+pandra-harness.workspace = true
+pandra-package.workspace = true
+pandra-protocol.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+pandra-harness = { workspace = true, features = ["test-util"] }
+
+[lints]
+workspace = true
