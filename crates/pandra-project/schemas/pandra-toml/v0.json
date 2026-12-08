@@ -1,0 +1,1381 @@
+{
+  "$defs": {
+    "BaseTable": {
+      "additionalProperties": false,
+      "description": "The base: a project, a local `path` or a `git` repository, or a package by `oci`, and what to leave out of it.",
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "tag",
+              "branch"
+            ]
+          },
+          {
+            "required": [
+              "tag",
+              "rev"
+            ]
+          },
+          {
+            "required": [
+              "branch",
+              "rev"
+            ]
+          }
+        ]
+      },
+      "oneOf": [
+        {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "url"
+                ]
+              },
+              {
+                "required": [
+                  "sha256"
+                ]
+              },
+              {
+                "required": [
+                  "oci"
+                ]
+              }
+            ]
+          },
+          "required": [
+            "git"
+          ]
+        },
+        {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "git"
+                ]
+              },
+              {
+                "required": [
+                  "url"
+                ]
+              },
+              {
+                "required": [
+                  "tag"
+                ]
+              },
+              {
+                "required": [
+                  "branch"
+                ]
+              },
+              {
+                "required": [
+                  "rev"
+                ]
+              },
+              {
+                "required": [
+                  "sha256"
+                ]
+              },
+              {
+                "required": [
+                  "oci"
+                ]
+              }
+            ]
+          },
+          "required": [
+            "path"
+          ]
+        },
+        {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "path"
+                ]
+              },
+              {
+                "required": [
+                  "git"
+                ]
+              },
+              {
+                "required": [
+                  "tag"
+                ]
+              },
+              {
+                "required": [
+                  "branch"
+                ]
+              },
+              {
+                "required": [
+                  "rev"
+                ]
+              }
+            ]
+          },
+          "required": [
+            "oci"
+          ]
+        }
+      ],
+      "properties": {
+        "branch": {
+          "description": "The Git branch to check out.",
+          "type": "string"
+        },
+        "exclude-instructions": {
+          "description": "Whether to leave out the base's instructions.",
+          "type": "boolean"
+        },
+        "exclude-mcp-servers": {
+          "description": "Names of the base's MCP servers to leave out.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "exclude-skills": {
+          "description": "Names of the base's skills to leave out, each with or without its namespace (`superpowers:brainstorming`).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "git": {
+          "description": "A Git repository, an `https://` or `ssh://` URL.",
+          "type": "string"
+        },
+        "oci": {
+          "description": "An agent's package in a registry, as an OCI reference with a tag, a digest, or both.",
+          "type": "string"
+        },
+        "path": {
+          "description": "A project directory relative to this one, or the project's directory in a Git repository.",
+          "type": "string"
+        },
+        "rev": {
+          "description": "The Git commit to check out, in full.",
+          "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$",
+          "type": "string"
+        },
+        "tag": {
+          "description": "The Git tag to check out.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "ContentTable": {
+      "additionalProperties": false,
+      "description": "Instructions or the prompt: a source resolving to one Markdown file, or inline `text`.",
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "tag",
+              "branch"
+            ]
+          },
+          {
+            "required": [
+              "tag",
+              "rev"
+            ]
+          },
+          {
+            "required": [
+              "branch",
+              "rev"
+            ]
+          }
+        ]
+      },
+      "oneOf": [
+        {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "url"
+                ]
+              },
+              {
+                "required": [
+                  "sha256"
+                ]
+              },
+              {
+                "required": [
+                  "text"
+                ]
+              }
+            ]
+          },
+          "required": [
+            "git"
+          ]
+        },
+        {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "git"
+                ]
+              },
+              {
+                "required": [
+                  "tag"
+                ]
+              },
+              {
+                "required": [
+                  "branch"
+                ]
+              },
+              {
+                "required": [
+                  "rev"
+                ]
+              },
+              {
+                "required": [
+                  "text"
+                ]
+              }
+            ]
+          },
+          "required": [
+            "url"
+          ]
+        },
+        {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "git"
+                ]
+              },
+              {
+                "required": [
+                  "url"
+                ]
+              },
+              {
+                "required": [
+                  "tag"
+                ]
+              },
+              {
+                "required": [
+                  "branch"
+                ]
+              },
+              {
+                "required": [
+                  "rev"
+                ]
+              },
+              {
+                "required": [
+                  "sha256"
+                ]
+              },
+              {
+                "required": [
+                  "text"
+                ]
+              }
+            ]
+          },
+          "required": [
+            "path"
+          ]
+        },
+        {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "path"
+                ]
+              },
+              {
+                "required": [
+                  "git"
+                ]
+              },
+              {
+                "required": [
+                  "url"
+                ]
+              },
+              {
+                "required": [
+                  "tag"
+                ]
+              },
+              {
+                "required": [
+                  "branch"
+                ]
+              },
+              {
+                "required": [
+                  "rev"
+                ]
+              },
+              {
+                "required": [
+                  "sha256"
+                ]
+              }
+            ]
+          },
+          "required": [
+            "text"
+          ]
+        }
+      ],
+      "properties": {
+        "branch": {
+          "description": "The Git branch to check out.",
+          "type": "string"
+        },
+        "git": {
+          "description": "A Git repository, an `https://` or `ssh://` URL.",
+          "type": "string"
+        },
+        "path": {
+          "description": "A path relative to the project directory, or the file a Git repository or an archive contributes.",
+          "type": "string"
+        },
+        "rev": {
+          "description": "The Git commit to check out, in full.",
+          "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "The SHA-256 digest the download must have, in lowercase hexadecimal.",
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "tag": {
+          "description": "The Git tag to check out.",
+          "type": "string"
+        },
+        "text": {
+          "description": "Inline Markdown, instead of a source.",
+          "type": "string"
+        },
+        "url": {
+          "description": "An `https://` URL of a file, or of a `.tar.gz`, `.tgz`, `.tar`, or `.zip` archive.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "EnvTable": {
+      "additionalProperties": false,
+      "description": "An environment variable the agent relies on.",
+      "properties": {
+        "description": {
+          "description": "Shown in errors and in `pandra agent inspect`.",
+          "type": "string"
+        },
+        "required": {
+          "description": "`true` if the run must fail when the variable has no value; an empty value counts as a value.",
+          "type": "boolean"
+        },
+        "secret": {
+          "description": "`true` if the value is sensitive: it is redacted in output and never comes from the package.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "HookTable": {
+      "additionalProperties": false,
+      "description": "A hook: a file of the project's `hooks/` that the harness runs when an event of the run happens.",
+      "if": {
+        "properties": {
+          "event": {
+            "enum": [
+              "UserPromptSubmit",
+              "Stop"
+            ]
+          }
+        },
+        "required": [
+          "event"
+        ]
+      },
+      "properties": {
+        "command": {
+          "description": "The file the hook runs: a path relative to the project that starts with `hooks/`, such as `hooks/format.sh`, without `.` or `..` segments.",
+          "pattern": "^hooks/(?:(?:[^/.][^/]*|\\.[^/.][^/]*|\\.\\.[^/]+)/)*(?:[^/.][^/]*|\\.[^/.][^/]*|\\.\\.[^/]+)$",
+          "type": "string"
+        },
+        "event": {
+          "description": "The event of the run the hook runs on.",
+          "enum": [
+            "SessionStart",
+            "UserPromptSubmit",
+            "PreToolUse",
+            "PostToolUse",
+            "Stop"
+          ],
+          "type": "string"
+        },
+        "matcher": {
+          "description": "Which values of the event run the hook, such as tool names, at most 1,024 bytes; only `SessionStart`, `PreToolUse`, and `PostToolUse` take one, and without it every value runs the hook.",
+          "maxLength": 1024,
+          "type": "string"
+        },
+        "timeout": {
+          "description": "How long the hook may run, in whole seconds from 1 to 2147483; 600 by default.",
+          "format": "uint32",
+          "maximum": 2147483,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "event",
+        "command"
+      ],
+      "then": {
+        "not": {
+          "required": [
+            "matcher"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "McpInputFormat": {
+      "description": "The form of an input's value.",
+      "oneOf": [
+        {
+          "const": "string",
+          "description": "Any text (the default).",
+          "type": "string"
+        },
+        {
+          "const": "number",
+          "description": "A JSON number.",
+          "type": "string"
+        },
+        {
+          "const": "boolean",
+          "description": "`true` or `false`.",
+          "type": "string"
+        },
+        {
+          "const": "filepath",
+          "description": "A path on the user's file system.",
+          "type": "string"
+        }
+      ]
+    },
+    "McpInputTable": {
+      "additionalProperties": false,
+      "description": "An input of an MCP server.",
+      "properties": {
+        "choices": {
+          "description": "The only values allowed.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "default": {
+          "description": "The value used when none is given.",
+          "type": "string"
+        },
+        "description": {
+          "description": "What the input is for.",
+          "type": "string"
+        },
+        "format": {
+          "$ref": "#/$defs/McpInputFormat",
+          "description": "The form a value must have."
+        },
+        "required": {
+          "description": "`true` if the input needs a value.",
+          "type": "boolean"
+        },
+        "secret": {
+          "description": "`true` if the value is a secret.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "McpPackageKind": {
+      "description": "The package type of an MCP server.",
+      "oneOf": [
+        {
+          "const": "npm",
+          "description": "An npm package, run with `npx`.",
+          "type": "string"
+        },
+        {
+          "const": "pypi",
+          "description": "A `PyPI` project, run with `uvx`.",
+          "type": "string"
+        },
+        {
+          "const": "oci",
+          "description": "An OCI image, run with `docker`.",
+          "type": "string"
+        }
+      ]
+    },
+    "McpRuntime": {
+      "description": "The runtime of a bundled MCP server.",
+      "oneOf": [
+        {
+          "const": "node",
+          "description": "Node.js, which runs the entry point as a script.",
+          "type": "string"
+        },
+        {
+          "const": "uv",
+          "description": "uv, which runs the entry point in the project's locked environment.",
+          "type": "string"
+        },
+        {
+          "const": "binary",
+          "description": "The entry point is the executable itself.",
+          "type": "string"
+        }
+      ]
+    },
+    "McpServerFile": {
+      "additionalProperties": false,
+      "description": "An MCP server: an MCP Registry entry (`registry`), a package (`package`), a remote (`url`), or code the agent carries (`runtime`).",
+      "oneOf": [
+        {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "package"
+                ]
+              },
+              {
+                "required": [
+                  "name"
+                ]
+              },
+              {
+                "required": [
+                  "args"
+                ]
+              },
+              {
+                "required": [
+                  "env"
+                ]
+              },
+              {
+                "required": [
+                  "url"
+                ]
+              },
+              {
+                "required": [
+                  "transport"
+                ]
+              },
+              {
+                "required": [
+                  "headers"
+                ]
+              },
+              {
+                "required": [
+                  "runtime"
+                ]
+              },
+              {
+                "required": [
+                  "path"
+                ]
+              },
+              {
+                "required": [
+                  "entry"
+                ]
+              }
+            ]
+          },
+          "properties": {
+            "inputs": {
+              "additionalProperties": {
+                "additionalProperties": false,
+                "properties": {
+                  "default": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": [
+            "registry"
+          ]
+        },
+        {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "registry"
+                ]
+              },
+              {
+                "required": [
+                  "registry-url"
+                ]
+              },
+              {
+                "required": [
+                  "method"
+                ]
+              },
+              {
+                "required": [
+                  "url"
+                ]
+              },
+              {
+                "required": [
+                  "transport"
+                ]
+              },
+              {
+                "required": [
+                  "headers"
+                ]
+              },
+              {
+                "required": [
+                  "runtime"
+                ]
+              },
+              {
+                "required": [
+                  "path"
+                ]
+              },
+              {
+                "required": [
+                  "entry"
+                ]
+              }
+            ]
+          },
+          "properties": {
+            "inputs": {
+              "propertyNames": {
+                "pattern": "^[a-z][a-z0-9_]*$"
+              }
+            }
+          },
+          "required": [
+            "package",
+            "name",
+            "version"
+          ]
+        },
+        {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "registry"
+                ]
+              },
+              {
+                "required": [
+                  "version"
+                ]
+              },
+              {
+                "required": [
+                  "registry-url"
+                ]
+              },
+              {
+                "required": [
+                  "method"
+                ]
+              },
+              {
+                "required": [
+                  "package"
+                ]
+              },
+              {
+                "required": [
+                  "name"
+                ]
+              },
+              {
+                "required": [
+                  "args"
+                ]
+              },
+              {
+                "required": [
+                  "env"
+                ]
+              },
+              {
+                "required": [
+                  "runtime"
+                ]
+              },
+              {
+                "required": [
+                  "path"
+                ]
+              },
+              {
+                "required": [
+                  "entry"
+                ]
+              }
+            ]
+          },
+          "properties": {
+            "inputs": {
+              "propertyNames": {
+                "pattern": "^[a-z][a-z0-9_]*$"
+              }
+            }
+          },
+          "required": [
+            "url"
+          ]
+        },
+        {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "registry"
+                ]
+              },
+              {
+                "required": [
+                  "version"
+                ]
+              },
+              {
+                "required": [
+                  "registry-url"
+                ]
+              },
+              {
+                "required": [
+                  "method"
+                ]
+              },
+              {
+                "required": [
+                  "package"
+                ]
+              },
+              {
+                "required": [
+                  "name"
+                ]
+              },
+              {
+                "required": [
+                  "url"
+                ]
+              },
+              {
+                "required": [
+                  "transport"
+                ]
+              },
+              {
+                "required": [
+                  "headers"
+                ]
+              }
+            ]
+          },
+          "properties": {
+            "inputs": {
+              "additionalProperties": {
+                "not": {
+                  "required": [
+                    "choices"
+                  ]
+                }
+              },
+              "propertyNames": {
+                "pattern": "^[a-z][a-z0-9_]*$"
+              }
+            }
+          },
+          "required": [
+            "runtime",
+            "path",
+            "entry"
+          ]
+        }
+      ],
+      "properties": {
+        "args": {
+          "description": "Arguments for the server.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "entry": {
+          "description": "The entry point of a bundled server, a path relative to its `path`.",
+          "type": "string"
+        },
+        "env": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Environment variables for the server.",
+          "propertyNames": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "type": "object"
+        },
+        "headers": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "HTTP headers of a remote server.",
+          "type": "object"
+        },
+        "inputs": {
+          "additionalProperties": {
+            "$ref": "#/$defs/McpInputTable"
+          },
+          "description": "Inputs: for an MCP Registry entry, adjustments of the entry's inputs; otherwise their declarations.",
+          "type": "object"
+        },
+        "method": {
+          "description": "The default execution method of an MCP Registry entry: a method id, or `npm`, `pypi`, `oci`, or `remote`.",
+          "type": "string"
+        },
+        "name": {
+          "description": "The package name; for `oci`, the image repository.",
+          "type": "string"
+        },
+        "package": {
+          "$ref": "#/$defs/McpPackageKind",
+          "description": "The package type."
+        },
+        "path": {
+          "description": "A bundled server's directory: a path inside the project, relative to it, with no `.git` segment.",
+          "type": "string"
+        },
+        "registry": {
+          "description": "The server's name in the MCP Registry.",
+          "type": "string"
+        },
+        "registry-url": {
+          "description": "The registry's base URL; defaults to `https://registry.modelcontextprotocol.io`.",
+          "type": "string"
+        },
+        "required": {
+          "description": "`true` when the agent cannot do its job without this server; default `false`.",
+          "type": "boolean"
+        },
+        "runtime": {
+          "$ref": "#/$defs/McpRuntime",
+          "description": "The runtime of a bundled server, which the project carries."
+        },
+        "transport": {
+          "$ref": "#/$defs/McpTransport",
+          "description": "The transport of a remote server."
+        },
+        "url": {
+          "description": "The endpoint of a remote server.",
+          "type": "string"
+        },
+        "version": {
+          "description": "An exact version: of the MCP Registry entry, or of the package.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "McpTransport": {
+      "description": "The transport of a remote MCP server.",
+      "oneOf": [
+        {
+          "const": "streamable-http",
+          "description": "Streamable HTTP (the default).",
+          "type": "string"
+        },
+        {
+          "const": "sse",
+          "description": "Server-sent events.",
+          "type": "string"
+        }
+      ]
+    },
+    "PluginTable": {
+      "additionalProperties": false,
+      "description": "A plugin: its source, a local `path`, a `git` repository, or an HTTPS `url`, and the skills to take or to leave out.",
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "tag",
+              "branch"
+            ]
+          },
+          {
+            "required": [
+              "tag",
+              "rev"
+            ]
+          },
+          {
+            "required": [
+              "branch",
+              "rev"
+            ]
+          },
+          {
+            "required": [
+              "skills",
+              "exclude-skills"
+            ]
+          }
+        ]
+      },
+      "oneOf": [
+        {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "url"
+                ]
+              },
+              {
+                "required": [
+                  "sha256"
+                ]
+              }
+            ]
+          },
+          "required": [
+            "git"
+          ]
+        },
+        {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "git"
+                ]
+              },
+              {
+                "required": [
+                  "tag"
+                ]
+              },
+              {
+                "required": [
+                  "branch"
+                ]
+              },
+              {
+                "required": [
+                  "rev"
+                ]
+              }
+            ]
+          },
+          "required": [
+            "url"
+          ]
+        },
+        {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "git"
+                ]
+              },
+              {
+                "required": [
+                  "url"
+                ]
+              },
+              {
+                "required": [
+                  "tag"
+                ]
+              },
+              {
+                "required": [
+                  "branch"
+                ]
+              },
+              {
+                "required": [
+                  "rev"
+                ]
+              },
+              {
+                "required": [
+                  "sha256"
+                ]
+              }
+            ]
+          },
+          "required": [
+            "path"
+          ]
+        }
+      ],
+      "properties": {
+        "branch": {
+          "description": "The Git branch to check out.",
+          "type": "string"
+        },
+        "exclude-skills": {
+          "description": "Names of the plugin's skills to leave out.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "git": {
+          "description": "A Git repository, an `https://` or `ssh://` URL.",
+          "type": "string"
+        },
+        "hooks": {
+          "description": "`false` leaves the plugin's hooks out; by default the agent takes them.",
+          "type": "boolean"
+        },
+        "path": {
+          "description": "A path relative to the project directory, or the directory a Git repository or an archive contributes.",
+          "type": "string"
+        },
+        "rev": {
+          "description": "The Git commit to check out, in full.",
+          "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "The SHA-256 digest the download must have, in lowercase hexadecimal.",
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "skills": {
+          "description": "Names of the plugin's skills to take, and no others; not with `exclude-skills`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "tag": {
+          "description": "The Git tag to check out.",
+          "type": "string"
+        },
+        "url": {
+          "description": "An `https://` URL of a `.tar.gz`, `.tgz`, `.tar`, or `.zip` archive.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "SourceTable": {
+      "additionalProperties": false,
+      "description": "The source of a skill: a local `path`, a `git` repository, or an HTTPS `url`.",
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "tag",
+              "branch"
+            ]
+          },
+          {
+            "required": [
+              "tag",
+              "rev"
+            ]
+          },
+          {
+            "required": [
+              "branch",
+              "rev"
+            ]
+          }
+        ]
+      },
+      "oneOf": [
+        {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "url"
+                ]
+              },
+              {
+                "required": [
+                  "sha256"
+                ]
+              }
+            ]
+          },
+          "required": [
+            "git"
+          ]
+        },
+        {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "git"
+                ]
+              },
+              {
+                "required": [
+                  "tag"
+                ]
+              },
+              {
+                "required": [
+                  "branch"
+                ]
+              },
+              {
+                "required": [
+                  "rev"
+                ]
+              }
+            ]
+          },
+          "required": [
+            "url"
+          ]
+        },
+        {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "git"
+                ]
+              },
+              {
+                "required": [
+                  "url"
+                ]
+              },
+              {
+                "required": [
+                  "tag"
+                ]
+              },
+              {
+                "required": [
+                  "branch"
+                ]
+              },
+              {
+                "required": [
+                  "rev"
+                ]
+              },
+              {
+                "required": [
+                  "sha256"
+                ]
+              }
+            ]
+          },
+          "required": [
+            "path"
+          ]
+        }
+      ],
+      "properties": {
+        "branch": {
+          "description": "The Git branch to check out.",
+          "type": "string"
+        },
+        "git": {
+          "description": "A Git repository, an `https://` or `ssh://` URL.",
+          "type": "string"
+        },
+        "path": {
+          "description": "A path relative to the project directory, or the file or directory a Git repository or an archive contributes.",
+          "type": "string"
+        },
+        "rev": {
+          "description": "The Git commit to check out, in full.",
+          "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "The SHA-256 digest the download must have, in lowercase hexadecimal.",
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "tag": {
+          "description": "The Git tag to check out.",
+          "type": "string"
+        },
+        "url": {
+          "description": "An `https://` URL of a file, or of a `.tar.gz`, `.tgz`, `.tar`, or `.zip` archive.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "$id": "https://pandra.io/schemas/agent-definition/v0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The agent definition of an agent project, its build input.",
+  "properties": {
+    "authors": {
+      "description": "The authors, `Name <email>` recommended.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "base": {
+      "$ref": "#/$defs/BaseTable",
+      "description": "The agent this one builds on."
+    },
+    "description": {
+      "description": "A one-line description, shown when the agent is fetched and in `pandra agent inspect`.",
+      "type": "string"
+    },
+    "env": {
+      "additionalProperties": {
+        "$ref": "#/$defs/EnvTable"
+      },
+      "description": "Environment variables the agent relies on.",
+      "propertyNames": {
+        "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+      },
+      "type": "object"
+    },
+    "homepage": {
+      "description": "The homepage, an absolute `https://` or `http://` URL.",
+      "type": "string"
+    },
+    "hooks": {
+      "description": "Hooks: each a file of the project's `hooks/` that the harness runs when an event of the run happens, in the order written.",
+      "items": {
+        "$ref": "#/$defs/HookTable"
+      },
+      "type": "array"
+    },
+    "instructions": {
+      "description": "Instructions, joined in order with one blank line between them.",
+      "items": {
+        "$ref": "#/$defs/ContentTable"
+      },
+      "type": "array"
+    },
+    "license": {
+      "description": "An SPDX license expression.",
+      "type": "string"
+    },
+    "mcp-servers": {
+      "additionalProperties": {
+        "$ref": "#/$defs/McpServerFile"
+      },
+      "description": "MCP servers, by the name the harness sees.",
+      "propertyNames": {
+        "pattern": "^[a-z0-9][a-z0-9_-]*$"
+      },
+      "type": "object"
+    },
+    "name": {
+      "description": "The agent's name: 1 to 64 characters from `[a-z0-9-]`, starting and ending with a letter or digit, with no `--`.",
+      "not": {
+        "pattern": "--"
+      },
+      "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+      "type": "string"
+    },
+    "plugins": {
+      "additionalProperties": {
+        "$ref": "#/$defs/PluginTable"
+      },
+      "description": "Plugins, by name: the skills of each, under the plugin's name as namespace; every one unless `skills` names those to take.",
+      "propertyNames": {
+        "pattern": "^[A-Za-z0-9]([A-Za-z0-9._-]{0,62}[A-Za-z0-9])?$"
+      },
+      "type": "object"
+    },
+    "prompt": {
+      "$ref": "#/$defs/ContentTable",
+      "description": "The task the agent starts with."
+    },
+    "repository": {
+      "description": "The source repository, an absolute `https://` or `http://` URL.",
+      "type": "string"
+    },
+    "skills": {
+      "additionalProperties": {
+        "$ref": "#/$defs/SourceTable"
+      },
+      "description": "The skills, by name: each a source that resolves to a directory in the Agent Skills format.",
+      "propertyNames": {
+        "not": {
+          "pattern": "--"
+        },
+        "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$"
+      },
+      "type": "object"
+    },
+    "version": {
+      "description": "The agent's version, a Semantic Versioning 2.0.0 version such as `1.2.0`, without a `v` prefix; `pandra push` requires it.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "title": "pandra.toml",
+  "type": "object"
+}

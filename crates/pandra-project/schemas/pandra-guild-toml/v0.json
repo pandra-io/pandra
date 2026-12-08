@@ -1,0 +1,323 @@
+{
+  "$defs": {
+    "Effort": {
+      "description": "How much reasoning a run asks the model for, in the levels every harness maps its own onto.",
+      "oneOf": [
+        {
+          "const": "low",
+          "description": "The least reasoning.",
+          "type": "string"
+        },
+        {
+          "const": "medium",
+          "description": "A moderate amount.",
+          "type": "string"
+        },
+        {
+          "const": "high",
+          "description": "More than the harness's default.",
+          "type": "string"
+        },
+        {
+          "const": "xhigh",
+          "description": "Nearly the most.",
+          "type": "string"
+        },
+        {
+          "const": "max",
+          "description": "The most the model offers.",
+          "type": "string"
+        }
+      ]
+    },
+    "HarnessKind": {
+      "description": "The harnesses Pandra can run.",
+      "oneOf": [
+        {
+          "const": "claude-code",
+          "description": "Claude Code.",
+          "type": "string"
+        },
+        {
+          "const": "codex",
+          "description": "Codex.",
+          "type": "string"
+        },
+        {
+          "const": "pi",
+          "description": "Pi.",
+          "type": "string"
+        },
+        {
+          "const": "antigravity",
+          "description": "Antigravity CLI.",
+          "type": "string"
+        }
+      ]
+    },
+    "MemberTable": {
+      "additionalProperties": false,
+      "description": "A member: a project inside the guild file's directory (`path`), a project in a `git` repository, or a package by `oci`.",
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "tag",
+              "branch"
+            ]
+          },
+          {
+            "required": [
+              "tag",
+              "rev"
+            ]
+          },
+          {
+            "required": [
+              "branch",
+              "rev"
+            ]
+          }
+        ]
+      },
+      "oneOf": [
+        {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "url"
+                ]
+              },
+              {
+                "required": [
+                  "sha256"
+                ]
+              },
+              {
+                "required": [
+                  "oci"
+                ]
+              }
+            ]
+          },
+          "required": [
+            "git"
+          ]
+        },
+        {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "git"
+                ]
+              },
+              {
+                "required": [
+                  "url"
+                ]
+              },
+              {
+                "required": [
+                  "tag"
+                ]
+              },
+              {
+                "required": [
+                  "branch"
+                ]
+              },
+              {
+                "required": [
+                  "rev"
+                ]
+              },
+              {
+                "required": [
+                  "sha256"
+                ]
+              },
+              {
+                "required": [
+                  "oci"
+                ]
+              }
+            ]
+          },
+          "required": [
+            "path"
+          ]
+        },
+        {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "path"
+                ]
+              },
+              {
+                "required": [
+                  "git"
+                ]
+              },
+              {
+                "required": [
+                  "tag"
+                ]
+              },
+              {
+                "required": [
+                  "branch"
+                ]
+              },
+              {
+                "required": [
+                  "rev"
+                ]
+              }
+            ]
+          },
+          "required": [
+            "oci"
+          ]
+        }
+      ],
+      "properties": {
+        "branch": {
+          "description": "The Git branch to check out.",
+          "type": "string"
+        },
+        "git": {
+          "description": "A Git repository, an `https://` or `ssh://` URL.",
+          "type": "string"
+        },
+        "oci": {
+          "description": "An agent's package in a registry, as an OCI reference with a tag, a digest, or both.",
+          "type": "string"
+        },
+        "path": {
+          "description": "A project directory relative to the guild file's, without `..` segments, or the project's directory in a Git repository.",
+          "type": "string"
+        },
+        "preload-skills": {
+          "description": "The skills whose whole `SKILL.md` goes into the instructions of a new session of the member, each a skill's name or `namespace:name`; the user's own `preload-skills` for the agent wins over it.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "rev": {
+          "description": "The Git commit to check out, in full.",
+          "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$",
+          "type": "string"
+        },
+        "tag": {
+          "description": "The Git tag to check out.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "ProfileMemberTable": {
+      "additionalProperties": false,
+      "dependentRequired": {
+        "model": [
+          "harness"
+        ]
+      },
+      "description": "What a profile chooses for one member.",
+      "properties": {
+        "effort": {
+          "$ref": "#/$defs/Effort",
+          "description": "The effort, as `--effort`, on whichever harness the member runs."
+        },
+        "harness": {
+          "$ref": "#/$defs/HarnessKind",
+          "description": "The harness the member runs on, as `--harness`."
+        },
+        "model": {
+          "description": "The model in the harness's own naming, as `--model`; it needs `harness` in the same table.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "ProfileTable": {
+      "additionalProperties": false,
+      "description": "A profile: the members it chooses for.",
+      "properties": {
+        "members": {
+          "additionalProperties": {
+            "$ref": "#/$defs/ProfileMemberTable"
+          },
+          "description": "The members the profile chooses for, by their names in `[members]`.",
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "QuestTable": {
+      "additionalProperties": false,
+      "description": "A quest of the guild: the directory of its quest file.",
+      "properties": {
+        "path": {
+          "description": "The quest's directory, relative to the guild file's, without `..` segments: the quest is `quest.toml` in it.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://pandra.io/schemas/guild/v0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The guild file of a repository: its members, each under a short name, and the quests they carry out.",
+  "properties": {
+    "members": {
+      "additionalProperties": {
+        "$ref": "#/$defs/MemberTable"
+      },
+      "description": "The members, by name: 1 to 64 characters from `[a-z0-9-]`, starting and ending with a letter or digit, with no `--`.",
+      "propertyNames": {
+        "not": {
+          "pattern": "--"
+        },
+        "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$"
+      },
+      "type": "object"
+    },
+    "profiles": {
+      "additionalProperties": {
+        "$ref": "#/$defs/ProfileTable"
+      },
+      "description": "The profiles, by name, with the grammar of a member name: a choice of some members' harness, model, and effort, applied only when a command names it.",
+      "propertyNames": {
+        "not": {
+          "pattern": "--"
+        },
+        "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$"
+      },
+      "type": "object"
+    },
+    "quests": {
+      "additionalProperties": {
+        "$ref": "#/$defs/QuestTable"
+      },
+      "description": "The quests, by name, with the grammar of a member name: each names the directory of its quest file.",
+      "propertyNames": {
+        "not": {
+          "pattern": "--"
+        },
+        "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$"
+      },
+      "type": "object"
+    }
+  },
+  "title": "pandra-guild.toml",
+  "type": "object"
+}

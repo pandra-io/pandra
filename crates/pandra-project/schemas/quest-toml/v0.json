@@ -1,0 +1,333 @@
+{
+  "$defs": {
+    "AskCaseTable": {
+      "additionalProperties": false,
+      "description": "A case of `ask-user`.",
+      "properties": {
+        "when": {
+          "$ref": "#/$defs/AskWhenTable",
+          "description": "What to compare: `output`, the step's output."
+        }
+      },
+      "required": [
+        "when"
+      ],
+      "type": "object"
+    },
+    "AskWhenTable": {
+      "additionalProperties": false,
+      "description": "The `when` of a case of `ask-user`.",
+      "properties": {
+        "output": {
+          "description": "The fields of the output to compare, each a string, integer, float, boolean, or table of further fields.",
+          "minProperties": 1,
+          "type": "object"
+        }
+      },
+      "required": [
+        "output"
+      ],
+      "type": "object"
+    },
+    "CaseTable": {
+      "additionalProperties": false,
+      "description": "A case of `next`.",
+      "properties": {
+        "to": {
+          "description": "Where the quest goes when every field matches: `end`, `fail`, or a later step's name.",
+          "type": "string"
+        },
+        "when": {
+          "$ref": "#/$defs/WhenTable",
+          "description": "What to compare: `output`, the step's output."
+        }
+      },
+      "required": [
+        "when",
+        "to"
+      ],
+      "type": "object"
+    },
+    "CheckTable": {
+      "additionalProperties": false,
+      "description": "A check of a step's output, carried out by a member or by a script, which approves when it exits 0.",
+      "oneOf": [
+        {
+          "not": {
+            "required": [
+              "run"
+            ]
+          },
+          "required": [
+            "member"
+          ]
+        },
+        {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "member"
+                ]
+              },
+              {
+                "required": [
+                  "prompt"
+                ]
+              },
+              {
+                "required": [
+                  "output-schema"
+                ]
+              }
+            ]
+          },
+          "required": [
+            "run"
+          ]
+        }
+      ],
+      "properties": {
+        "member": {
+          "description": "The member that carries out the check, a name in the guild file's `[members]`; a check has `member` or `run`.",
+          "type": "string"
+        },
+        "name": {
+          "description": "The check's name, with the grammar of a member name, unique among the quest's steps and checks, and not `previous`, `end`, or `fail`.",
+          "not": {
+            "anyOf": [
+              {
+                "pattern": "--"
+              },
+              {
+                "enum": [
+                  "previous",
+                  "end",
+                  "fail"
+                ]
+              }
+            ]
+          },
+          "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+          "type": "string"
+        },
+        "needs": {
+          "description": "The checks of the same step that must approve before this one starts: names of checks written before it, each once.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "output-schema": {
+          "description": "A JSON Schema the check's output must match in place of the built-in one, with `member` only: a relative path inside the quest's directory, without `..` segments. It keeps a boolean `approved` and `findings` whose items have an integer `priority` from 0 to 3 and a string `message`.",
+          "type": "string"
+        },
+        "prompt": {
+          "description": "What is sent to the member, a template as a step's prompt is; without it, the step's output is sent.",
+          "type": "string"
+        },
+        "rerun": {
+          "$ref": "#/$defs/Rerun",
+          "description": "When the check runs again after the step is sent back: `changes-requested`, the default, when it asked for changes, or `always`, after every send-back."
+        },
+        "run": {
+          "description": "A script that Pandra runs with bash instead of a member, which approves when it exits 0. It is not a template, so it never contains `${{`.",
+          "not": {
+            "pattern": "\\$\\{\\{"
+          },
+          "pattern": "\\S",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "Rerun": {
+      "description": "When a check runs again after its step is sent back.",
+      "oneOf": [
+        {
+          "const": "changes-requested",
+          "description": "When its last verdict asked for changes, or it has not run yet: the default.",
+          "type": "string"
+        },
+        {
+          "const": "always",
+          "description": "After every send-back, also when it approved.",
+          "type": "string"
+        }
+      ]
+    },
+    "StepTable": {
+      "additionalProperties": false,
+      "dependentRequired": {
+        "ask-user": [
+          "output-schema"
+        ]
+      },
+      "description": "A step of a quest, carried out by a member or by a script.",
+      "oneOf": [
+        {
+          "not": {
+            "required": [
+              "run"
+            ]
+          },
+          "required": [
+            "member"
+          ]
+        },
+        {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "member"
+                ]
+              },
+              {
+                "required": [
+                  "prompt"
+                ]
+              },
+              {
+                "required": [
+                  "checks"
+                ]
+              },
+              {
+                "required": [
+                  "max-retries"
+                ]
+              },
+              {
+                "required": [
+                  "ask-user"
+                ]
+              }
+            ]
+          },
+          "required": [
+            "run"
+          ]
+        }
+      ],
+      "properties": {
+        "ask-user": {
+          "description": "When the quest stops to ask the user, chosen by the output of each turn of the step before its checks, on a member's step with `output-schema` only: the first case that matches stops it.",
+          "items": {
+            "$ref": "#/$defs/AskCaseTable"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "checks": {
+          "description": "The checks of the step's output, which send the step back until they approve.",
+          "items": {
+            "$ref": "#/$defs/CheckTable"
+          },
+          "type": "array"
+        },
+        "max-retries": {
+          "description": "How many times the step can be sent back, with `checks` only; 3 by default.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "member": {
+          "description": "The member that carries out the step, a name in the guild file's `[members]`; a step has `member` or `run`.",
+          "type": "string"
+        },
+        "name": {
+          "description": "The step's name, with the grammar of a member name, unique among the quest's steps and checks, and not `previous`, `end`, or `fail`.",
+          "not": {
+            "anyOf": [
+              {
+                "pattern": "--"
+              },
+              {
+                "enum": [
+                  "previous",
+                  "end",
+                  "fail"
+                ]
+              }
+            ]
+          },
+          "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+          "type": "string"
+        },
+        "next": {
+          "description": "Where the quest goes after the step, chosen by its output, with `output-schema` or `run` only: the first case that matches decides.",
+          "items": {
+            "$ref": "#/$defs/CaseTable"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "output-schema": {
+          "description": "A JSON Schema the step's output must match: a relative path inside the quest's directory, without `..` segments.",
+          "type": "string"
+        },
+        "prompt": {
+          "description": "What is sent to the member, in which `${{ quest.prompt }}`, `${{ steps.previous.output }}`, `${{ steps.<name>.output }}`, and `${{ steps.<name>.output.<field> }}` are replaced, and nothing else is sent; without it, the previous output is sent, which in the first step is the request.",
+          "type": "string"
+        },
+        "run": {
+          "description": "A script that Pandra runs with bash instead of a member, one command per line; its output is what it writes on stdout. It is not a template, so it never contains `${{`.",
+          "not": {
+            "pattern": "\\$\\{\\{"
+          },
+          "pattern": "\\S",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "WhenTable": {
+      "additionalProperties": false,
+      "description": "The `when` of a case.",
+      "properties": {
+        "output": {
+          "description": "On a step with `output-schema`, the fields of the output to compare, each a string, integer, float, boolean, or table of further fields; on a command step without it, the string the whole output must equal.",
+          "minProperties": 1,
+          "type": [
+            "string",
+            "object"
+          ]
+        }
+      },
+      "required": [
+        "output"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://pandra.io/schemas/quest/v0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A quest file: one quest of a guild, an ordered list of steps, each a turn of one member or a script.",
+  "properties": {
+    "description": {
+      "description": "The text `guild list` shows.",
+      "type": "string"
+    },
+    "steps": {
+      "description": "The steps in order, at least one.",
+      "items": {
+        "$ref": "#/$defs/StepTable"
+      },
+      "minItems": 1,
+      "type": "array"
+    }
+  },
+  "required": [
+    "steps"
+  ],
+  "title": "quest.toml",
+  "type": "object"
+}

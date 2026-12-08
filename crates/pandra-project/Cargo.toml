@@ -1,0 +1,41 @@
+[package]
+name = "pandra-project"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+# The JSON Schema generation for `pandra.toml`, which only the schema test uses.
+schema = ["dep:schemars", "pandra-protocol/schema"]
+# What only tests use: `pandra.lock` read at `version = 0`, a version older than every real one, so
+# that tests reach the rewrite of an older lockfile.
+failpoints = []
+
+[dependencies]
+flate2.workspace = true
+tar.workspace = true
+zip.workspace = true
+pandra-fs.workspace = true
+pandra-git.workspace = true
+pandra-mcp.workspace = true
+pandra-package.workspace = true
+pandra-protocol.workspace = true
+schemars = { workspace = true, optional = true }
+serde_json.workspace = true
+strsim.workspace = true
+thiserror.workspace = true
+toml_edit.workspace = true
+
+[dev-dependencies]
+jsonschema.workspace = true
+pandra-test-support.workspace = true
+# The tests of this crate build it with `schema` and `failpoints`, so the schema test and the tests
+# of an older lockfile need no flag.
+pandra-project = { path = ".", features = ["schema", "failpoints"] }
+serde_json.workspace = true
+
+[lints]
+workspace = true
