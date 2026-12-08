@@ -68,7 +68,7 @@ The minimal container image `ghcr.io/pandra-io/pandra:$VERSION` holds only the `
 
 ## Staying up to date
 
-To upgrade, run the install script again, or `brew upgrade --cask pandra` if you installed with Homebrew, then reinstall Pandra's skill for any personal harness you use.
+To upgrade, run the install script again, or `brew upgrade pandra` if you installed with Homebrew, then reinstall Pandra's skill for any personal harness you use.
 
 ## Shell completion
 
