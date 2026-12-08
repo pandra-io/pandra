@@ -1,0 +1,14 @@
+NAME                       VERSION             METHODS         DESCRIPTION
+com.stripe/mcp             0.2.4               remote          MCP server integrating with Stripe - tools for customers, products, payments, and more.
+com.insightfulpipe/stripe  1.0.0               remote          Hosted Stripe MCP server for Claude, ChatGPT and Cursor, with each action switched per account.
+eu.nordicmcp/stripe        1.0.0               remote          Hosted Stripe MCP server: 18 tools for payments, subscriptions, invoicing, customers, and reporting.
+dev.tools1/stripe-helper   0.1.0 (deprecated)  none supported  Stripe \u{1b}[31mhelper
+dev.tools2/stripe-helper   0.1.0               remote          Stripe helper
+dev.tools3/stripe-helper   0.1.0               remote          Stripe helper
+dev.tools4/stripe-helper   0.1.0               remote          Stripe helper
+dev.tools5/stripe-helper   0.1.0               remote          Stripe helper
+dev.tools6/stripe-helper   0.1.0               remote          Stripe helper
+dev.tools7/stripe-helper   0.1.0               remote          Stripe helper
+More servers match; narrow the term or raise --limit.
+To add one:
+  pandra add --mcp NAME

@@ -1,0 +1,4 @@
+warning: MCP server "notes" of <root>/reviewer did not connect (Claude Code reported: failed); a local server gets only a baseline of environment variables, not your shell's; continuing without it.
+  Server:   npm package @acme/notes 1.0.0
+  Command:  npx
+  Args:     -y @acme/notes@1.0.0

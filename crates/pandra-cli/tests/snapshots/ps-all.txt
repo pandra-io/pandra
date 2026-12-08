@@ -1,0 +1,2 @@
+SESSION       NAME  AGENT     HARNESS      STATUS  LAST RUN   UPDATED
+<session-id>  -     reviewer  claude-code  idle    completed  <time>

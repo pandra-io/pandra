@@ -1,0 +1,3 @@
+error: npm:@acme/notes-mcp: the package does not exist on registry.npmjs.org
+  To give the exact version of a package from another registry:
+    pandra config mcp set notes-private --agent notifier --server notes --package npm:@acme/notes-mcp@VERSION --server-env NOTES_MODE=test -- --verbose

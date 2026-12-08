@@ -1,0 +1,4 @@
+HARNESS      VERSION  SOURCE   PLATFORM     PANDRA SUPPORT  IN USE
+claude-code  2.1.311  managed  -            yes             yes (pinned)
+claude-code  2.1.311  managed  linux-arm64  yes             no
+claude-code  2.1.285  PATH     -            yes             no

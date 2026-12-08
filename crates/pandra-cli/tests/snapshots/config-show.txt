@@ -1,0 +1,14 @@
+defaults.target = "w"                                          config.toml:4
+targets.w.harness = "claude-code"                              config.toml:7
+targets.w.env.ANTHROPIC_API_KEY = { secret = "k" }             config.toml:8
+targets.w.env.GW = "g"                                         config.toml:9
+secrets.k.env = "K"                                            config.toml:12
+defaults.permission-mode = "auto"                              (default)
+defaults.hooks = true                                          (default)
+defaults.backend = "host"                                      (default)
+defaults.instruction-sources = []                              (default)
+defaults.skill-sources = []                                    (default)
+defaults.preload-skills = []                                   (default)
+nested.max-depth = 1                                           (default)
+harnesses.downloads = "automatic"                              (default)
+console.mouse = true                                           (default)

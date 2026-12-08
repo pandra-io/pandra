@@ -1,0 +1,28 @@
+Configuration of notifier
+
+Instructions   added to the harness's built-in instructions
+
+Target      none (Pandra picks the harness)
+
+Backend     host
+
+MCP servers
+  notes
+    Server:         remote (defined by the package)
+    URL:            https://notes.example.com/mcp
+    Configuration:  notes-here
+    Allowed:        not yet
+  slack
+    Server:         remote (defined by the package)
+    URL:            https://mcp.slack.com/mcp
+    Inputs:         tenant  "T0123"
+                    token   secret slack-token (1Password op://Work/Slack/token), through Pandra's proxy
+    Configuration:  slack-work
+    Allowed:        yes
+
+Variables
+  REGION  not set
+  ZONE    set (shell)
+
+To complete:
+  pandra config set --agent notifier env.REGION VALUE

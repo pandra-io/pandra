@@ -1,0 +1,3 @@
+warning: MCP server "notes" of <root>/reviewer did not connect (Claude Code reported: failed); continuing without it.
+  Server:  remote (defined by the package)
+  URL:     https://notes.example/mcp

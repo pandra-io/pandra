@@ -1,0 +1,27 @@
+Name          reviewer
+Version       0.1.0
+Description   Add your description here
+Digest        sha256:231f43b62ba45083e31ccdc6eef78eb86ccd5b988a21e0735f9802b18d401684
+Identities    <root>/reviewer
+
+Instructions (38 bytes)
+  Describe what the agent does and how.
+
+MCP servers
+  notes
+    Server:   bundled binary server (sha256:b71e057846dd)
+    Command:  '${SERVER_ROOT}/bin/notes'
+    Args:     --root '${SERVER_ROOT}' --ws '${WORKSPACE}'
+    Methods:  bundle (default)  supported
+  search
+    Server:   remote (defined by the package)
+    URL:      https://search.example.com/mcp
+    Methods:  remote:https://search.example.com/mcp (default)  supported
+    Inputs:   region    optional          Search region
+              token     required, secret  Search API token
+  time
+    Server:   npm package @modelcontextprotocol/server-time 1.0.0
+    Command:  npx
+    Args:     -y @modelcontextprotocol/server-time@1.0.0 --local-timezone=UTC
+    Methods:  npm:@modelcontextprotocol/server-time (default)  supported
+    Inputs:   timezone  optional          IANA time zone name

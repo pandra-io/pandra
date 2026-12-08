@@ -1,0 +1,4 @@
+error: "context7" is not a full MCP Registry name; 1 server matches
+  io.github.upstash/context7  npm, remote  Up-to-date docs for AI agents
+  To add it:
+    pandra add --mcp io.github.upstash/context7

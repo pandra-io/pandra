@@ -1,0 +1,24 @@
+Run plan for . (nothing was started)
+
+Agent       <root>/reviewer (sha256:2a0123b71802)
+Harness     claude-code                                 target w
+Backend     host
+Target      w                                           defaults
+Model       x                                           --model
+Effort      high                                        target w
+Permission  auto
+Mode        headless                                    not a terminal
+Prompt      --prompt
+Workspace   <root>/reviewer
+
+Environment variables
+  DISABLE_TELEMETRY  1  harness settings
+  GW                 g  target w
+  LAYER              d  defaults
+
+Credentials
+  ANTHROPIC_API_KEY  secret k (command), through Pandra's proxy
+
+Checked when the run starts: model and effort support, secret values, harness version support
+
+Ready to run.

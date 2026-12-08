@@ -1,0 +1,6 @@
+Method: remote, https://api.githubcopilot.com/mcp/ (requests go to api.githubcopilot.com), the only supported method
+  Unsupported: oci ghcr.io/github/github-mcp-server (a secret input in an environment variable of an oci package)
+Updated `[mcp-servers.github]`
+    source   io.github.github/github-mcp-server
+  + version  1.4.0
+Updated pandra.lock

@@ -1,0 +1,20 @@
+Run plan for . (nothing was started)
+
+Agent       <root>/reviewer (sha256:2a0123b71802)
+Harness     claude-code
+Backend     host
+Permission  auto
+Mode        headless                                    not a terminal
+Prompt      --prompt
+Workspace   <root>/reviewer
+
+Environment variables
+  DISABLE_TELEMETRY  1  harness settings
+  LAYER              d  defaults
+
+Checked when the run starts: model and effort support, secret values, harness version support
+
+Would not start (1 problem):
+  --target nope names no target; the targets are: w
+    To list the targets:
+      pandra config target list

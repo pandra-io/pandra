@@ -1,0 +1,20 @@
+Run plan for . (nothing was started)
+
+Agent       <root>/reviewer (sha256:2a0123b71802)
+Harness     claude-code
+Backend     host
+Permission  auto
+Mode        headless                                    not a terminal
+Prompt      --prompt
+Workspace   <root>/reviewer
+
+Added
+  instructions  pandra  no   AGENTS.md not found        --instruction-sources
+                home    no   no files found             --instruction-sources
+                repo    no   no files found             --instruction-sources
+  skills        pandra  no   skills not found           --skill-sources
+                home    no   not supported by claude-code  --skill-sources
+
+Checked when the run starts: model and effort support, secret values, harness version support
+
+Ready to run.

@@ -1,0 +1,3 @@
+error: big.mcpb is too large to convert: the 10001 entries its archive lists and the directories their paths imply are more than the 10000 files and directories a package holds
+  To add the server from its npm or PyPI package, OCI image, or remote instead, when its author publishes one, with SERVER its MCP Registry name or npm:, pypi:, or oci: and the package:
+    pandra --no-config add --mcp SERVER --name notes --offline

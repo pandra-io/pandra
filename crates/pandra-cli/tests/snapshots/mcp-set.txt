@@ -1,0 +1,19 @@
+Allowed MCP server "slack" of notifier to receive its inputs
+  Server:  remote (defined by the package)
+  URL:     https://mcp.slack.com/mcp
+  Inputs:  tenant  <- "T0123"
+           token   <- secret slack-token (1Password op://Work/Slack/token)
+---
+Allowed MCP server "slack" of notifier to receive its inputs
+  Server:  remote (defined by the package)
+  URL:     https://mcp.slack.com/mcp
+  Inputs:  tenant  <- "T=9999"
+           token   <- secret slack-token (1Password op://Work/Slack/token)
+Also used by reporter:slack; each must allow it again:
+  pandra config mcp use slack-work --agent reporter --server slack
+---
+Allowed MCP server "slack" of notifier to receive its inputs
+  Server:  remote (an MCP configuration replaces the package's server)
+  URL:     https://slack.corp.example/mcp
+  Inputs:  token  <- secret slack-token (1Password op://Work/Slack/token)
+Replaces the agent's server with the remote https://slack.corp.example/mcp.

@@ -1,0 +1,35 @@
+Run plan for . (nothing was started)
+
+Agent       <root>/reviewer (sha256:231f43b62ba4)
+Harness     claude-code
+Backend     host
+Permission  auto
+Mode        headless                                    not a terminal
+Prompt      --prompt
+Workspace   <root>/reviewer
+
+MCP servers
+  notes
+    Server:         bundled binary server (sha256:b71e057846dd)
+    Command:        '${SERVER_ROOT}/bin/notes'
+    Args:           --root '${SERVER_ROOT}' --ws '${WORKSPACE}'
+  search
+    Server:         remote (defined by the package)
+    URL:            https://search.example.com/mcp
+    Inputs:         region    not set (optional)
+                    token     missing
+  time
+    Server:         npm package @modelcontextprotocol/server-time 1.0.0
+    Command:        <root>/bin/npx
+    Args:           -y @modelcontextprotocol/server-time@1.0.0 --local-timezone=Europe/Paris
+    Inputs:         timezone  "Europe/Paris"
+    Configuration:  time-work
+
+Checked when the run starts: model and effort support, secret values, harness version support, MCP server connections
+
+Would not start (1 problem):
+  search needs input "token"
+    To register a logical secret if needed:
+      pandra config secret set NAME --env VAR
+    To assign the missing inputs, naming a logical secret for each secret one:
+      pandra config mcp set reviewer-search --agent . --server search --secret token=NAME

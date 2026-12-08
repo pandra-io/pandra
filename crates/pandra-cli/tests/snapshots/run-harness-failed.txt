@@ -1,0 +1,4 @@
+Session:  <session-id> (reviewer)
+error: the harness failed: the model gave up
+The harness's error output ends with:
+  warning: disk "almost" full

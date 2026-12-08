@@ -1,0 +1,8 @@
+error: MCP server "weather": io.github.acme/weather 1.0.0 offers no method Pandra can run
+  mcpb:https://github.com/acme/weather/releases/download/v1.0.0/weather.mcpb (registry type `mcpb` has no runner; `fileSha256` is not supported)
+  To download the server's MCP Bundle:
+    curl -fL --globoff -o weather.mcpb https://github.com/acme/weather/releases/download/v1.0.0/weather.mcpb
+  To check that the SHA-256 it prints is the registry's, aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:
+    shasum -a 256 weather.mcpb
+  To convert it:
+    pandra --no-config add --mcp ./weather.mcpb --name weather
