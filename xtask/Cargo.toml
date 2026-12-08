@@ -1,0 +1,20 @@
+[package]
+name = "xtask"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+serde_json.workspace = true # reads `cargo metadata`, already built for the workspace
+syn.workspace = true # the `run-requests` check parses pandra-ops' test files
+proc-macro2.workspace = true # `span-locations` gives the `run-requests` check each struct expression's line
+rustix.workspace = true # the effective user, whose directories alone the sweep of killed tests' directories removes
+
+[dev-dependencies]
+pandra-test-support.workspace = true # `TempDir` for the checkout the binary's test reads
+
+[lints]
+workspace = true
