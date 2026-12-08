@@ -1,0 +1,34 @@
+[package]
+name = "pandra-console"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+base64.workspace = true # the OSC 52 sequence `y` sends the terminal
+pandra-fs.workspace = true
+pandra-ops.workspace = true # the operations each screen calls, in the console's own process
+pandra-package.workspace = true # the escaping of text the console did not choose
+pandra-protocol.workspace = true
+# A typed value is a `SecretValue` once its field is answered.
+pandra-secrets.workspace = true
+ratatui.workspace = true
+# An inspect document's manifest is read as the package's own type.
+serde.workspace = true
+tokio.workspace = true # each operation's current-thread runtime
+unicode-segmentation.workspace = true # where a long log line's graphemes start
+# What a field holds is wiped when it is dropped or moved to a larger buffer.
+zeroize.workspace = true
+
+[dev-dependencies]
+pandra-ops = { workspace = true, features = ["failpoints"] } # `ContextBuilder`, the contexts of tests
+pandra-test-support.workspace = true
+pandra-state = { workspace = true, features = ["test-util"] } # the quest records of the prune tests
+serde_json.workspace = true # a manifest's field changed in a test's document
+rustix = { workspace = true, features = ["fs"] } # a FIFO opened without waiting, to know its reader has it
+
+[lints]
+workspace = true
