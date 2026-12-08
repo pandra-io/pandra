@@ -1,0 +1,32 @@
+[package]
+name = "pandra-harness"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+# Transcript loading and default launch/prepare inputs for adapter tests: `testing`.
+test-util = []
+
+[dependencies]
+flate2.workspace = true # vendors' gzipped harness packages
+pandra-fs.workspace = true
+pandra-http.workspace = true # ArtifactDigest, the digest a release's artifact must have
+pandra-mcp.workspace = true
+pandra-package.workspace = true
+pandra-protocol.workspace = true
+serde.workspace = true # CodecIo::send_json's bound, and the head of a record line
+serde_json.workspace = true
+shlex.workspace = true # a command's words, as a shell splits them, for the Skill: title
+tar.workspace = true # vendors' harness packages, unpacked entry by entry
+thiserror.workspace = true
+
+[dev-dependencies]
+pandra-test-support.workspace = true
+proptest.workspace = true # line framing under any split of the output
+
+[lints]
+workspace = true
