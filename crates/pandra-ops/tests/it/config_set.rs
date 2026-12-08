@@ -4,8 +4,8 @@ use crate::config_common;
 
 use config_common::{EXAMPLE, Setup, block_on, example_with};
 use pandra_ops::{
-    Context, ContextOptions, Interaction, OpError, Scope, SetRequest, SetValue, UnsetRequest,
-    config_set, config_unset,
+    Context, ContextOptions, Interaction, ListRequest, OpError, Scope, SetRequest, SetValue,
+    UnsetRequest, config_add, config_set, config_unset,
 };
 use std::fs;
 use std::sync::Arc;
@@ -77,6 +77,7 @@ pub(crate) fn notifier_identity() -> Identity {
 }
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "one table of rows")]
 fn sets_typed_values_and_env_strings() {
     let rows: Vec<(&str, Write, String)> = vec![
         (
@@ -124,6 +125,18 @@ fn sets_typed_values_and_env_strings() {
             "a path made absolute",
             Box::new(|cx| set(cx, Scope::Root, "fnox.path", "./fnox")),
             EXAMPLE.replacen("[secrets.slack-token]", "[fnox]\npath = \"/work/fnox\"\n\n[secrets.slack-token]", 1),
+        ),
+        (
+            "a token's whole table",
+            Box::new(|cx| {
+                set(
+                    cx,
+                    Scope::Root,
+                    "vm.tokens.github",
+                    r#"{secret="slack-token",hosts=["github.com"]}"#,
+                )
+            }),
+            EXAMPLE.replacen("[agents.\"ghcr.io/acme/notifier\"]", "[vm]\ntokens.github = { secret = \"slack-token\", hosts = [\"github.com\"] }\n\n[agents.\"ghcr.io/acme/notifier\"]", 1),
         ),
         (
             "a reference with a tag writes the tag-less table",
@@ -301,6 +314,18 @@ fn a_refused_write_names_no_line_for_its_own_key() {
             }),
             &["store it", "use it"],
         ),
+        (
+            "a token's key without its table",
+            "[secrets.gh]\nenv = \"V\"\n",
+            Box::new(|cx| set(cx, Scope::Root, "vm.tokens.github.secret", "gh")),
+            &[TOKEN_STEP],
+        ),
+        (
+            "a token's host without its table",
+            "[secrets.gh]\nenv = \"V\"\n",
+            Box::new(|cx| add(cx, Scope::Root, "vm.tokens.github.hosts", "github.com")),
+            &[TOKEN_STEP],
+        ),
     ];
     for (row, before, write, steps) in rows {
         let setup = Setup::new(before);
@@ -334,6 +359,247 @@ fn a_refused_write_names_no_line_for_its_own_key() {
             .map(|step| step.description.as_str())
             .collect();
         assert_eq!(descriptions, steps, "{row}");
+        assert_eq!(setup.text(), before, "{row}");
+    }
+}
+
+/// A token's table the file holds is replaced whole, in its place and form: a header table and a
+/// dotted one keep the comments of the keys they keep, an inline one stays among its siblings, and
+/// the same table again, however it is spaced, changes nothing, comments inside a value included.
+#[test]
+fn a_tokens_table_replaces_the_one_the_file_holds() {
+    let header = "[secrets.gh]\nenv = \"V\"\n\n# my token\n[vm.tokens.github]\nsecret = \"gh\" # the login\nhosts = [\"a.test\"]\nenv = \"GH_TOKEN\"\n\n[defaults]\nbackend = \"vm\"\n";
+    let inline = "[secrets.gh]\nenv = \"V\"\n\n[vm]\n# token a\ntokens.a = { secret = \"gh\", hosts = [\"a.test\"] } # mine\ntokens.b = { secret = \"gh\", hosts = [\"b.test\"] }\n";
+    // Each row: the file before, the key, the table given, the action, and the file after.
+    let dotted = "[secrets.gh]\nenv = \"V\"\n\n[vm]\n# token a\ntokens.a.secret = \"gh\"\ntokens.a.hosts = [\"a.test\"]\ntokens.b = { secret = \"gh\", hosts = [\"b.test\"] }\n";
+    let listed = "[secrets.gh]\nenv = \"V\"\n\n[vm.tokens.github]\nsecret = \"gh\"\nhosts = [\n  \"a.test\", # internal site\n  \"b.test\",\n]\n";
+    let spaced = "[secrets.gh]\nenv = \"V\"\n\n[vm]\ntokens.a = {secret='gh',hosts=[ 'a.test' ]}\n";
+    let rows: [(&str, &str, &str, &str, WriteAction, &str); 6] = [
+        (
+            "a header table",
+            header,
+            "vm.tokens.github",
+            r#"{ secret = "gh", hosts = ["github.com"] }"#,
+            WriteAction::Set,
+            "[secrets.gh]\nenv = \"V\"\n\n# my token\n[vm.tokens.github]\nsecret = \"gh\" # the login\nhosts = [\"github.com\"]\n\n[defaults]\nbackend = \"vm\"\n",
+        ),
+        (
+            "a dotted table",
+            dotted,
+            "vm.tokens.a",
+            r#"{ secret = "gh", hosts = ["c.test"] }"#,
+            WriteAction::Set,
+            "[secrets.gh]\nenv = \"V\"\n\n[vm]\n# token a\ntokens.a.secret = \"gh\"\ntokens.a.hosts = [\"c.test\"]\ntokens.b = { secret = \"gh\", hosts = [\"b.test\"] }\n",
+        ),
+        (
+            "an inline table among others",
+            inline,
+            "vm.tokens.a",
+            r#"{ secret = "gh", hosts = ["c.test"] }"#,
+            WriteAction::Set,
+            "[secrets.gh]\nenv = \"V\"\n\n[vm]\n# token a\ntokens.a = { secret = \"gh\", hosts = [\"c.test\"] } # mine\ntokens.b = { secret = \"gh\", hosts = [\"b.test\"] }\n",
+        ),
+        (
+            "the same table",
+            header,
+            "vm.tokens.github",
+            r#"{ secret = "gh", hosts = ["a.test"], env = "GH_TOKEN" }"#,
+            WriteAction::Unchanged,
+            header,
+        ),
+        (
+            "the same list, written over lines with a comment",
+            listed,
+            "vm.tokens.github",
+            r#"{ secret = "gh", hosts = ["a.test", "b.test"] }"#,
+            WriteAction::Unchanged,
+            listed,
+        ),
+        (
+            "the same inline table",
+            spaced,
+            "vm.tokens.a",
+            r#"{ secret = "gh", hosts = ["a.test"] }"#,
+            WriteAction::Unchanged,
+            spaced,
+        ),
+    ];
+    for (row, before, key, table, action, after) in rows {
+        let setup = Setup::new(before);
+
+        let document = set(&setup.cx(), Scope::Root, key, table).expect(row);
+
+        assert_eq!(document.action, action, "{row}");
+        assert_eq!(setup.text(), after, "{row}");
+    }
+}
+
+/// A token's table given with a value of another TOML type than the file's, such as a date for a
+/// host the file writes as a string, is checked, not taken as the same table.
+#[test]
+fn a_tokens_table_of_another_type_is_refused() {
+    let before =
+        "[secrets.gh]\nenv = \"V\"\n\n[vm.tokens.a]\nsecret = \"gh\"\nhosts = [\"2026-12-08\"]\n";
+    let setup = Setup::new(before);
+
+    let error = set(
+        &setup.cx(),
+        Scope::Root,
+        "vm.tokens.a",
+        r#"{ secret = "gh", hosts = [2026-12-08] }"#,
+    )
+    .expect_err("a date is no host")
+    .to_error_object();
+
+    assert_eq!(error.code, ErrorCode::ConfigurationInvalid, "{error:?}");
+    assert_eq!(setup.text(), before);
+}
+
+/// What the step of a token's table that lacks a required key does.
+const TOKEN_STEP: &str = "create the token's table with every required key";
+
+fn add(cx: &Context, scope: Scope, key: &str, value: &str) -> Result<ConfigWriteDocument, OpError> {
+    block_on(config_add(
+        cx,
+        ListRequest {
+            scope,
+            key: key.to_owned(),
+            values: vec![value.to_owned()],
+        },
+    ))
+}
+
+/// A token's key written without the token's table gives one step, the `config set` of the whole
+/// table with what the command would have written and a placeholder for each missing key.
+#[test]
+fn a_tokens_key_alone_gives_the_whole_table_as_its_step() {
+    let bare = "[secrets.gh]\nenv = \"V\"\n";
+    let other = "[secrets.gh]\nenv = \"V\"\n\n[vm.tokens.other]\nsecret = \"gh\"\n";
+    // Each row: the file before, the write, and the commands of the steps it gives.
+    let rows: Vec<(&str, &str, Write, &[&str])> = vec![
+        (
+            "the secret",
+            bare,
+            Box::new(|cx| set(cx, Scope::Root, "vm.tokens.github.secret", "gh")),
+            &[r#"pandra config set vm.tokens.github '{ secret = "gh", hosts = ["HOST"] }'"#],
+        ),
+        (
+            "the hosts",
+            bare,
+            Box::new(|cx| add(cx, Scope::Root, "vm.tokens.github.hosts", "github.com")),
+            &[
+                r#"pandra config set vm.tokens.github '{ secret = "SECRET", hosts = ["github.com"] }'"#,
+            ],
+        ),
+        (
+            "an agent's variable",
+            bare,
+            Box::new(|cx| set(cx, notifier(), "vm.tokens.github.env", "GH_TOKEN")),
+            &[
+                r#"pandra config set 'agents."ghcr.io/acme/notifier".vm.tokens.github' '{ secret = "SECRET", hosts = ["HOST"], env = "GH_TOKEN" }'"#,
+            ],
+        ),
+        (
+            "a secret the file does not define",
+            bare,
+            Box::new(|cx| set(cx, Scope::Root, "vm.tokens.github.secret", "nope")),
+            &[
+                "pandra config secret set nope",
+                r#"pandra config set vm.tokens.github '{ secret = "nope", hosts = ["HOST"] }'"#,
+            ],
+        ),
+        (
+            "a value that breaks its rule",
+            bare,
+            Box::new(|cx| set(cx, Scope::Root, "vm.tokens.github.hosts", "[]")),
+            &[r#"pandra config set vm.tokens.github '{ secret = "SECRET", hosts = ["HOST"] }'"#],
+        ),
+        (
+            "a reserved variable",
+            bare,
+            Box::new(|cx| set(cx, Scope::Root, "vm.tokens.github.env", "PANDRA_RUN_ID")),
+            &[r#"pandra config set vm.tokens.github '{ secret = "SECRET", hosts = ["HOST"] }'"#],
+        ),
+        (
+            "a token's table the file holds without a required key",
+            other,
+            Box::new(|cx| set(cx, Scope::Root, "vm.tokens.github.secret", "gh")),
+            &[
+                r#"pandra config set vm.tokens.other '{ secret = "gh", hosts = ["HOST"] }'"#,
+                r#"pandra config set vm.tokens.github '{ secret = "gh", hosts = ["HOST"] }'"#,
+            ],
+        ),
+        (
+            "a token's table the file holds that names a secret it does not define",
+            "[secrets.gh]\nenv = \"V\"\n\n[vm.tokens.other]\nsecret = \"unknown\"\n",
+            Box::new(|cx| set(cx, Scope::Root, "vm.tokens.github.secret", "gh")),
+            &["pandra config edit"],
+        ),
+        (
+            "two tokens' tables the file holds without a required key",
+            "[secrets.gh]\nenv = \"V\"\n\n[vm.tokens.x]\nsecret = \"gh\"\n\n[vm.tokens.y]\nsecret = \"gh\"\n",
+            Box::new(|cx| set(cx, Scope::Root, "vm.tokens.github.secret", "gh")),
+            &["pandra config edit"],
+        ),
+        (
+            "another problem of the file",
+            "[secrets.gh]\nenv = \"V\"\n\n[defaults]\ntarget = \"nope\"\n",
+            Box::new(|cx| set(cx, Scope::Root, "vm.tokens.github.secret", "gh")),
+            &[],
+        ),
+    ];
+    for (row, before, write, expected) in rows {
+        let setup = Setup::new(before);
+        setup.hold(&[notifier_identity()]);
+
+        let error = write(&setup.cx()).expect_err(row).to_error_object();
+
+        let steps: Vec<(Option<&str>, bool)> = error
+            .remediation
+            .iter()
+            .map(|step| (step.command.as_deref(), step.needs_user))
+            .collect();
+        let expected: Vec<(Option<&str>, bool)> =
+            expected.iter().map(|step| (Some(*step), true)).collect();
+        assert_eq!(steps, expected, "{row}: {error:?}");
+        assert_eq!(setup.text(), before, "{row}");
+    }
+}
+
+/// A problem the file already had is cited at its line in the file, not at its line in the
+/// refused result, where the table written above it moved it.
+#[test]
+fn a_problem_the_file_had_keeps_its_line() {
+    // Each row: the file before, and the problem's key and its line in that file. `[defaults]`,
+    // which the write adds, goes before `[vm]`.
+    let rows = [
+        (
+            "a rule of the file's own validation",
+            "[vm]\ntokens.other.secret = \"gh\"\n\n[secrets.gh]\nenv = \"V\"\n",
+            ("vm.tokens.other.hosts", 2),
+        ),
+        (
+            "an adapter's rule",
+            "[vm]\ntokens.a = { secret = \"gh\", hosts = [\"a.test\"], env = \"PANDRA_RUN_ID\" }\n\n[secrets.gh]\nenv = \"V\"\n",
+            ("vm.tokens.a.env", 2),
+        ),
+    ];
+    for (row, before, (key, line)) in rows {
+        let setup = Setup::new(before);
+
+        let error = set(&setup.cx(), Scope::Root, "defaults.backend", "vm")
+            .expect_err(row)
+            .to_error_object();
+
+        let lines: Vec<(&str, &serde_json::Value)> = error
+            .issues
+            .iter()
+            .map(|issue| {
+                let details = issue.details.as_ref().expect("details");
+                (details["key"].as_str().expect("a key"), &details["line"])
+            })
+            .collect();
+        assert_eq!(lines, [(key, &json!(line))], "{row}");
         assert_eq!(setup.text(), before, "{row}");
     }
 }

@@ -523,6 +523,87 @@ fn a_key_that_holds_no_list_names_config_set() {
     }
 }
 
+/// A row of `a_tokens_table_names_its_hosts`: its name, the file before, the change, the values,
+/// and the step's command and `needs_user`.
+type HostsRow<'a> = (
+    &'a str,
+    &'a str,
+    Change,
+    &'a [&'a str],
+    Option<(&'a str, bool)>,
+);
+
+/// `config add` or `config remove` on a token's table itself names the same change of its
+/// `hosts`, or for an addition to a table the file does not have the `config set` of the whole
+/// table, and for a removal of every host the `config unset` of the token; a value that is no
+/// token's host gets no step.
+#[test]
+fn a_tokens_table_names_its_hosts() {
+    use Change::{Add, Remove};
+    let bare = "[secrets.gh]\nenv = \"V\"\n";
+    let token = "[secrets.gh]\nenv = \"V\"\n\n[vm.tokens.github]\nsecret = \"gh\"\nhosts = [\"github.com\"]\n";
+    let rows: [HostsRow<'_>; 6] = [
+        (
+            "an addition to a table the file lacks",
+            bare,
+            Add,
+            &["a.test", "b.test"],
+            Some((
+                r#"pandra config set vm.tokens.github '{ secret = "SECRET", hosts = ["a.test", "b.test"] }'"#,
+                true,
+            )),
+        ),
+        (
+            "an addition to the file's table",
+            token,
+            Add,
+            &["a.test", "b.test"],
+            Some((
+                "pandra config add vm.tokens.github.hosts a.test b.test",
+                false,
+            )),
+        ),
+        (
+            "a removal",
+            bare,
+            Remove,
+            &["a.test"],
+            Some(("pandra config remove vm.tokens.github.hosts a.test", false)),
+        ),
+        (
+            "a removal of every host the table has",
+            token,
+            Remove,
+            &["github.com"],
+            Some(("pandra config unset vm.tokens.github", false)),
+        ),
+        ("a value with a port", bare, Add, &["a.test:443"], None),
+        (
+            "a table whose hosts are no list",
+            "[secrets.gh]\nenv = \"V\"\n\n[vm.tokens.github]\nsecret = \"gh\"\nhosts = \"a.test\"\n",
+            Add,
+            &["b.test"],
+            None,
+        ),
+    ];
+    for (row, before, verb, values, step) in rows {
+        let setup = Setup::new(before);
+
+        let error = change(&setup.cx(), (verb, Scope::Root, "vm.tokens.github"), values)
+            .expect_err(row)
+            .to_error_object();
+
+        assert_eq!(error.code, ErrorCode::UsageError, "{row}");
+        let steps: Vec<(&str, bool)> = error
+            .remediation
+            .iter()
+            .map(|step| (step.command.as_deref().unwrap_or_default(), step.needs_user))
+            .collect();
+        assert_eq!(steps, Vec::from_iter(step), "{row}");
+        assert_eq!(setup.text(), before, "{row}");
+    }
+}
+
 /// `config set` of plain text on a list key is refused with the `config add` step of the same
 /// scope, key, and text when the list takes the text; text it does not take gets no step.
 #[test]

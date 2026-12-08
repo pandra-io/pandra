@@ -380,6 +380,55 @@ impl ConfigEditor {
         Ok(())
     }
 
+    /// Sets the table at `key` to the keys of `value`, replacing every key it had. A table the
+    /// file writes under a header or as dotted keys keeps its place and form; a key it keeps keeps
+    /// its comments and place, a key it no longer has goes, and a new one comes last. An inline
+    /// table is replaced in place as [`set`](Self::set) replaces a value, and a missing one is
+    /// written as `set` writes it. A value equal to the one the file holds, its TOML type
+    /// included, is left as the file writes it, with the comments inside it.
+    ///
+    /// # Errors
+    ///
+    /// The errors of [`set`](Self::set).
+    ///
+    /// # Panics
+    ///
+    /// Never: the table is looked up before it is changed.
+    pub fn set_table(&mut self, key: &KeyPath, value: InlineTable) -> Result<(), EditError> {
+        match self.get(key) {
+            Some(Item::Value(old)) if same_value(old, &Value::InlineTable(value.clone())) => {
+                return Ok(());
+            }
+            Some(Item::Table(_)) => {}
+            _ => return self.set(key, Value::InlineTable(value)),
+        }
+        self.written.push(key.clone());
+        let table =
+            table_at(self.document.as_table_mut(), &key.0).expect("the table was found above");
+        let gone: Vec<String> = table
+            .iter()
+            .map(|(name, _)| name.to_owned())
+            .filter(|name| !value.contains_key(name))
+            .collect();
+        for name in gone {
+            table.remove(&name);
+        }
+        for (name, new) in &value {
+            let mut new = new.clone();
+            if let Some(Item::Value(old)) = table.get_mut(name) {
+                if same_value(old, &new) {
+                    continue;
+                }
+                new.decor_mut().clone_from(old.decor());
+                *old = new;
+            } else {
+                new.decor_mut().clear();
+                table.insert(name, Item::Value(new));
+            }
+        }
+        Ok(())
+    }
+
     /// Adds `key` as an empty part, such as `[mcp.NAME]`, unless something is there already.
     ///
     /// # Errors
@@ -442,6 +491,16 @@ impl ConfigEditor {
         if let Some(table) = table_at(self.document.as_table_mut(), &key.0) {
             table.clear();
         }
+    }
+
+    /// Validates the text as it was read, before any edit: where a problem the file already had
+    /// is in the file.
+    ///
+    /// # Errors
+    ///
+    /// The [`ConfigProblem`] of the text.
+    pub fn validate_original(&self) -> Result<Configuration, ConfigProblem> {
+        crate::parse_text(&self.named, &self.original, &self.home)
     }
 
     /// Validates the document as it stands.
@@ -723,6 +782,27 @@ fn table_at<'d>(root: &'d mut dyn TableLike, path: &[String]) -> Option<&'d mut 
         table = table.get_mut(segment_text)?.as_table_like_mut()?;
     }
     Some(table)
+}
+
+/// Whether `a` and `b` hold the same TOML value, of the same type, whatever their formatting and
+/// comments.
+fn same_value(a: &Value, b: &Value) -> bool {
+    match (a, b) {
+        (Value::String(a), Value::String(b)) => a.value() == b.value(),
+        (Value::Integer(a), Value::Integer(b)) => a.value() == b.value(),
+        (Value::Float(a), Value::Float(b)) => a.value().to_bits() == b.value().to_bits(),
+        (Value::Boolean(a), Value::Boolean(b)) => a.value() == b.value(),
+        (Value::Datetime(a), Value::Datetime(b)) => a.value() == b.value(),
+        (Value::Array(a), Value::Array(b)) => {
+            a.len() == b.len() && a.iter().zip(b.iter()).all(|(a, b)| same_value(a, b))
+        }
+        (Value::InlineTable(a), Value::InlineTable(b)) => {
+            a.len() == b.len()
+                && a.iter()
+                    .all(|(name, a)| b.get(name).is_some_and(|b| same_value(a, b)))
+        }
+        _ => false,
+    }
 }
 
 /// The index of the segment that is written as a header table: deeper tables are dotted keys,

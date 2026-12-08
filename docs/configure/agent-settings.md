@@ -127,7 +127,7 @@ pandra config unset targets.claude-work.effort
 pandra config set harnesses.claude-code.settings.permissions.allow '["Bash(npm test)", "Read"]'
 ```
 
-A value under `[harnesses.<name>.settings]` is read as TOML. A list of Pandra's own, such as `defaults.instruction-sources`, takes the whole list as a TOML list, which replaces the list in the file. Every `env.*` value is a string, so `env.DEBUG true` sets `"true"`.
+A value under `[harnesses.<name>.settings]` is read as TOML. A list of Pandra's own, such as `defaults.instruction-sources`, takes the whole list as a TOML list, which replaces the list in the file. A token for named hosts, `vm.tokens.NAME`, takes its whole table as a TOML inline table, which replaces the token's table ([tokens for named hosts](../run/vm.md#tokens-for-named-hosts)). Every `env.*` value is a string, so `env.DEBUG true` sets `"true"`.
 
 ### Add to and remove from a list
 

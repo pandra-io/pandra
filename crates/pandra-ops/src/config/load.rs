@@ -290,13 +290,17 @@ pub(crate) fn force_step(cx: &Context, kind: &str, name: &str) -> Remediation {
     }
 }
 
-/// The line `issue` cites: none when its key is in `written`, under one, or holds one, since the
-/// refused document is never saved.
+/// The line `issue` cites: none when its key, or for a missing key its table, is in `written`,
+/// under one, or holds one, since the refused document is never saved.
 fn cited_line(issue: &ConfigIssue, written: &[KeyPath]) -> Option<u32> {
     let Ok(key) = KeyPath::parse(&issue.key) else {
         return Some(issue.line);
     };
-    let key = key.segments();
+    let mut key = key.segments();
+    // A missing key is cited at its table's line, and the table may be one the write made.
+    if issue.rule == Rule::MissingKey {
+        key = &key[..key.len().saturating_sub(1)];
+    }
     let rewritten = written.iter().any(|other| {
         let other = other.segments();
         key.starts_with(other) || other.starts_with(key)

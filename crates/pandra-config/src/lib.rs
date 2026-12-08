@@ -67,7 +67,7 @@ pub use {
         RunInputs, RunSettings, SelectedBy, SetBy, agent_hooks, agent_instructions_mode,
         configured_permission, resolve_run,
     },
-    rules::{check_rules, pandra_reserved_env, providers_for},
+    rules::{check_rules, pandra_reserved_env, providers_for, token_env_reserved},
     sources::{LogicalSecret, ValueSpec},
 };
 

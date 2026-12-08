@@ -11,6 +11,7 @@ use pandra_protocol::{
     SCHEMA_VERSION, WriteAction,
 };
 use serde_json::json;
+use toml_edit::{InlineTable, Value};
 
 use super::nested::refuse_if_nested;
 use super::set::{full_key, settable_kind};
@@ -106,7 +107,7 @@ async fn change(
             })
         })?;
     let shown = full.to_string();
-    let kind = list_kind(cx, &request, &full, &shown)?;
+    let kind = list_kind(cx, (&request, change), &full, &shown)?;
     let ((previous, value, changed), saved) = with_editor(cx, &[], |editor| {
         if let Scope::Target(name) = &request.scope
             && editor
@@ -245,10 +246,11 @@ fn value_invalid(shown: &str, value: &str, reason: &str) -> OpError {
     })
 }
 
-/// The kind of list at `full`, or the usage error for a key that holds no list.
+/// The kind of list at `full`, or the usage error for a key that holds no list, with the step
+/// that makes the same `change`.
 fn list_kind(
     cx: &Context,
-    request: &ListRequest,
+    (request, change): (&ListRequest, Change),
     full: &KeyPath,
     shown: &str,
 ) -> Result<ListKind, OpError> {
@@ -281,12 +283,21 @@ fn list_kind(
             Untrusted(shown)
         )));
     }
-    let mut args = vec!["set".to_owned()];
-    match &request.scope {
-        Scope::Root => {}
-        Scope::Agent(reference) => args.extend(["--agent".to_owned(), reference.clone()]),
-        Scope::Target(name) => args.extend(["--target".to_owned(), name.clone()]),
+    let scope = match &request.scope {
+        Scope::Root => Vec::new(),
+        Scope::Agent(reference) => vec!["--agent".to_owned(), reference.clone()],
+        Scope::Target(name) => vec!["--target".to_owned(), name.clone()],
+    };
+    if kind == KeyKind::Token {
+        return Err(usage(format!(
+            "\"{}\" is a token's table; its list is \"{}.hosts\"",
+            Untrusted(shown),
+            Untrusted(shown)
+        ))
+        .with_remediations(token_hosts_step(cx, (request, change), full, scope)));
     }
+    let mut args = vec!["set".to_owned()];
+    args.extend(scope);
     args.push(request.key.clone());
     if request.values[0].starts_with('-') {
         args.push("--".to_owned());
@@ -299,6 +310,71 @@ fn list_kind(
             description: "set the key".to_owned(),
         }),
     )
+}
+
+/// The step for `request`, a change of the token's table `full` itself, after `scope`, the
+/// arguments of its scope: the same change of the table's `hosts`, or, for an addition to a table
+/// the file does not have, the `config set` of the whole table with the values as its hosts, and
+/// for a removal of every host the table has, the `config unset` of the token. `None` when a value
+/// is no token's host, or the file or the table's `hosts` cannot be read, which the step would
+/// fail on.
+fn token_hosts_step(
+    cx: &Context,
+    (request, change): (&ListRequest, Change),
+    full: &KeyPath,
+    scope: Vec<String>,
+) -> Option<Remediation> {
+    if request
+        .values
+        .iter()
+        .any(|value| check_list_value(ListKind::TokenHosts, value, None).is_err())
+    {
+        return None;
+    }
+    let verb = change.verb();
+    // A file or a `hosts` that cannot be read gets no step, since the step would fail on it too.
+    let editor =
+        ConfigEditor::open_to_check(cx.require_config_file().ok()?, cx.dirs().home()).ok()?;
+    let held = editor.get(full).is_some();
+    if change == Change::Add && !held {
+        let mut whole = InlineTable::new();
+        whole.insert("secret", Value::from("SECRET"));
+        whole.insert("hosts", Value::Array(request.values.iter().collect()));
+        whole.fmt();
+        let mut args = vec!["set".to_owned()];
+        args.extend(scope);
+        args.extend([request.key.clone(), whole.to_string()]);
+        return Some(Remediation {
+            command: config_command(cx, args),
+            needs_user: true,
+            description: "create the token's table with every required key".to_owned(),
+        });
+    }
+    // A token keeps at least one host, so taking out every one it has removes the token.
+    let hosts = strings(&editor, &full.join(&KeyPath::new(["hosts"]))).ok()?;
+    if change == Change::Remove
+        && held
+        && !hosts.is_empty()
+        && hosts.iter().all(|host| request.values.contains(host))
+    {
+        let mut args = vec!["unset".to_owned()];
+        args.extend(scope);
+        args.push(request.key.clone());
+        return Some(Remediation {
+            command: config_command(cx, args),
+            needs_user: false,
+            description: "remove the whole token, since a token keeps at least one host".to_owned(),
+        });
+    }
+    let mut args = vec![verb.to_owned()];
+    args.extend(scope);
+    args.push(format!("{}.hosts", request.key));
+    args.extend(request.values.iter().cloned());
+    Some(Remediation {
+        command: config_command(cx, args),
+        needs_user: false,
+        description: format!("{verb} the token's hosts"),
+    })
 }
 
 /// The `pandra config add` step for `text` given whole to `config set` on a list of `kind`: the

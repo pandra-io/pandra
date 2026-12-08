@@ -183,6 +183,65 @@ fn a_refusal_on_another_file_gives_its_step_on_that_file() {
     );
 }
 
+/// A token's key set without the token's table is refused without a line past the end of the
+/// file, and its step, run as printed once its placeholder is filled in, creates the table; so do
+/// the steps of `config add` on a token's table itself.
+#[test]
+fn a_tokens_key_alone_gives_a_step_that_creates_the_table() {
+    let sandbox = Sandbox::new();
+    let dir = sandbox.root.path();
+    let file = dir.join("config/pandra/config.toml");
+    fs::create_dir_all(file.parent().expect("a directory")).expect("mkdir");
+    fs::write(&file, "[secrets.gh]\nenv = \"GH_TOKEN\"\n").expect("write the file");
+    let create = "To create the token's table with every required key:";
+    // Runs `args`, which fail with exit 1 or 2, and then the step after `intro`, with its
+    // placeholder, when it has one, replaced by a value.
+    let run_step = |args: &[&str], (code, intro): (i32, &str), filled: Option<(&str, &str)>| {
+        let out = sandbox.pandra(dir, args, &[]);
+        assert_eq!(out.status.code(), Some(code), "{args:?}");
+        let stderr = text(&out.stderr);
+        let step: Vec<String> = printed_step(&stderr, intro)
+            .into_iter()
+            .map(|word| match filled {
+                Some((placeholder, value)) => word.replace(placeholder, value),
+                None => word,
+            })
+            .collect();
+        let out = sandbox.pandra(dir, &step, &[]);
+        assert_eq!(
+            out.status.code(),
+            Some(0),
+            "{step:?}: {}",
+            text(&out.stderr)
+        );
+        stderr
+    };
+
+    let stderr = run_step(
+        &["config", "set", "vm.tokens.github.secret", "gh"],
+        (1, create),
+        Some(("HOST", "github.com")),
+    );
+    assert_eq!(
+        stderr,
+        "error: \"vm.tokens.github.hosts\" is required\n  To create the token's table with every required key:\n    pandra config set vm.tokens.github '{ secret = \"gh\", hosts = [\"HOST\"] }'\n"
+    );
+    run_step(
+        &["config", "add", "vm.tokens.github", "api.github.com"],
+        (2, "To add the token's hosts:"),
+        None,
+    );
+    run_step(
+        &["config", "add", "vm.tokens.other", "a.test"],
+        (2, create),
+        Some(("SECRET", "gh")),
+    );
+    assert_eq!(
+        fs::read_to_string(&file).expect("read the file"),
+        "[secrets.gh]\nenv = \"GH_TOKEN\"\n\n[vm]\ntokens.github = { secret = \"gh\", hosts = [\"github.com\", \"api.github.com\"] }\ntokens.other = { secret = \"gh\", hosts = [\"a.test\"] }\n"
+    );
+}
+
 #[test]
 fn remove_force_lists_the_keys_it_removes() {
     let sandbox = Sandbox::new();

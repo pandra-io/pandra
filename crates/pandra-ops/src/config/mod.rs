@@ -29,6 +29,7 @@ pub(crate) mod show_agent;
 pub(crate) mod target;
 pub(crate) mod target_credential;
 pub(crate) mod template;
+pub(crate) mod token_step;
 pub(crate) mod unuse;
 pub(crate) mod users;
 pub(crate) mod write;

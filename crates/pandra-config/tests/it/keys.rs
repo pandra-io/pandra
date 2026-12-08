@@ -117,6 +117,11 @@ fn rule_rows() {
             KeyRule::Settable(KeyKind::Str),
         ),
         ("vm.tokens.github.port", KeyRule::Unknown),
+        ("vm.tokens.github", KeyRule::Settable(KeyKind::Token)),
+        (
+            "agents.\"x\".vm.tokens.github",
+            KeyRule::Settable(KeyKind::Token),
+        ),
         (
             "policy.allow-hosts",
             KeyRule::Settable(KeyKind::List(ListKind::Destinations)),
@@ -154,7 +159,8 @@ fn parse_value_rows() {
     let harness_setting =
         "a TOML value, or text that neither begins nor ends with a quote, a bracket, or a brace";
     let list = "a TOML list of strings, such as '[\"a\", \"b\"]'";
-    let rows: [(KeyKind, &str, Result<Value, &str>); 30] = [
+    let token = "a TOML inline table, such as '{ secret = \"gh\", hosts = [\"github.com\"] }'";
+    let rows: [(KeyKind, &str, Result<Value, &str>); 35] = [
         (KeyKind::Bool, "true", Ok(Value::from(true))),
         (KeyKind::Bool, "yes", Err("true or false")),
         (KeyKind::Integer, "2", Ok(Value::from(2))),
@@ -230,6 +236,18 @@ fn parse_value_rows() {
             Err(list),
         ),
         (KeyKind::List(ListKind::Destinations), "[\"a\"", Err(list)),
+        // The separators are the writer's; the keys are checked with the whole file.
+        (
+            KeyKind::Token,
+            "{secret=\"gh\",hosts=[\"a.test\"],port=1}",
+            Ok("{ secret = \"gh\", hosts = [\"a.test\"], port = 1 }"
+                .parse()
+                .unwrap()),
+        ),
+        (KeyKind::Token, "gh", Err(token)),
+        (KeyKind::Token, "\"gh\"", Err(token)),
+        (KeyKind::Token, "[\"a.test\"]", Err(token)),
+        (KeyKind::Token, "{ secret = \"gh\"", Err(token)),
     ];
     for (kind, text, expected) in rows {
         // `Value` has no equality; its TOML text stands in for it.

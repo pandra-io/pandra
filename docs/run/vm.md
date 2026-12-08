@@ -144,6 +144,12 @@ hosts = ["github.com", "api.github.com"]
 env = "GH_TOKEN"                          # holds the placeholder in the VM
 ```
 
+To write that table without an editor, give `config set` the whole table, since its `secret` and `hosts` are both required:
+
+```sh
+pandra config set vm.tokens.github '{ secret = "gh", hosts = ["github.com", "api.github.com"], env = "GH_TOKEN" }'
+```
+
 The token's hosts become allowed destinations of every VM run, and `[agents."<identity>".vm.tokens.NAME]` sets a token for one agent only. Git uses the token for those hosts, also in a workspace cloned over SSH, and `gh` uses `GH_TOKEN`.
 
 What does not work in a VM: SSH remotes of other hosts, commit signing, and Claude Code's voice mode.

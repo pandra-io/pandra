@@ -9,6 +9,7 @@ use pandra_state::Store;
 
 use crate::config::load::{refused_write, rule_issues};
 use crate::config::secret::define_secret_step;
+use crate::config::token_step::with_token_steps;
 use crate::store::lock_config;
 use crate::{Context, OpError};
 
@@ -75,18 +76,22 @@ pub(crate) fn check_edit<T>(
 
 /// Applies `edit` to `editor` and refuses a result that breaks a rule, except a target's missing
 /// model that the file already had and the edit left as it was; a refusal for a secret of `named`
-/// that the file does not define gains the step that defines it.
+/// that the file does not define gains the step that defines it, and one for a token's table
+/// without a required key the step that sets the whole table.
 fn checked_edit<T>(
     cx: &Context,
     editor: &mut ConfigEditor,
     named: &[SecretName],
     edit: impl FnOnce(&mut ConfigEditor) -> Result<T, OpError>,
 ) -> Result<T, OpError> {
+    let steps = |editor: &ConfigEditor, error| {
+        with_token_steps(cx, editor, with_define_steps(cx, editor, named, error))
+    };
     let baseline = RuleBaseline::of(cx, editor);
-    let out = edit(editor).map_err(|error| with_define_steps(cx, editor, named, error))?;
+    let out = edit(editor).map_err(|error| steps(editor, error))?;
     baseline
         .check(cx, editor)
-        .map_err(|error| with_define_steps(cx, editor, named, error))?;
+        .map_err(|error| steps(editor, error))?;
     Ok(out)
 }
 
@@ -133,7 +138,7 @@ impl RuleBaseline {
     /// `configuration_invalid` with every problem.
     fn check(&self, cx: &Context, editor: &ConfigEditor) -> Result<(), OpError> {
         let config = validated(cx, editor)?;
-        let issues: Vec<_> = rule_issues(cx, &config)
+        let mut issues: Vec<_> = rule_issues(cx, &config)
             .into_iter()
             .filter(|issue| {
                 !self.0.iter().any(|(old, table)| {
@@ -144,6 +149,10 @@ impl RuleBaseline {
             })
             .collect();
         if !issues.is_empty() {
+            // The file as read is checked only on this path.
+            if let Ok(before) = editor.validate_original() {
+                at_lines_before(&mut issues, &rule_issues(cx, &before));
+            }
             return Err(refused_write(
                 cx,
                 &ConfigProblem {
@@ -192,7 +201,8 @@ fn with_define_steps(
 }
 
 /// The configuration `editor` holds, validated against the specification's rules; a problem is
-/// refused as [`refused_write`] refuses it, naming no line for a key the edit wrote.
+/// refused as [`refused_write`] refuses it, naming no line for a key the edit wrote, and a problem
+/// the file already had at its line in the file.
 ///
 /// # Errors
 ///
@@ -200,5 +210,35 @@ fn with_define_steps(
 pub(crate) fn validated(cx: &Context, editor: &ConfigEditor) -> Result<Configuration, OpError> {
     editor
         .validate()
-        .map_err(|problem| refused_write(cx, &problem, editor.written()))
+        .map_err(|problem| refused_write(cx, &at_original_lines(editor, problem), editor.written()))
+}
+
+/// `problem` with each issue the file had before the edit at the line the file has it on, as
+/// [`at_lines_before`] puts it. The file as read is validated only on this path.
+fn at_original_lines(editor: &ConfigEditor, mut problem: ConfigProblem) -> ConfigProblem {
+    if let (
+        ProblemKind::Invalid(issues),
+        Err(ConfigProblem {
+            kind: ProblemKind::Invalid(before),
+            ..
+        }),
+    ) = (&mut problem.kind, editor.validate_original())
+    {
+        at_lines_before(issues, &before);
+    }
+    problem
+}
+
+/// Puts each of `issues` that `before`, the issues of the file as read, also has (the same key
+/// and rule) at the line `before` gives: the edited document's lines move when the edit writes
+/// above them, and that document is never saved.
+fn at_lines_before(issues: &mut [ConfigIssue], before: &[ConfigIssue]) {
+    for issue in issues {
+        if let Some(old) = before
+            .iter()
+            .find(|old| old.key == issue.key && old.rule == issue.rule)
+        {
+            issue.line = old.line;
+        }
+    }
 }

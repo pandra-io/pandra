@@ -362,19 +362,34 @@ fn check_reserved(
     rules: &[HarnessRules],
     issues: &mut Vec<ConfigIssue>,
 ) {
-    let why = pandra_reserved_env(variable).or_else(|| {
-        rules
-            .iter()
-            .filter(|rules| harness.is_none_or(|kind| kind == rules.kind))
-            .find_map(|rules| adapter_reserved(rules, variable))
-    });
-    if let Some(why) = why {
+    if let Some(why) = reserved_reason(variable, harness, rules) {
         issues.push(ConfigIssue {
             key: key.to_owned(),
             line,
             rule: Rule::ReservedEnvName { why },
         });
     }
+}
+
+/// Why `variable` is reserved: a name Pandra, or the adapter of `harness` (any harness for
+/// `None`), sets or removes.
+fn reserved_reason(
+    variable: &str,
+    harness: Option<HarnessKind>,
+    rules: &[HarnessRules],
+) -> Option<String> {
+    pandra_reserved_env(variable).or_else(|| {
+        rules
+            .iter()
+            .filter(|rules| harness.is_none_or(|kind| kind == rules.kind))
+            .find_map(|rules| adapter_reserved(rules, variable))
+    })
+}
+
+/// Why a token's `env`, `variable`, is reserved, as [`check_rules`] finds it, if it is.
+#[must_use]
+pub fn token_env_reserved(variable: &str, rules: &[HarnessRules]) -> Option<String> {
+    reserved_reason(variable, None, rules)
 }
 
 /// Why the adapter reserves `variable`, if it does.

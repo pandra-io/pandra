@@ -58,7 +58,8 @@ pub(crate) enum ConfigCommand {
     },
     /// Set a key.
     ///
-    /// Reads the value by the key's kind; a list key takes the whole list, written as a TOML list.
+    /// Reads the value by the key's kind; a list key takes the whole list, written as a TOML list,
+    /// and a token's table, vm.tokens.NAME, the whole table, written as a TOML inline table.
     Set {
         #[command(flatten)]
         scope: ScopeArgs,

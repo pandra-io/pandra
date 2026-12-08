@@ -84,6 +84,7 @@ pub async fn config_set(cx: &Context, request: SetRequest) -> Result<ConfigWrite
 /// A `Set` change once its key is resolved and its value read by the key's kind.
 pub(crate) struct StagedSet {
     full: KeyPath,
+    kind: KeyKind,
     written: toml_edit::Value,
     /// The secret `--secret` names, whose step a refusal for an undefined secret gives.
     pub(crate) named: Vec<SecretName>,
@@ -174,6 +175,7 @@ pub(crate) fn stage_set(cx: &Context, request: &SetRequest) -> Result<StagedSet,
     };
     Ok(StagedSet {
         full,
+        kind,
         written,
         named,
     })
@@ -200,7 +202,13 @@ pub(crate) fn edit_set(
         return Err(target::target_not_found(cx, name));
     }
     let previous = editor.get_json(&staged.full);
-    editor.set(&staged.full, staged.written.clone())?;
+    // A token's table is replaced whole, in the place and form the file writes it.
+    match (staged.kind, &staged.written) {
+        (KeyKind::Token, toml_edit::Value::InlineTable(table)) => {
+            editor.set_table(&staged.full, table.clone())?;
+        }
+        _ => editor.set(&staged.full, staged.written.clone())?,
+    }
     Ok(KeyOutcome {
         key: staged.full.to_string(),
         previous,

@@ -32,6 +32,9 @@ pub enum KeyKind {
     /// A list of strings, given whole as a TOML list, which `config add` and `config remove`
     /// change a value at a time, each checked by the list's kind.
     List(ListKind),
+    /// A token's table, given whole as a TOML inline table, because its two required keys
+    /// cannot be set one at a time on a table the file does not have.
+    Token,
 }
 
 /// What `config set` may do with a key.
@@ -105,6 +108,8 @@ const RULES: &[(&str, KeyRule)] = &[
         "agents.*.vm.tokens.*.hosts",
         KeyRule::Settable(KeyKind::List(ListKind::TokenHosts)),
     ),
+    ("vm.tokens.*", KeyRule::Settable(KeyKind::Token)),
+    ("agents.*.vm.tokens.*", KeyRule::Settable(KeyKind::Token)),
     (
         "policy.network-preset",
         KeyRule::Settable(KeyKind::Enum(PRESETS)),
@@ -299,6 +304,14 @@ pub fn parse_value(kind: KeyKind, text: &str) -> Result<Value, String> {
                 .ok_or_else(|| LIST.to_owned()),
             _ => Err(LIST.to_owned()),
         },
+        // Written with the writer's separators; the keys are checked with the whole file.
+        KeyKind::Token => match text.parse::<Value>() {
+            Ok(Value::InlineTable(mut table)) => {
+                table.fmt();
+                Ok(Value::InlineTable(table))
+            }
+            _ => Err(TOKEN.to_owned()),
+        },
         // As `jj config set` reads a value: TOML when it parses, else the text itself, unless it
         // looks like a string, a list, or a table that does not parse.
         KeyKind::HarnessSetting => text.parse::<Value>().or_else(|_| {
@@ -317,6 +330,9 @@ const HARNESS_SETTING: &str =
 
 /// What a list key takes.
 const LIST: &str = "a TOML list of strings, such as '[\"a\", \"b\"]'";
+
+/// What a token's table takes.
+const TOKEN: &str = "a TOML inline table, such as '{ secret = \"gh\", hosts = [\"github.com\"] }'";
 
 /// Whether `text` begins or ends as a TOML string, list, or table does.
 fn looks_like_toml(text: &str) -> bool {
