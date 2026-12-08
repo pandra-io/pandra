@@ -141,6 +141,8 @@ jobs:
           subject-name: ${{ env.GUEST }}
           subject-digest: ${{ env.digest }}
           push-to-registry: true
+          # No artifact-metadata storage record, which needs another permission and nothing reads.
+          create-storage-record: false
 
   build:
     needs: [check, guest-push]
@@ -283,5 +285,5 @@ jobs:
           VERSION: ${{ needs.check.outputs.version }}
         run: |
           if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "release v$VERSION already exists" >&2; exit 1; fi
-          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "pandra $VERSION" --notes-file out/notes.md \
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "$VERSION" --notes-file out/notes.md \
             out/pandra-*.tar.gz out/sha256.sum out/install.sh out/*.schema.json

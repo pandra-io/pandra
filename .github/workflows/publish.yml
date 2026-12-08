@@ -83,3 +83,5 @@ jobs:
           subject-name: ${{ env.IMAGE }}
           subject-digest: ${{ env.digest }}
           push-to-registry: true
+          # No artifact-metadata storage record, which needs another permission and nothing reads.
+          create-storage-record: false

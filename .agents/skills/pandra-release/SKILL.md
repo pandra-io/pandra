@@ -36,8 +36,6 @@ A Pandra build pins the guest kernel and the base image by digest, in `vm/kernel
 | `/schemas/quest/v0.schema.json` | `https://github.com/pandra-io/pandra/releases/latest/download/quest.schema.json` |
 | `/schemas/agent-package/0.1.0.schema.json` | `https://github.com/pandra-io/pandra/releases/latest/download/agent-package.schema.json` |
 
-While prereleases are the only releases, the rules for `/install.sh` and the five schema URLs point at the newest prerelease's assets, `https://github.com/pandra-io/pandra/releases/download/v<prerelease>/<asset>`, instead, because `releases/latest` ignores prereleases. The first release, `0.1.0`, points them back at the table's targets after it is published and before the checks of step 6 in [Each release](#each-release).
-
 ## Each release
 
 For each release `X.Y.Z`:
@@ -51,11 +49,10 @@ For each release `X.Y.Z`:
 
    If the run fails in a way a re-run cannot fix, release the next patch version from a new tag. Delete any draft a failed `release` job left before re-running it.
 
-   The first time, make the `pandra-guest` package public. Every time, before publishing the draft, check that `docker logout ghcr.io; docker pull --platform linux/arm64 <reference>` exits 0 for the guest image's reference by digest, which the summary of the run's `guest-push` job shows and the builds pinned. If `pandra schema --json` of the new binary lists a file-schema `url` that the previous release did not, point the old URL's rule at `https://github.com/pandra-io/pandra/releases/download/v<previous>/<name>.schema.json` and add a rule for the new URL before publishing.
+   Before publishing the draft, check that `docker logout ghcr.io; docker pull --platform linux/arm64 <reference>` exits 0 for the guest image's reference by digest, which the summary of the run's `guest-push` job shows and the builds pinned. If `pandra schema --json` of the new binary lists a file-schema `url` that the previous release did not, point the old URL's rule at `https://github.com/pandra-io/pandra/releases/download/v<previous>/<name>.schema.json` and add a rule for the new URL before publishing.
 3. Edit the draft's notes, then publish the draft, which makes it immutable. Tick "Set as the latest release" only when `X.Y.Z` is the highest version released so far: `https://pandra.io/install.sh`, the schema URLs, and the image's `X.Y` and `latest` tags follow that mark, so a patch of an older minor must not take it.
 4. Approve `publish.yml` in the `release` environment, and watch it finish before publishing another release.
 5. On a clean machine, run `curl -fsSL https://pandra.io/X.Y.Z/install.sh | sh`, the checked install of `docs/installation.md` with the same URL, and `docker run --rm ghcr.io/pandra-io/pandra:X.Y.Z version`.
-6. Once, after the first release: on a Mac, with a fresh data directory and no `[vm] guest`, run `pandra run REF --backend vm --prompt hi` with the released binary. It pulls the pinned guest and answers.
-7. Check the redirects. For the first release, first point the preview's rules back at the table's targets ([Redirects on pandra.io](#redirects-on-pandra-io)). `curl -sSI https://pandra.io/X.Y.Z/install.sh`, and for a release marked latest `curl -sSI https://pandra.io/install.sh`, answer `302` with the `Location` of the table. For each file-schema `url` that `pandra schema --json` of the release marked latest lists, `curl -sSI <url>` answers `302` and `curl -fsSL <url>` prints the same bytes as `pandra schema <name>`. After the first release, also check once that an editor follows the redirect: a `pandra.toml` with its `#:schema` line validates in VS Code with Even Better TOML.
+6. Check the redirects. `curl -sSI https://pandra.io/X.Y.Z/install.sh`, and for a release marked latest `curl -sSI https://pandra.io/install.sh`, answer `302` with the `Location` of the table. For each file-schema `url` that `pandra schema --json` of the release marked latest lists, `curl -sSI <url>` answers `302` and `curl -fsSL <url>` prints the same bytes as `pandra schema <name>`. After the first release, also check once that an editor follows the redirect: a `pandra.toml` with its `#:schema` line validates in VS Code with Even Better TOML.
 
 A mistake found after publication is fixed by a patch release, never by an edited asset.
