@@ -1,0 +1,1 @@
+{"version": "2.1.295 (Claude Code)", "steps": [{"EmitRaw": "FAKE-TUI: waiting for a signal"}, "WaitSignal", {"Exit": 0}]}

@@ -1,0 +1,146 @@
+#!/usr/bin/env bash
+# The backticks in the single-quoted text are Markdown for the output, not commands.
+# shellcheck disable=SC2016
+# Prints, ready to paste, what the main session passes on from a work's quests.
+set -euo pipefail
+
+usage() {
+    cat >&2 <<'USAGE'
+usage: report comment QUEST_FILE
+       report close QUEST_FILE...
+       report owner QUEST_FILE...
+Each QUEST_FILE holds a quest's ID, as `W/NAME.quest` keeps it; NAME is its file name without
+`.quest`. The script reads each quest with `pandra quest inspect --json --history`, and the main
+session's own feedback entries from `feedback.jsonl` beside the first QUEST_FILE, each with `call`
+set to `main` and `quest` set to the NAME of the quest it concerns.
+  comment  the quest's `## Close inputs: NAME` comment for the work's pull request
+  close    the parts of the close's request, from every quest but those named `close` or `close-N`
+  owner    what the owner is told when the work ends
+From each quest it takes:
+  findings for the close  each `note for later` finding, in its last form, of any round of a check
+                          whose last answer approved, its id starting with NAME, as `NAME/review:R1`
+  disputed findings       each `fix now` finding of a review's approving answer, in its last form,
+                          that the member's last answer to it left `kept` or `deferred`
+  feedback                each answer's feedback, with `call` set to NAME and the step or check
+                          that gave it, as `NAME/write`
+  fixed findings by rule  one line for each rule, counting each finding once, and only when the
+                          member's last answer to it is `fixed`
+Only findings with an id are taken: a command check's findings have none. The owner is told the
+`pandra` and `environment` feedback, the disputed findings, and the `instructions` and `prompt`
+feedback and findings for the close that no close took: a close's own, or every one when no
+quest is named `close`.
+USAGE
+    exit 2
+}
+
+[ $# -ge 2 ] || usage
+mode=$1
+shift
+case $mode in
+    comment) [ $# -eq 1 ] || usage ;;
+    close | owner) ;;
+    *) usage ;;
+esac
+
+# One jq for each quest, so only one document is held decoded at a time; it prints one line for each entry, tagged with its kind.
+# A member's step answers with `check_of` null. The reviews run in every round, so a later answer can approve without a finding the member kept.
+# The close's own checks also number their findings from R1, and the developer answers each finding by its id alone, so the ids start with NAME.
+# A quest does not send back a `note for later` finding, so it reaches no author. A review that approves again in a later round does not repeat its earlier notes, so every round's notes are taken.
+take='
+  [.history[] | select(.answer.data | objects)] as $a
+  | ($a | reduce (.[] | select(.check_of == null) | .answer.data.handled[]?) as $h ({}; .[$h.id] = $h.action)) as $last
+  | [$a[] | select(.check_of != null and (.answer.data | has("approved")))] as $checks
+  | ($a[] | .step as $s | .answer.data.feedback[]? | {kind: "feedback", quest: $q, entry: (. + {call: "\($q)/\($s)"})}),
+    ($checks
+     | reduce (.[] | select(.answer.data.approved == true) | .step as $s | .answer.data.findings[]? | select(.id | strings) | {id: "\($s):\(.id)", triage, where, message, call: $s}) as $f ({}; .[$f.id] = $f)
+     | .[] | select(.triage == "fix now" and ($last[.id] == "kept" or $last[.id] == "deferred"))
+     | {kind: "disputed", quest: $q, entry: (del(.triage) | .id = "\($q)/\(.id)")}),
+    ($checks
+     | group_by(.step)[] | select(last.answer.data.approved) | .[0].step as $c
+     | reduce (.[] | .answer.data.findings[]? | select(.id | strings)) as $f ({}; .[$f.id] = $f)
+     | .[] | select(.triage == "note for later")
+     | {kind: "later", quest: $q, entry: {id: "\($q)/\($c):\(.id)", where, message, case, fix}}),
+    ($checks
+     | reduce .[] as $e ({}; reduce ($e.answer.data.findings[]? | select(.id | strings)) as $x (.; .["\($e.step):\($x.id)"] = $x.rule))
+     | [to_entries[] | select($last[.key] == "fixed") | .value] | group_by(.)[]
+     | {kind: "count", quest: $q, entry: {rule: .[0], n: length}})'
+
+entries=""
+has_close=false
+for file in "$@"; do
+    if [ ! -f "$file" ]; then
+        echo "report: $file is not a file" >&2
+        exit 2
+    fi
+    id=$(tr -d '[:space:]' < "$file")
+    if [ -z "$id" ]; then
+        echo "report: $file holds no quest ID" >&2
+        exit 2
+    fi
+    name=$(basename -- "$file" .quest)
+    # A close that gave no entry still took the other quests' entries, so the close is told by its quest file's name.
+    if [[ $name =~ ^close(-[0-9]+)?$ ]]; then
+        has_close=true
+    fi
+    doc=$(pandra quest inspect --json --history "$id")
+    lines=$(printf '%s' "$doc" | jq -c --arg q "$name" "$take")
+    entries+="${lines:+$lines$'\n'}"
+    if [ "$mode" = comment ]; then
+        quest=$(printf '%s' "$doc" | jq -r '"Quest `\(.quest_id)`: \(.error.code // .outcome // "running"), last commit `\([.history[] | select(.check_of == null) | .answer.data | objects | .head | strings] | last // "none")`."')
+    fi
+done
+mine="$(dirname -- "$1")/feedback.jsonl"
+if [ -f "$mine" ]; then
+    lines=$(jq -c '{kind: "feedback", quest, entry: .}' "$mine")
+    entries+="${lines:+$lines$'\n'}"
+fi
+
+# Prints a heading and its lines as a `jsonl` block, or "None." when there are none.
+block() {
+    printf '%s\n\n' "$1"
+    if [ -n "$2" ]; then
+        printf '```jsonl\n%s\n```\n\n' "$2"
+    else
+        printf 'None.\n\n'
+    fi
+}
+# Prints a heading and the entries the filter selects.
+section() {
+    local lines
+    lines=$(printf '%s' "$entries" | jq -c --arg name "$name" "select($2) | .entry")
+    block "$1" "$lines"
+}
+# Prints a heading and the counts by rule summed across the quests the filter selects, most often first.
+counts() {
+    local lines
+    lines=$(printf '%s' "$entries" | jq -sc "map(select(.kind == \"count\" and ($2)) | .entry) | group_by(.rule) | map({rule: .[0].rule, n: (map(.n) | add)}) | sort_by(-.n)[]")
+    block "$1" "$lines"
+}
+
+closes='(.quest // "" | test("^close(-[0-9]+)?$"))'
+# What no close took: a close's own entries, or every entry when the work had no close.
+untaken=true
+if [ "$has_close" = true ]; then
+    untaken=$closes
+fi
+case $mode in
+    comment)
+        printf '## Close inputs: %s\n\n%s\n\n' "$name" "$quest"
+        section '### Findings for the close' '.kind == "later"'
+        section '### Disputed findings' '.kind == "disputed"'
+        section '### Feedback' '.kind == "feedback" and .quest == $name'
+        counts '### Fixed findings by rule' 'true'
+        ;;
+    close)
+        counts '## Fixed findings by rule' "($closes | not)"
+        section '## Feedback on instructions and prompts' "($closes | not) and .kind == \"feedback\" and (.entry.about == \"instructions\" or .entry.about == \"prompt\")"
+        section '## Findings for the close' "($closes | not) and .kind == \"later\""
+        printf 'The developer answers each by its id, such as `ws1/review:R1`, in `handled`.\n'
+        ;;
+    owner)
+        section '## Feedback on Pandra and the environment' '.kind == "feedback" and (.entry.about == "pandra" or .entry.about == "environment")'
+        section '## Disputed findings' '.kind == "disputed"'
+        section '## Feedback on instructions and prompts that no close took' "$untaken and .kind == \"feedback\" and (.entry.about == \"instructions\" or .entry.about == \"prompt\")"
+        section '## Findings for the close that no close took' "$untaken and .kind == \"later\""
+        ;;
+esac

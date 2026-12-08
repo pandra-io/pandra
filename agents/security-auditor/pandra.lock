@@ -1,0 +1,9 @@
+version = 1
+
+[[skill]]
+name = "security-audit"
+git = "https://github.com/cloudflare/security-audit-skill"
+path = "skills/security-audit"
+rev = "c1c8a8c1471069fb0e188eeaff69b8e8db6564a8"
+revision = "c1c8a8c1471069fb0e188eeaff69b8e8db6564a8"
+digest = "sha256:3cb24954dd57ecb6dfaac405ceb2269072b08c602813fbb6ac11f7d5aa41dbc8"

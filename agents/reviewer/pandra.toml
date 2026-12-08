@@ -1,0 +1,35 @@
+#:schema https://pandra.io/schemas/agent-definition/v0.schema.json
+name = "reviewer"
+version = "0.1.0"
+description = "Reviews a Pandra plan, a range of commits, or a change to the user documentation, and reports findings by the rule they break"
+
+[base]
+path = "../base"
+
+[[instructions]]
+path = "instructions.md"
+
+[skills.pandra-plan]
+path = "../../.agents/skills/pandra-plan"
+
+[skills.pandra-spec]
+path = "../../.agents/skills/pandra-spec"
+
+[skills.pandra-verify]
+path = "../../.agents/skills/pandra-verify"
+
+[skills.pandra-simplify-code]
+path = "../../.agents/skills/pandra-simplify-code"
+
+[skills.pandra-docs-writing]
+path = "../../.agents/skills/pandra-docs-writing"
+
+[skills.ponytail]
+git = "https://github.com/dietrichgebert/ponytail"
+path = "skills/ponytail"
+rev = "96608e078b2d5ea607c5c3b8b5a54d1c1fba6846"
+
+[skills.ponytail-review]
+git = "https://github.com/dietrichgebert/ponytail"
+path = "skills/ponytail-review"
+rev = "96608e078b2d5ea607c5c3b8b5a54d1c1fba6846"

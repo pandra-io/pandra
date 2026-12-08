@@ -1,0 +1,18 @@
+{
+ "version": "2.1.295 (Claude Code)",
+ "steps": [
+  {
+   "WriteFile": {
+    "path": "${env:CLAUDE_CONFIG_DIR}/projects/pandra/${arg:--session-id|--resume}.jsonl",
+    "contents": "{}\n"
+   }
+  },
+  {
+   "EmitRaw": "FAKE-TUI: waiting for a signal"
+  },
+  "WaitSignal",
+  {
+   "Exit": 0
+  }
+ ]
+}

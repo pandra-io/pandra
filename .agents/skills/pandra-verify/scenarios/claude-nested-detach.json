@@ -1,0 +1,209 @@
+{
+  "version": "2.1.285 (Claude Code)",
+  "steps": [
+    {
+      "Expect": {
+        "pattern": {
+          "request": {
+            "subtype": "initialize"
+          },
+          "type": "control_request"
+        },
+        "bind": {
+          "initialize_id": "/request_id"
+        },
+        "ack": "initialized.ack"
+      }
+    },
+    {
+      "Emit": {
+        "response": {
+          "request_id": "${initialize_id}",
+          "response": {
+            "account": {
+              "apiProvider": "firstParty",
+              "email": "fake@example.test",
+              "tokenSource": "claude.ai"
+            },
+            "current_permission_mode": "${arg:--permission-mode}"
+          },
+          "subtype": "success"
+        },
+        "type": "control_response"
+      }
+    },
+    {
+      "Choose": {
+        "branches": [
+          {
+            "contains": "PARENT",
+            "steps": [
+              {
+                "Emit": {
+                  "permissionMode": "${arg:--permission-mode}",
+                  "session_id": "${arg:--session-id|--resume}",
+                  "subtype": "init",
+                  "type": "system"
+                }
+              },
+              {
+                "WaitFile": "parent.go"
+              },
+              {
+                "Emit": {
+                  "message": {
+                    "content": [
+                      {
+                        "text": "PARENT-WAITING",
+                        "type": "text"
+                      }
+                    ],
+                    "role": "assistant"
+                  },
+                  "type": "assistant"
+                }
+              },
+              {
+                "Emit": {
+                  "type": "result",
+                  "subtype": "success",
+                  "is_error": false,
+                  "result": "PARENT-WAITING",
+                  "terminal_reason": "completed",
+                  "total_cost_usd": 0.0,
+                  "usage": {
+                    "input_tokens": 10,
+                    "output_tokens": 5,
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0
+                  }
+                }
+              },
+              {
+                "Expect": {
+                  "pattern": {
+                    "type": "user",
+                    "message": {
+                      "role": "user"
+                    }
+                  },
+                  "bind": {
+                    "outcome": "/uuid"
+                  }
+                }
+              },
+              {
+                "Emit": {
+                  "type": "command_lifecycle",
+                  "command_uuid": "${outcome}",
+                  "state": "queued",
+                  "session_id": "${arg:--session-id|--resume}"
+                }
+              },
+              {
+                "Emit": {
+                  "type": "command_lifecycle",
+                  "command_uuid": "${outcome}",
+                  "state": "started",
+                  "session_id": "${arg:--session-id|--resume}"
+                }
+              },
+              {
+                "Emit": {
+                  "permissionMode": "${arg:--permission-mode}",
+                  "session_id": "${arg:--session-id|--resume}",
+                  "subtype": "init",
+                  "type": "system"
+                }
+              },
+              {
+                "Emit": {
+                  "message": {
+                    "content": [
+                      {
+                        "text": "PARENT-DONE",
+                        "type": "text"
+                      }
+                    ],
+                    "role": "assistant"
+                  },
+                  "type": "assistant"
+                }
+              },
+              {
+                "Emit": {
+                  "type": "result",
+                  "subtype": "success",
+                  "is_error": false,
+                  "result": "PARENT-DONE",
+                  "terminal_reason": "completed",
+                  "total_cost_usd": 0.0,
+                  "usage": {
+                    "input_tokens": 10,
+                    "output_tokens": 5,
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0
+                  },
+                  "user_message_uuid": "${outcome}",
+                  "user_message_uuids": [
+                    "${outcome}"
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "contains": "CHILD",
+            "steps": [
+              {
+                "Emit": {
+                  "permissionMode": "${arg:--permission-mode}",
+                  "session_id": "${arg:--session-id|--resume}",
+                  "subtype": "init",
+                  "type": "system"
+                }
+              },
+              {
+                "WaitFile": "child.go"
+              },
+              {
+                "Emit": {
+                  "message": {
+                    "content": [
+                      {
+                        "text": "CHILD-ANSWER",
+                        "type": "text"
+                      }
+                    ],
+                    "role": "assistant"
+                  },
+                  "type": "assistant"
+                }
+              },
+              {
+                "Emit": {
+                  "type": "result",
+                  "subtype": "success",
+                  "is_error": false,
+                  "result": "CHILD-ANSWER",
+                  "terminal_reason": "completed",
+                  "total_cost_usd": 0.0,
+                  "usage": {
+                    "input_tokens": 10,
+                    "output_tokens": 5,
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "WaitEof",
+    {
+      "Exit": 0
+    }
+  ]
+}

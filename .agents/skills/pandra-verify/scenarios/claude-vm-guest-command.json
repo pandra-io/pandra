@@ -1,0 +1,108 @@
+{
+  "version": "2.1.285 (Claude Code)",
+  "steps": [
+    {
+      "AppendFile": {
+        "path": "${env:CLAUDE_CONFIG_DIR}/projects/pandra/${arg:--session-id|--resume}.jsonl",
+        "text": "{\"type\":\"user\",\"isSidechain\":false,\"timestamp\":\"${now}\",\"message\":{\"role\":\"user\",\"content\":\"hi\"}}"
+      }
+    },
+    {
+      "Expect": {
+        "pattern": {
+          "request": {
+            "subtype": "initialize"
+          },
+          "type": "control_request"
+        },
+        "bind": {
+          "initialize_id": "/request_id"
+        },
+        "ack": "initialized.ack"
+      }
+    },
+    {
+      "Emit": {
+        "response": {
+          "request_id": "${initialize_id}",
+          "response": {
+            "account": {
+              "apiProvider": "firstParty",
+              "email": "fake@example.test",
+              "tokenSource": "claude.ai"
+            },
+            "current_permission_mode": "${arg:--permission-mode}"
+          },
+          "subtype": "success"
+        },
+        "type": "control_response"
+      }
+    },
+    {
+      "Expect": {
+        "pattern": {
+          "message": {
+            "role": "user"
+          },
+          "type": "user"
+        },
+        "bind": {},
+        "ack": "prompt.ack"
+      }
+    },
+    {
+      "Emit": {
+        "permissionMode": "${arg:--permission-mode}",
+        "session_id": "${arg:--session-id|--resume}",
+        "subtype": "init",
+        "type": "system"
+      }
+    },
+    {
+      "SpawnInGroup": {
+        "command": [
+          "sh",
+          "-c",
+          "cd \"$FAKE_HARNESS_DIR\" && sh ./guest.sh > guest.txt 2>&1; touch guest.done"
+        ]
+      }
+    },
+    {
+      "WaitFile": "guest.done"
+    },
+    {
+      "Emit": {
+        "message": {
+          "content": [
+            {
+              "text": "VERIFY-PANDRA-OK",
+              "type": "text"
+            }
+          ],
+          "role": "assistant"
+        },
+        "type": "assistant"
+      }
+    },
+    {
+      "Emit": {
+        "is_error": false,
+        "result": "VERIFY-PANDRA-OK",
+        "subtype": "success",
+        "terminal_reason": "completed",
+        "total_cost_usd": 0.000035,
+        "type": "result",
+        "usage": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "input_tokens": 10,
+          "output_tokens": 5
+        }
+      }
+    },
+    "WaitEof",
+    {
+      "Exit": 0
+    }
+  ]
+}

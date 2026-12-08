@@ -1,0 +1,17 @@
+version = 1
+
+[[skill]]
+name = "grilling"
+git = "https://github.com/mattpocock/skills"
+path = "skills/productivity/grilling"
+rev = "4ae2317ddb22b046e26455e4f9c9b3aaaf62212d"
+revision = "4ae2317ddb22b046e26455e4f9c9b3aaaf62212d"
+digest = "sha256:42967277a6bf03fd24b127e45dff8c9aa4d42e3ae695fae19f48ab195351301c"
+
+[[skill]]
+name = "writing-plans"
+git = "https://github.com/obra/superpowers"
+path = "skills/writing-plans"
+tag = "v7.0.2"
+revision = "22f0b463e7a5e579904dd6211a520321035526f7"
+digest = "sha256:36e5a90b095eac5100ebbe5adb86c86834411ea2599f652cbd3d93237dd4c6c4"

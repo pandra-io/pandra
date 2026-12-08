@@ -1,0 +1,7 @@
+{
+  "name": "@acme-private-zz9/notes-mcp",
+  "version": "1.0.0",
+  "description": "A zero-dependency MCP server with one tool, for verification",
+  "bin": { "notes-mcp": "server.js" },
+  "license": "MIT"
+}

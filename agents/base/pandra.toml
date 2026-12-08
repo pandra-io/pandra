@@ -1,0 +1,20 @@
+#:schema https://pandra.io/schemas/agent-definition/v0.schema.json
+name = "base"
+description = "What every agent that develops Pandra shares: the rules every change follows, what Pandra builds, the code rules, Rust practice, and the test policy"
+
+[[instructions]]
+path = "instructions.md"
+
+[skills.pandra-scope]
+path = "../../.agents/skills/pandra-scope"
+
+[skills.pandra-code-rules]
+path = "../../.agents/skills/pandra-code-rules"
+
+[skills.pandra-testing]
+path = "../../.agents/skills/pandra-testing"
+
+[skills.rust-best-practices]
+git = "https://github.com/morganlinton/BeautifulRust"
+path = "skills/rust-best-practices"
+rev = "b9718436d77ee7bcf17cdcb6aa27628feb95d97a"

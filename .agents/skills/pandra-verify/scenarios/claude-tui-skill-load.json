@@ -1,0 +1,18 @@
+{
+ "version": "2.1.295 (Claude Code)",
+ "steps": [
+  {
+   "WriteFile": {
+    "path": "${env:CLAUDE_CONFIG_DIR}/projects/pandra/${arg:--session-id|--resume}.jsonl",
+    "contents": "{\"type\":\"assistant\",\"isSidechain\":false,\"timestamp\":\"${now}\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_review\",\"name\":\"Skill\",\"input\":{\"skill\":\"review\"}}]}}\n"
+   }
+  },
+  {
+   "EmitRaw": "FAKE-TUI: waiting for a signal"
+  },
+  "WaitSignal",
+  {
+   "Exit": 0
+  }
+ ]
+}

@@ -1,0 +1,45 @@
+#!/usr/bin/env -S python3 -I
+"""Prints each file's APFS clone ID and private size, the bytes no clone of it shares.
+
+Usage: apfs-clone FILE...
+
+A clone shares its blocks with its source, so its private size is only what was written to it
+since; a copy's private size is all of its blocks. A clone's ID changes at its first write, so two
+IDs that differ do not tell a copy from a clone that was written. macOS only, through
+getattrlist(2).
+"""
+
+import ctypes
+import struct
+import sys
+
+ATTR_CMN_RETURNED_ATTRS = 0x80000000
+ATTR_CMNEXT_PRIVATESIZE = 0x00000008
+ATTR_CMNEXT_CLONEID = 0x00000100
+FSOPT_NOFOLLOW = 0x00000001
+FSOPT_ATTR_CMN_EXTENDED = 0x00000020
+
+libc = ctypes.CDLL(None, use_errno=True)
+status = 0
+for path in sys.argv[1:]:
+    # struct attrlist; with FSOPT_ATTR_CMN_EXTENDED its last field selects ATTR_CMNEXT_*.
+    request = struct.pack(
+        "=HHIIIII", 5, 0, ATTR_CMN_RETURNED_ATTRS, 0, 0, 0,
+        ATTR_CMNEXT_PRIVATESIZE | ATTR_CMNEXT_CLONEID,
+    )
+    buf = ctypes.create_string_buffer(64)
+    if libc.getattrlist(path.encode(), request, buf, len(buf),
+                        FSOPT_NOFOLLOW | FSOPT_ATTR_CMN_EXTENDED) != 0:
+        print(f"apfs-clone: {path}: errno {ctypes.get_errno()}", file=sys.stderr)
+        status = 1
+        continue
+    # The length, then the attribute_set_t of what was returned, then the values in bit order.
+    returned = struct.unpack_from("=5I", buf, 4)[4]
+    if returned & (ATTR_CMNEXT_PRIVATESIZE | ATTR_CMNEXT_CLONEID) != (
+            ATTR_CMNEXT_PRIVATESIZE | ATTR_CMNEXT_CLONEID):
+        print(f"apfs-clone: {path}: the file system gives no clone ID", file=sys.stderr)
+        status = 1
+        continue
+    private, clone = struct.unpack_from("=qQ", buf, 24)
+    print(f"{path} clone_id={clone} private_size={private}")
+sys.exit(status)

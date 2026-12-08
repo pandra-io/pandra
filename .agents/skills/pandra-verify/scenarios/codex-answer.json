@@ -1,0 +1,199 @@
+{
+  "version": "codex-cli 0.167.2",
+  "steps": [
+    {
+      "Expect": {
+        "pattern": {
+          "id": 1,
+          "method": "initialize"
+        },
+        "bind": {},
+        "ack": "initialized.ack"
+      }
+    },
+    {
+      "Emit": {
+        "id": 1,
+        "result": {
+          "codexHome": "${env:CODEX_HOME}",
+          "platformFamily": "unix",
+          "platformOs": "linux",
+          "userAgent": "fake"
+        }
+      }
+    },
+    {
+      "Expect": {
+        "pattern": {
+          "method": "initialized"
+        },
+        "bind": {},
+        "ack": null
+      }
+    },
+    {
+      "Expect": {
+        "pattern": {
+          "id": 2,
+          "method": "account/read"
+        },
+        "bind": {},
+        "ack": null
+      }
+    },
+    {
+      "Emit": {
+        "id": 2,
+        "result": {
+          "account": {
+            "type": "apiKey"
+          },
+          "requiresOpenaiAuth": true
+        }
+      }
+    },
+    {
+      "Expect": {
+        "pattern": {
+          "id": 3,
+          "method": "thread/start"
+        },
+        "bind": {},
+        "ack": null
+      }
+    },
+    {
+      "Emit": {
+        "id": 3,
+        "result": {
+          "approvalPolicy": "on-request",
+          "approvalsReviewer": "auto_review",
+          "model": "gpt-fake",
+          "sandbox": {
+            "type": "workspaceWrite"
+          },
+          "thread": {
+            "id": "019a0000-0000-7000-8000-00000000c0de",
+            "path": "${env:CODEX_HOME}/sessions/rollout-c0de.jsonl"
+          }
+        }
+      }
+    },
+    {
+      "Expect": {
+        "pattern": {
+          "id": 4,
+          "method": "turn/start"
+        },
+        "bind": {
+          "client": "/params/clientUserMessageId"
+        },
+        "ack": "prompt.ack"
+      }
+    },
+    {
+      "Emit": {
+        "id": 4,
+        "result": {
+          "turn": {
+            "error": null,
+            "id": "turn-1",
+            "items": [],
+            "status": "inProgress"
+          }
+        }
+      }
+    },
+    {
+      "Emit": {
+        "method": "turn/started",
+        "params": {
+          "threadId": "019a0000-0000-7000-8000-00000000c0de",
+          "turn": {
+            "error": null,
+            "id": "turn-1",
+            "items": [],
+            "status": "inProgress"
+          }
+        }
+      }
+    },
+    {
+      "Emit": {
+        "method": "item/completed",
+        "params": {
+          "item": {
+            "clientId": "${client}",
+            "id": "user-1",
+            "type": "userMessage"
+          },
+          "threadId": "019a0000-0000-7000-8000-00000000c0de",
+          "turnId": "turn-1"
+        }
+      }
+    },
+    {
+      "Emit": {
+        "method": "item/completed",
+        "params": {
+          "item": {
+            "id": "msg-1",
+            "text": "VERIFY-PANDRA-OK",
+            "type": "agentMessage"
+          },
+          "threadId": "019a0000-0000-7000-8000-00000000c0de",
+          "turnId": "turn-1"
+        }
+      }
+    },
+    {
+      "Emit": {
+        "method": "thread/tokenUsage/updated",
+        "params": {
+          "threadId": "019a0000-0000-7000-8000-00000000c0de",
+          "tokenUsage": {
+            "last": {
+              "cachedInputTokens": 0,
+              "inputTokens": 10,
+              "outputTokens": 5,
+              "reasoningOutputTokens": 0,
+              "totalTokens": 15
+            },
+            "total": {
+              "cachedInputTokens": 0,
+              "inputTokens": 10,
+              "outputTokens": 5,
+              "reasoningOutputTokens": 0,
+              "totalTokens": 15
+            }
+          },
+          "turnId": "turn-1"
+        }
+      }
+    },
+    {
+      "Emit": {
+        "method": "turn/completed",
+        "params": {
+          "threadId": "019a0000-0000-7000-8000-00000000c0de",
+          "turn": {
+            "error": null,
+            "id": "turn-1",
+            "items": [
+              {
+                "id": "msg-1",
+                "text": "VERIFY-PANDRA-OK",
+                "type": "agentMessage"
+              }
+            ],
+            "status": "completed"
+          }
+        }
+      }
+    },
+    "WaitEof",
+    {
+      "Exit": 0
+    }
+  ]
+}

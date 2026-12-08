@@ -1,0 +1,65 @@
+{
+ "version": "2.1.285 (Claude Code)",
+ "steps": [
+  {
+   "Expect": {
+    "pattern": {
+     "request": {
+      "subtype": "initialize"
+     },
+     "type": "control_request"
+    },
+    "bind": {
+     "initialize_id": "/request_id"
+    },
+    "ack": "initialized.ack"
+   }
+  },
+  {
+   "Emit": {
+    "response": {
+     "request_id": "${initialize_id}",
+     "response": {
+      "account": {
+       "apiProvider": "firstParty",
+       "email": "fake@example.test",
+       "tokenSource": "claude.ai"
+      },
+      "current_permission_mode": "${arg:--permission-mode}"
+     },
+     "subtype": "success"
+    },
+    "type": "control_response"
+   }
+  },
+  {
+   "Expect": {
+    "pattern": {
+     "message": {
+      "role": "user"
+     },
+     "type": "user"
+    },
+    "bind": {},
+    "ack": "prompt.ack"
+   }
+  },
+  {
+   "Emit": {
+    "permissionMode": "${arg:--permission-mode}",
+    "session_id": "${arg:--session-id|--resume}",
+    "subtype": "init",
+    "type": "system"
+   }
+  },
+  {
+   "WriteFile": {
+    "path": "agent-work.txt",
+    "contents": "work in progress\n"
+   }
+  },
+  {
+   "Exit": 5
+  }
+ ]
+}

@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+# Shows that a test can fail: applies one plausible wrong change to a source file, runs a command,
+# restores the file however the run ends, and builds the workspace's binaries again.
+set -euo pipefail
+
+usage() {
+    cat >&2 <<'USAGE'
+usage: mutate FILE FROM TO -- COMMAND...
+Replaces the one occurrence of the text FROM in FILE with TO, runs COMMAND, restores FILE, and
+builds the workspace's binaries again from it, since COMMAND may have built them from the mutation;
+a `cargo nextest run` with `--lib` and no other target builds none, so nothing is built again after it.
+Exits 0 when COMMAND failed (the mutation is caught), 1 when it passed (the mutation survived),
+and 2 when the mutation could not be applied, the file could not be restored, the binaries could
+not be built again, or, when COMMAND is `cargo nextest` or `cargo xtask test`, it failed for
+another reason than a failing test (such as a build error).
+USAGE
+    exit 2
+}
+
+[ $# -ge 5 ] && [ "$4" = "--" ] || usage
+file=$1 from=$2 to=$3
+shift 4
+[ -f "$file" ] || { echo "mutate: $file is not a file" >&2; exit 2; }
+[ "$from" != "$to" ] || { echo "mutate: FROM and TO are the same text" >&2; exit 2; }
+
+backup=$(mktemp "${TMPDIR:-/tmp}/mutate.XXXXXX")
+mutated='' started='' restored='' rebuilt=''
+# The build of the binaries that `cargo xtask test` makes, run where COMMAND ran and into the same
+# target directory, so it reads the same Cargo configuration and replaces the binaries COMMAND built.
+rebuild="cd $(printf %q "$PWD") && ${CARGO_TARGET_DIR:+CARGO_TARGET_DIR=$(printf %q "$CARGO_TARGET_DIR") }cargo build --workspace --all-features --locked --bins"
+cp "$file" "$backup"
+# Restores the original unless the file changed during the run, so an edit made meanwhile is never
+# overwritten. A plain copy gives the restored file a new modification time: restoring the old
+# one would make cargo take the build of the mutated code for up to date, and later runs would
+# test it.
+# shellcheck disable=SC2329 # invoked by the EXIT trap
+restore() {
+    if [ -n "$mutated" ] && ! cmp -s "$file" "$mutated"; then
+        rm -f "$mutated"
+        echo "mutate: $file changed during the run, so it is left as it is; the original is in $backup" >&2
+        exit 2
+    fi
+    if ! cp "$backup" "$file"; then
+        echo "mutate: could not restore $file; the original is in $backup" >&2
+        exit 2
+    fi
+    rm -f "$backup" "$mutated"
+}
+# Once COMMAND has started, the binaries in target/ (target/debug/pandra, the fake programs) may be
+# built from the mutation until they are built again, and a later docs sample or verification run
+# would run it.
+# shellcheck disable=SC2329 # invoked by the EXIT trap
+finish() {
+    [ -n "$restored" ] || { restored=1; restore; }
+    if [ -n "$started" ] && [ -z "$rebuilt" ]; then
+        printf 'mutate: the binaries in target/ may still be built from the mutation. To build them again from the restored source:\n    %s\n' "$rebuild" >&2
+    fi
+}
+trap finish EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+echo "mutate: the original of $file is in $backup until the run ends" >&2
+
+python3 -I - "$file" "$from" "$to" <<'PY' || exit 2
+import sys
+
+path, old, new = sys.argv[1:]
+with open(path, encoding="utf-8", newline="") as f:
+    text = f.read()
+count = text.count(old)
+if count != 1:
+    sys.exit(f"mutate: the text to replace occurs {count} times in {path}; it must occur once")
+with open(path, "w", encoding="utf-8", newline="") as f:
+    f.write(text.replace(old, new))
+PY
+mutated=$(mktemp "${TMPDIR:-/tmp}/mutate.XXXXXX")
+cp "$file" "$mutated"
+
+echo "mutate: the mutation:" >&2
+diff -u "$backup" "$file" >&2 || true
+
+started=1
+set +e
+"$@"
+status=$?
+set -e
+restored=1
+restore
+# `cargo nextest run --lib` with no other target builds the library's unit tests alone, so no
+# binary holds the mutation; any other target, such as `--test it`, builds the binaries too.
+lib_only=''
+if [ "${1:-}" = cargo ] && [ "${2:-}" = nextest ]; then
+    for word in "$@"; do
+        case $word in
+            --lib) lib_only=${lib_only:-1} ;;
+            --test | --test=* | --tests | --bin | --bin=* | --bins | --all-targets | --bench | --bench=* | --benches | --example | --example=* | --examples)
+                lib_only=no ;;
+        esac
+    done
+    [ "$lib_only" = 1 ] || lib_only=''
+fi
+if [ -n "$lib_only" ]; then
+    echo "mutate: restored $file; the command built no binary" >&2
+    rebuilt=1
+else
+    echo "mutate: restored $file; building the binaries again" >&2
+    if (eval "$rebuild") >&2; then
+        rebuilt=1
+    fi
+fi
+if [ "$status" -eq 0 ]; then
+    echo "mutate: survived: the command passed with the mutation applied" >&2
+    result=1
+# nextest exits 100 when a test failed, and `cargo xtask test` exits with nextest's code; any other
+# failure (101 for a build error, 4 when no test matched the filter) shows nothing about the test.
+elif [ "${1:-}" = cargo ] && { [ "${2:-}" = nextest ] || { [ "${2:-}" = xtask ] && [ "${3:-}" = test ]; }; } \
+    && [ "$status" -ne 100 ]; then
+    echo "mutate: cargo $2 exited $status, not 100 for a failing test: fix the mutation or the command" >&2
+    result=2
+else
+    echo "mutate: caught: the command exited $status with the mutation applied; check in its output that the test you meant failed" >&2
+    result=0
+fi
+[ -n "$rebuilt" ] || exit 2
+exit "$result"

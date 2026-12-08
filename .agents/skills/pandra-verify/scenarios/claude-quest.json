@@ -1,0 +1,612 @@
+{
+  "version": "2.1.285 (Claude Code)",
+  "steps": [
+    {
+      "Expect": {
+        "pattern": {
+          "request": {
+            "subtype": "initialize"
+          },
+          "type": "control_request"
+        },
+        "bind": {
+          "initialize_id": "/request_id"
+        },
+        "ack": "initialized.ack"
+      }
+    },
+    {
+      "Emit": {
+        "response": {
+          "request_id": "${initialize_id}",
+          "response": {
+            "account": {
+              "apiProvider": "firstParty",
+              "email": "fake@example.test",
+              "tokenSource": "claude.ai"
+            },
+            "current_permission_mode": "${arg:--permission-mode}"
+          },
+          "subtype": "success"
+        },
+        "type": "control_response"
+      }
+    },
+    {
+      "Choose": {
+        "branches": [
+          {
+            "contains": "NOTE",
+            "steps": [
+              {
+                "Emit": {
+                  "permissionMode": "${arg:--permission-mode}",
+                  "session_id": "${arg:--session-id|--resume}",
+                  "subtype": "init",
+                  "type": "system"
+                }
+              },
+              {
+                "Emit": {
+                  "message": {
+                    "content": [
+                      {
+                        "text": "RELEASE-NOTE-OK",
+                        "type": "text"
+                      }
+                    ],
+                    "role": "assistant"
+                  },
+                  "type": "assistant"
+                }
+              },
+              {
+                "Emit": {
+                  "is_error": false,
+                  "result": "RELEASE-NOTE-OK",
+                  "subtype": "success",
+                  "terminal_reason": "completed",
+                  "total_cost_usd": 3.5e-05,
+                  "type": "result",
+                  "usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "contains": "These checks asked for changes",
+            "steps": [
+              {
+                "Emit": {
+                  "permissionMode": "${arg:--permission-mode}",
+                  "session_id": "${arg:--session-id|--resume}",
+                  "subtype": "init",
+                  "type": "system"
+                }
+              },
+              {
+                "Emit": {
+                  "message": {
+                    "content": [
+                      {
+                        "text": "IMPLEMENTED-AGAIN",
+                        "type": "text"
+                      }
+                    ],
+                    "role": "assistant"
+                  },
+                  "type": "assistant"
+                }
+              },
+              {
+                "Emit": {
+                  "is_error": false,
+                  "result": "IMPLEMENTED-AGAIN",
+                  "subtype": "success",
+                  "terminal_reason": "completed",
+                  "total_cost_usd": 3.5e-05,
+                  "type": "result",
+                  "usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "contains": "CODE-CHECK",
+            "steps": [
+              {
+                "Emit": {
+                  "permissionMode": "${arg:--permission-mode}",
+                  "session_id": "${arg:--session-id|--resume}",
+                  "subtype": "init",
+                  "type": "system"
+                }
+              },
+              {
+                "Emit": {
+                  "message": {
+                    "content": [
+                      {
+                        "text": "{\"approved\":true,\"findings\":[{\"priority\":3,\"message\":\"CODE-NIT\"}],\"notes\":\"\"}",
+                        "type": "text"
+                      }
+                    ],
+                    "role": "assistant"
+                  },
+                  "type": "assistant"
+                }
+              },
+              {
+                "Emit": {
+                  "is_error": false,
+                  "result": "{\"approved\":true,\"findings\":[{\"priority\":3,\"message\":\"CODE-NIT\"}],\"notes\":\"\"}",
+                  "subtype": "success",
+                  "terminal_reason": "completed",
+                  "total_cost_usd": 3.5e-05,
+                  "type": "result",
+                  "usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "structured_output": {
+                    "approved": true,
+                    "findings": [
+                      {
+                        "priority": 3,
+                        "message": "CODE-NIT"
+                      }
+                    ],
+                    "notes": ""
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "contains": "REVIEW-CHECK",
+            "steps": [
+              {
+                "Emit": {
+                  "permissionMode": "${arg:--permission-mode}",
+                  "session_id": "${arg:--session-id|--resume}",
+                  "subtype": "init",
+                  "type": "system"
+                }
+              },
+              {
+                "Emit": {
+                  "message": {
+                    "content": [
+                      {
+                        "text": "{\"approved\":false,\"findings\":[{\"priority\":1,\"message\":\"REVIEW-FINDING\",\"rule\":\"REVIEW-RULE\",\"fix\":\"REVIEW-FIX\"}],\"feedback\":[\"REVIEW-FEEDBACK\"]}",
+                        "type": "text"
+                      }
+                    ],
+                    "role": "assistant"
+                  },
+                  "type": "assistant"
+                }
+              },
+              {
+                "Emit": {
+                  "is_error": false,
+                  "result": "{\"approved\":false,\"findings\":[{\"priority\":1,\"message\":\"REVIEW-FINDING\",\"rule\":\"REVIEW-RULE\",\"fix\":\"REVIEW-FIX\"}],\"feedback\":[\"REVIEW-FEEDBACK\"]}",
+                  "subtype": "success",
+                  "terminal_reason": "completed",
+                  "total_cost_usd": 3.5e-05,
+                  "type": "result",
+                  "usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "structured_output": {
+                    "approved": false,
+                    "findings": [
+                      {
+                        "priority": 1,
+                        "message": "REVIEW-FINDING",
+                        "rule": "REVIEW-RULE",
+                        "fix": "REVIEW-FIX"
+                      }
+                    ],
+                    "feedback": [
+                      "REVIEW-FEEDBACK"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "contains": "IMPLEMENTED-AGAIN",
+            "steps": [
+              {
+                "Emit": {
+                  "permissionMode": "${arg:--permission-mode}",
+                  "session_id": "${arg:--session-id|--resume}",
+                  "subtype": "init",
+                  "type": "system"
+                }
+              },
+              {
+                "Emit": {
+                  "message": {
+                    "content": [
+                      {
+                        "text": "{\"approved\":true,\"findings\":[],\"notes\":\"\"}",
+                        "type": "text"
+                      }
+                    ],
+                    "role": "assistant"
+                  },
+                  "type": "assistant"
+                }
+              },
+              {
+                "Emit": {
+                  "is_error": false,
+                  "result": "{\"approved\":true,\"findings\":[],\"notes\":\"\"}",
+                  "subtype": "success",
+                  "terminal_reason": "completed",
+                  "total_cost_usd": 3.5e-05,
+                  "type": "result",
+                  "usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "structured_output": {
+                    "approved": true,
+                    "findings": [],
+                    "notes": ""
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "contains": "STYLE-CHECK",
+            "steps": [
+              {
+                "Emit": {
+                  "permissionMode": "${arg:--permission-mode}",
+                  "session_id": "${arg:--session-id|--resume}",
+                  "subtype": "init",
+                  "type": "system"
+                }
+              },
+              {
+                "Emit": {
+                  "message": {
+                    "content": [
+                      {
+                        "text": "{\"approved\":false,\"findings\":[{\"priority\":1,\"message\":\"STYLE-FINDING\"}],\"notes\":\"\"}",
+                        "type": "text"
+                      }
+                    ],
+                    "role": "assistant"
+                  },
+                  "type": "assistant"
+                }
+              },
+              {
+                "Emit": {
+                  "is_error": false,
+                  "result": "{\"approved\":false,\"findings\":[{\"priority\":1,\"message\":\"STYLE-FINDING\"}],\"notes\":\"\"}",
+                  "subtype": "success",
+                  "terminal_reason": "completed",
+                  "total_cost_usd": 3.5e-05,
+                  "type": "result",
+                  "usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "structured_output": {
+                    "approved": false,
+                    "findings": [
+                      {
+                        "priority": 1,
+                        "message": "STYLE-FINDING"
+                      }
+                    ],
+                    "notes": ""
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "contains": "IMPLEMENT",
+            "steps": [
+              {
+                "Emit": {
+                  "permissionMode": "${arg:--permission-mode}",
+                  "session_id": "${arg:--session-id|--resume}",
+                  "subtype": "init",
+                  "type": "system"
+                }
+              },
+              {
+                "Emit": {
+                  "message": {
+                    "content": [
+                      {
+                        "text": "IMPLEMENTED-ONCE",
+                        "type": "text"
+                      }
+                    ],
+                    "role": "assistant"
+                  },
+                  "type": "assistant"
+                }
+              },
+              {
+                "Emit": {
+                  "is_error": false,
+                  "result": "IMPLEMENTED-ONCE",
+                  "subtype": "success",
+                  "terminal_reason": "completed",
+                  "total_cost_usd": 3.5e-05,
+                  "type": "result",
+                  "usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "contains": "ANSWER",
+            "steps": [
+              {
+                "Emit": {
+                  "permissionMode": "${arg:--permission-mode}",
+                  "session_id": "${arg:--session-id|--resume}",
+                  "subtype": "init",
+                  "type": "system"
+                }
+              },
+              {
+                "Emit": {
+                  "message": {
+                    "content": [
+                      {
+                        "text": "{\"status\":\"done\",\"text\":\"PLANNED\"}",
+                        "type": "text"
+                      }
+                    ],
+                    "role": "assistant"
+                  },
+                  "type": "assistant"
+                }
+              },
+              {
+                "Emit": {
+                  "is_error": false,
+                  "result": "{\"status\":\"done\",\"text\":\"PLANNED\"}",
+                  "subtype": "success",
+                  "terminal_reason": "completed",
+                  "total_cost_usd": 3.5e-05,
+                  "type": "result",
+                  "usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "structured_output": {
+                    "status": "done",
+                    "text": "PLANNED"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "contains": "ASK",
+            "steps": [
+              {
+                "Emit": {
+                  "permissionMode": "${arg:--permission-mode}",
+                  "session_id": "${arg:--session-id|--resume}",
+                  "subtype": "init",
+                  "type": "system"
+                }
+              },
+              {
+                "Emit": {
+                  "message": {
+                    "content": [
+                      {
+                        "text": "{\"status\":\"questions\",\"text\":\"QUESTION-ONE\"}",
+                        "type": "text"
+                      }
+                    ],
+                    "role": "assistant"
+                  },
+                  "type": "assistant"
+                }
+              },
+              {
+                "Emit": {
+                  "is_error": false,
+                  "result": "{\"status\":\"questions\",\"text\":\"QUESTION-ONE\"}",
+                  "subtype": "success",
+                  "terminal_reason": "completed",
+                  "total_cost_usd": 3.5e-05,
+                  "type": "result",
+                  "usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "structured_output": {
+                    "status": "questions",
+                    "text": "QUESTION-ONE"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "contains": "TRIAGE",
+            "steps": [
+              {
+                "Emit": {
+                  "permissionMode": "${arg:--permission-mode}",
+                  "session_id": "${arg:--session-id|--resume}",
+                  "subtype": "init",
+                  "type": "system"
+                }
+              },
+              {
+                "Emit": {
+                  "message": {
+                    "content": [
+                      {
+                        "text": "{\"done\":true}",
+                        "type": "text"
+                      }
+                    ],
+                    "role": "assistant"
+                  },
+                  "type": "assistant"
+                }
+              },
+              {
+                "Emit": {
+                  "is_error": false,
+                  "result": "{\"done\":true}",
+                  "subtype": "success",
+                  "terminal_reason": "completed",
+                  "total_cost_usd": 3.5e-05,
+                  "type": "result",
+                  "usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "structured_output": {
+                    "done": true
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "contains": "FIX",
+            "steps": [
+              {
+                "Emit": {
+                  "permissionMode": "${arg:--permission-mode}",
+                  "session_id": "${arg:--session-id|--resume}",
+                  "subtype": "init",
+                  "type": "system"
+                }
+              },
+              {
+                "Emit": {
+                  "message": {
+                    "content": [
+                      {
+                        "text": "FIXED",
+                        "type": "text"
+                      }
+                    ],
+                    "role": "assistant"
+                  },
+                  "type": "assistant"
+                }
+              },
+              {
+                "Emit": {
+                  "is_error": false,
+                  "result": "FIXED",
+                  "subtype": "success",
+                  "terminal_reason": "completed",
+                  "total_cost_usd": 3.5e-05,
+                  "type": "result",
+                  "usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "contains": "",
+            "steps": [
+              {
+                "Emit": {
+                  "permissionMode": "${arg:--permission-mode}",
+                  "session_id": "${arg:--session-id|--resume}",
+                  "subtype": "init",
+                  "type": "system"
+                }
+              },
+              {
+                "Emit": {
+                  "message": {
+                    "content": [
+                      {
+                        "text": "VERIFY-PANDRA-OK",
+                        "type": "text"
+                      }
+                    ],
+                    "role": "assistant"
+                  },
+                  "type": "assistant"
+                }
+              },
+              {
+                "Emit": {
+                  "is_error": false,
+                  "result": "VERIFY-PANDRA-OK",
+                  "subtype": "success",
+                  "terminal_reason": "completed",
+                  "total_cost_usd": 3.5e-05,
+                  "type": "result",
+                  "usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "WaitEof",
+    {
+      "Exit": 0
+    }
+  ]
+}

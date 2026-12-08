@@ -1,0 +1,121 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Report of the planner, the developer, or the doc-writer",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "head", "summary", "handled", "rulings", "questions", "confirm", "decided", "feedback"],
+  "properties": {
+    "status": {
+      "enum": ["done", "questions", "blocked"],
+      "description": "questions: the owner must answer before the work goes on; blocked: something outside the agent stops it, said in summary."
+    },
+    "head": {
+      "type": "string",
+      "description": "The full commit pushed last, or an empty string when nothing was committed."
+    },
+    "summary": {
+      "type": "string",
+      "description": "What was done and what is left, in a few lines."
+    },
+    "handled": {
+      "type": "array",
+      "description": "Every finding the agent was given, by id.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "action", "reason", "commit"],
+        "properties": {
+          "id": {"type": "string"},
+          "action": {"enum": ["fixed", "kept", "deferred", "asked"]},
+          "reason": {
+            "type": "string",
+            "description": "Why it was fixed this way, kept, or deferred; for deferred, the line its commit adds to the known issues or Deferred work."
+          },
+          "commit": {
+            "type": "string",
+            "description": "The commit that fixes it, or for deferred the one that adds its line, or an empty string."
+          }
+        }
+      }
+    },
+    "rulings": {
+      "type": "array",
+      "description": "Ruling: <what> - <why> - <cost if wrong>",
+      "items": {"type": "string"}
+    },
+    "questions": {
+      "type": "array",
+      "description": "Points only the owner can decide, Q1 and on across rounds.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "background", "tools", "options"],
+        "properties": {
+          "id": {"type": "string"},
+          "title": {"type": "string"},
+          "background": {"type": "string"},
+          "tools": {
+            "type": "array",
+            "description": "How related tools handle it.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "text"],
+              "properties": {"name": {"type": "string"}, "text": {"type": "string"}}
+            }
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["key", "label", "description", "recommended"],
+              "properties": {
+                "key": {"type": "string"},
+                "label": {"type": "string"},
+                "description": {"type": "string"},
+                "recommended": {"type": "boolean"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "confirm": {
+      "type": "array",
+      "description": "Decided points the owner should see, I1 and on across rounds.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "background", "proposal"],
+        "properties": {
+          "id": {"type": "string"},
+          "title": {"type": "string"},
+          "background": {"type": "string"},
+          "proposal": {"type": "string"}
+        }
+      }
+    },
+    "decided": {
+      "type": "array",
+      "description": "Every other decided point, one line each with its precedent.",
+      "items": {"type": "string"}
+    },
+    "feedback": {
+      "type": "array",
+      "description": "What got in your way during this call, outside the work itself: Pandra, your instructions or a skill, the prompt, or the machine. Empty when nothing did.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["about", "where", "what", "cost", "suggestion"],
+        "properties": {
+          "about": {"enum": ["pandra", "instructions", "prompt", "environment"]},
+          "where": {"type": "string", "description": "The command, option, file, skill section, or prompt item."},
+          "what": {"type": "string", "description": "What happened, quoting the message when there was one."},
+          "cost": {"type": "string", "description": "What it cost: a retry, a workaround, a guess, or time."},
+          "suggestion": {"type": "string", "description": "What would have helped."}
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,32 @@
+#:schema https://pandra.io/schemas/agent-definition/v0.schema.json
+name = "planner"
+version = "0.1.0"
+description = "Settles what the Pandra spec leaves open and writes the plan for a piece of work"
+
+[base]
+path = "../base"
+
+[[instructions]]
+path = "instructions.md"
+
+[skills.pandra-plan]
+path = "../../.agents/skills/pandra-plan"
+
+[skills.pandra-spec]
+path = "../../.agents/skills/pandra-spec"
+
+[skills.pandra-docs-writing]
+path = "../../.agents/skills/pandra-docs-writing"
+
+[skills.pandra-verify]
+path = "../../.agents/skills/pandra-verify"
+
+[skills.grilling]
+git = "https://github.com/mattpocock/skills"
+path = "skills/productivity/grilling"
+rev = "4ae2317ddb22b046e26455e4f9c9b3aaaf62212d"
+
+[skills.writing-plans]
+git = "https://github.com/obra/superpowers"
+path = "skills/writing-plans"
+tag = "v7.0.2"

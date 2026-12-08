@@ -1,0 +1,132 @@
+{
+  "version": "2.1.285 (Claude Code)",
+  "steps": [
+    {
+      "RecordFile": {
+        "arg": "--mcp-config",
+        "to": "claude.mcp-config.json"
+      }
+    },
+    {
+      "StartMcpServer": {
+        "server": "time"
+      }
+    },
+    {
+      "Expect": {
+        "pattern": {
+          "request": {
+            "subtype": "initialize"
+          },
+          "type": "control_request"
+        },
+        "bind": {
+          "initialize_id": "/request_id"
+        },
+        "ack": "initialized.ack"
+      }
+    },
+    {
+      "Emit": {
+        "response": {
+          "request_id": "${initialize_id}",
+          "response": {
+            "account": {
+              "apiProvider": "firstParty",
+              "email": "fake@example.test",
+              "tokenSource": "claude.ai"
+            },
+            "current_permission_mode": "${arg:--permission-mode}"
+          },
+          "subtype": "success"
+        },
+        "type": "control_response"
+      }
+    },
+    {
+      "Expect": {
+        "pattern": {
+          "request": {
+            "subtype": "mcp_status"
+          },
+          "type": "control_request"
+        },
+        "bind": {
+          "mcp_status_id": "/request_id"
+        },
+        "ack": null
+      }
+    },
+    {
+      "Emit": {
+        "response": {
+          "request_id": "${mcp_status_id}",
+          "response": {
+            "mcpServers": [
+              {
+                "name": "time",
+                "status": "connected"
+              }
+            ]
+          },
+          "subtype": "success"
+        },
+        "type": "control_response"
+      }
+    },
+    {
+      "Expect": {
+        "pattern": {
+          "message": {
+            "role": "user"
+          },
+          "type": "user"
+        },
+        "bind": {},
+        "ack": "prompt.ack"
+      }
+    },
+    {
+      "Emit": {
+        "permissionMode": "${arg:--permission-mode}",
+        "session_id": "${arg:--session-id|--resume}",
+        "subtype": "init",
+        "type": "system"
+      }
+    },
+    {
+      "Emit": {
+        "message": {
+          "content": [
+            {
+              "text": "VERIFY-PANDRA-OK",
+              "type": "text"
+            }
+          ],
+          "role": "assistant"
+        },
+        "type": "assistant"
+      }
+    },
+    {
+      "Emit": {
+        "is_error": false,
+        "result": "VERIFY-PANDRA-OK",
+        "subtype": "success",
+        "terminal_reason": "completed",
+        "total_cost_usd": 0.000035,
+        "type": "result",
+        "usage": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "input_tokens": 10,
+          "output_tokens": 5
+        }
+      }
+    },
+    "WaitEof",
+    {
+      "Exit": 0
+    }
+  ]
+}

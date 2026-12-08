@@ -1,0 +1,76 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Findings of a review, a verification, or a security audit",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["approved", "findings", "checked", "feedback"],
+  "properties": {
+    "approved": {
+      "type": "boolean",
+      "description": "True when no finding's `triage` is `fix now`, or, in a reviewer's re-review, when the author answered each one left `kept` or `deferred`."
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "priority", "message", "triage", "rule", "where", "case", "fix"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "R1, V1, or S1 and on; an open finding keeps its id across re-reviews, and a new finding takes a number no earlier answer of the session used."
+          },
+          "priority": {
+            "type": "integer",
+            "enum": [0, 1, 2, 3],
+            "description": "0: must be fixed before anything else, 1: urgent, 2: normal, 3: nice to have"
+          },
+          "message": {
+            "type": "string",
+            "description": "One sentence: what is wrong."
+          },
+          "triage": {
+            "type": "string",
+            "enum": ["fix now", "note for later", "ask the owner"]
+          },
+          "rule": {
+            "type": "string",
+            "description": "The rule the finding breaks, named the same way every time (`Bounds are totals`, `YAGNI`, `pandra-verify: Write scenarios`, `pandra-testing: tells`, `guild specification: Lockfile`), or `none`."
+          },
+          "where": {
+            "type": "string",
+            "description": "file:line, the plan's section or task, or the scenario's number."
+          },
+          "case": {
+            "type": "string",
+            "description": "The input path, how likely, the impact, and whether a retry recovers; for a scenario, expected and observed."
+          },
+          "fix": {
+            "type": "string",
+            "description": "What to change, and its rough size."
+          }
+        }
+      }
+    },
+    "checked": {
+      "type": "string",
+      "description": "`checked <commit>`, then the areas checked with nothing found."
+    },
+    "feedback": {
+      "type": "array",
+      "description": "What got in your way during this call, outside the work itself: Pandra, your instructions or a skill, the prompt, or the machine. Empty when nothing did.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["about", "where", "what", "cost", "suggestion"],
+        "properties": {
+          "about": {"enum": ["pandra", "instructions", "prompt", "environment"]},
+          "where": {"type": "string", "description": "The command, option, file, skill section, or prompt item."},
+          "what": {"type": "string", "description": "What happened, quoting the message when there was one."},
+          "cost": {"type": "string", "description": "What it cost: a retry, a workaround, a guess, or time."},
+          "suggestion": {"type": "string", "description": "What would have helped."}
+        }
+      }
+    }
+  }
+}

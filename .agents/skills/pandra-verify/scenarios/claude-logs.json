@@ -1,0 +1,146 @@
+{
+  "version": "2.1.285 (Claude Code)",
+  "steps": [
+    {
+      "Expect": {
+        "pattern": {
+          "request": {
+            "subtype": "initialize"
+          },
+          "type": "control_request"
+        },
+        "bind": {
+          "initialize_id": "/request_id"
+        },
+        "ack": "initialized.ack"
+      }
+    },
+    {
+      "Emit": {
+        "response": {
+          "request_id": "${initialize_id}",
+          "response": {
+            "account": {
+              "apiProvider": "firstParty",
+              "email": "fake@example.test",
+              "tokenSource": "claude.ai"
+            },
+            "current_permission_mode": "${arg:--permission-mode}"
+          },
+          "subtype": "success"
+        },
+        "type": "control_response"
+      }
+    },
+    {
+      "Expect": {
+        "pattern": {
+          "message": {
+            "role": "user"
+          },
+          "type": "user"
+        },
+        "bind": {
+          "prompt": "/message/content"
+        },
+        "ack": "prompt.ack"
+      }
+    },
+    {
+      "Emit": {
+        "permissionMode": "${arg:--permission-mode}",
+        "session_id": "${arg:--session-id|--resume}",
+        "subtype": "init",
+        "type": "system"
+      }
+    },
+    {
+      "AppendFile": {
+        "path": "${env:CLAUDE_CONFIG_DIR}/projects/pandra/${arg:--session-id|--resume}.jsonl",
+        "text": "{\"type\": \"user\", \"timestamp\": \"${now}\", \"message\": {\"role\": \"user\", \"content\": \"${prompt}\"}}"
+      }
+    },
+    {
+      "AppendFile": {
+        "path": "${env:CLAUDE_CONFIG_DIR}/projects/pandra/${arg:--session-id|--resume}.jsonl",
+        "text": "{\"type\": \"assistant\", \"timestamp\": \"${now}\", \"message\": {\"role\": \"assistant\", \"content\": [{\"type\": \"text\", \"text\": \"Looking at the project.\\nIt prints \\u001b[31mred\\u001b[0m\\tand a tab.\"}]}}"
+      }
+    },
+    {
+      "AppendFile": {
+        "path": "${env:CLAUDE_CONFIG_DIR}/projects/pandra/${arg:--session-id|--resume}.jsonl",
+        "text": "{\"type\": \"assistant\", \"timestamp\": \"${now}\", \"message\": {\"role\": \"assistant\", \"content\": [{\"type\": \"tool_use\", \"id\": \"toolu_01\", \"name\": \"Bash\", \"input\": {\"command\": \"ls missing\"}}]}}"
+      }
+    },
+    {
+      "AppendFile": {
+        "path": "${env:CLAUDE_CONFIG_DIR}/projects/pandra/${arg:--session-id|--resume}.jsonl",
+        "text": "{\"type\": \"user\", \"timestamp\": \"${now}\", \"message\": {\"role\": \"user\", \"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"toolu_01\", \"is_error\": true, \"content\": \"ls: cannot access 'missing': No such file or directory\\nline 2\\nline 3\\nline 4\\nexit status 2\"}]}}"
+      }
+    },
+    {
+      "AppendFile": {
+        "path": "${env:CLAUDE_CONFIG_DIR}/projects/pandra/${arg:--session-id|--resume}.jsonl",
+        "text": "{\"type\": \"assistant\", \"timestamp\": \"${now}\", \"message\": {\"role\": \"assistant\", \"content\": [{\"type\": \"tool_use\", \"id\": \"toolu_02\", \"name\": \"Read\", \"input\": {\"file_path\": \"pandra.toml\"}}]}}"
+      }
+    },
+    {
+      "AppendFile": {
+        "path": "${env:CLAUDE_CONFIG_DIR}/projects/pandra/${arg:--session-id|--resume}.jsonl",
+        "text": "{\"type\": \"user\", \"timestamp\": \"${now}\", \"message\": {\"role\": \"user\", \"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"toolu_02\", \"is_error\": false, \"content\": \"[agent]\\nharness = \\\"claude\\\"\"}]}}"
+      }
+    },
+    {
+      "AppendFile": {
+        "path": "${env:CLAUDE_CONFIG_DIR}/projects/pandra/${arg:--session-id|--resume}.jsonl",
+        "text": "{\"type\": \"assistant\", \"timestamp\": \"${now}\", \"message\": {\"role\": \"assistant\", \"content\": [{\"type\": \"tool_use\", \"id\": \"toolu_03\", \"name\": \"TodoWrite\", \"input\": {\"todos\": [{\"content\": \"Read the project\", \"status\": \"completed\", \"activeForm\": \"Reading the project\"}, {\"content\": \"Run the tests\", \"status\": \"in_progress\", \"activeForm\": \"Running the tests\"}, {\"content\": \"Write the summary\", \"status\": \"pending\", \"activeForm\": \"Writing the summary\"}]}}]}}"
+      }
+    },
+    {
+      "AppendFile": {
+        "path": "${env:CLAUDE_CONFIG_DIR}/projects/pandra/${arg:--session-id|--resume}.jsonl",
+        "text": "{\"type\": \"user\", \"timestamp\": \"${now}\", \"message\": {\"role\": \"user\", \"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"toolu_03\", \"is_error\": false, \"content\": \"Todos have been modified successfully.\"}]}}"
+      }
+    },
+    {
+      "AppendFile": {
+        "path": "${env:CLAUDE_CONFIG_DIR}/projects/pandra/${arg:--session-id|--resume}.jsonl",
+        "text": "{\"type\": \"assistant\", \"timestamp\": \"${now}\", \"message\": {\"role\": \"assistant\", \"content\": [{\"type\": \"text\", \"text\": \"VERIFY-PANDRA-OK\"}]}}"
+      }
+    },
+    {
+      "Emit": {
+        "message": {
+          "content": [
+            {
+              "text": "VERIFY-PANDRA-OK",
+              "type": "text"
+            }
+          ],
+          "role": "assistant"
+        },
+        "type": "assistant"
+      }
+    },
+    {
+      "Emit": {
+        "is_error": false,
+        "result": "VERIFY-PANDRA-OK",
+        "subtype": "success",
+        "terminal_reason": "completed",
+        "total_cost_usd": 0.0012,
+        "type": "result",
+        "usage": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "input_tokens": 10,
+          "output_tokens": 5
+        }
+      }
+    },
+    "WaitEof",
+    {
+      "Exit": 0
+    }
+  ]
+}

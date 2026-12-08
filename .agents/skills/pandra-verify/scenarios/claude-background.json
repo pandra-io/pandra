@@ -1,0 +1,164 @@
+{
+  "version": "2.1.285 (Claude Code)",
+  "steps": [
+    {
+      "Expect": {
+        "ack": "initialized.ack",
+        "bind": {
+          "initialize_id": "/request_id"
+        },
+        "pattern": {
+          "request": {
+            "subtype": "initialize"
+          },
+          "type": "control_request"
+        }
+      }
+    },
+    {
+      "Emit": {
+        "response": {
+          "request_id": "${initialize_id}",
+          "response": {
+            "account": {
+              "apiProvider": "firstParty",
+              "email": "fake@example.test",
+              "tokenSource": "claude.ai"
+            },
+            "current_permission_mode": "${arg:--permission-mode}"
+          },
+          "subtype": "success"
+        },
+        "type": "control_response"
+      }
+    },
+    {
+      "Expect": {
+        "ack": "prompt.ack",
+        "bind": {
+          "prompt_uuid": "/uuid"
+        },
+        "pattern": {
+          "message": {
+            "role": "user"
+          },
+          "type": "user"
+        }
+      }
+    },
+    {
+      "Emit": {
+        "permissionMode": "${arg:--permission-mode}",
+        "session_id": "${arg:--session-id|--resume}",
+        "subtype": "init",
+        "type": "system"
+      }
+    },
+    {
+      "Emit": {
+        "subtype": "background_tasks_changed",
+        "tasks": [
+          {
+            "description": "sleep 3",
+            "task_id": "bverify01",
+            "task_type": "local_bash"
+          }
+        ],
+        "type": "system"
+      }
+    },
+    {
+      "Emit": {
+        "message": {
+          "content": [
+            {
+              "text": "NONE",
+              "type": "text"
+            }
+          ],
+          "role": "assistant"
+        },
+        "type": "assistant"
+      }
+    },
+    {
+      "Emit": {
+        "is_error": false,
+        "num_turns": 1,
+        "result": "NONE",
+        "subtype": "success",
+        "terminal_reason": "completed",
+        "total_cost_usd": 3.5e-05,
+        "type": "result",
+        "usage": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "input_tokens": 10,
+          "output_tokens": 5
+        },
+        "user_message_uuid": "${prompt_uuid}",
+        "user_message_uuids": [
+          "${prompt_uuid}"
+        ]
+      }
+    },
+    {
+      "Pause": {
+        "millis": 3000
+      }
+    },
+    {
+      "Emit": {
+        "subtype": "background_tasks_changed",
+        "tasks": [],
+        "type": "system"
+      }
+    },
+    {
+      "Emit": {
+        "permissionMode": "${arg:--permission-mode}",
+        "session_id": "${arg:--session-id|--resume}",
+        "subtype": "init",
+        "type": "system"
+      }
+    },
+    {
+      "Emit": {
+        "message": {
+          "content": [
+            {
+              "text": "PINEAPPLE",
+              "type": "text"
+            }
+          ],
+          "role": "assistant"
+        },
+        "type": "assistant"
+      }
+    },
+    {
+      "Emit": {
+        "is_error": false,
+        "num_turns": 1,
+        "origin": {
+          "kind": "task-notification"
+        },
+        "result": "PINEAPPLE",
+        "subtype": "success",
+        "terminal_reason": "completed",
+        "total_cost_usd": 7e-05,
+        "type": "result",
+        "usage": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "input_tokens": 10,
+          "output_tokens": 5
+        }
+      }
+    },
+    "WaitEof",
+    {
+      "Exit": 0
+    }
+  ]
+}

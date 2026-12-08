@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Prints, for each check of a quest, how many new findings each of its rounds raised.
+set -euo pipefail
+
+if [ $# -ne 1 ] || [ ! -f "$1" ]; then
+    cat >&2 <<'USAGE'
+usage: rounds QUEST_FILE
+QUEST_FILE holds a quest's ID, as `W/NAME.quest` keeps it. Reads the quest with `pandra quest inspect
+--json --history` and prints one JSON line for each check that answered with findings that have an id:
+for each of its answers in order, `new` is the number of findings whose id no earlier answer of that
+check gave, `new_fix_now` how many of those are `fix now`, and `open_fix_now` the `fix now` findings
+the answer lists. A command check's findings have no id, so it gets no line.
+USAGE
+    exit 2
+fi
+
+id=$(tr -d '[:space:]' < "$1")
+doc=$(pandra quest inspect --json --history "$id")
+printf '%s' "$doc" | jq -c '
+  def numbered: [.findings[]? | select(.id | strings)];
+  def round($seen; $a):
+    [$a | numbered[] | select(.id as $i | $seen | has($i) | not)] as $new
+    | {new: ($new | length),
+       new_fix_now: ([$new[] | select(.triage == "fix now")] | length),
+       open_fix_now: ([$a | numbered[] | select(.triage == "fix now")] | length),
+       approved: $a.approved};
+  [.history[] | select(.check_of != null and (.answer.data | objects | has("approved")))]
+  | group_by(.step)[]
+  | select(any(.[].answer.data; numbered != []))
+  | {check: .[0].step,
+     rounds: (reduce .[].answer.data as $a ({seen: {}, rounds: []};
+       .rounds += [round(.seen; $a)]
+       | .seen += ([$a | numbered[] | {(.id): true}] | add // {}))
+       | .rounds)}'

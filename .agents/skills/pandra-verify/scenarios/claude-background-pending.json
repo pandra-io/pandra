@@ -1,0 +1,135 @@
+{
+  "steps": [
+    {
+      "Expect": {
+        "ack": "initialized.ack",
+        "bind": {
+          "initialize_id": "/request_id"
+        },
+        "pattern": {
+          "request": {
+            "subtype": "initialize"
+          },
+          "type": "control_request"
+        }
+      }
+    },
+    {
+      "Emit": {
+        "response": {
+          "request_id": "${initialize_id}",
+          "response": {
+            "account": {
+              "apiProvider": "firstParty",
+              "email": "fake@example.test",
+              "tokenSource": "claude.ai"
+            },
+            "current_permission_mode": "${arg:--permission-mode}"
+          },
+          "subtype": "success"
+        },
+        "type": "control_response"
+      }
+    },
+    {
+      "Expect": {
+        "ack": "prompt.ack",
+        "bind": {
+          "prompt_uuid": "/uuid"
+        },
+        "pattern": {
+          "message": {
+            "role": "user"
+          },
+          "type": "user"
+        }
+      }
+    },
+    {
+      "Emit": {
+        "permissionMode": "${arg:--permission-mode}",
+        "session_id": "${arg:--session-id|--resume}",
+        "subtype": "init",
+        "type": "system"
+      }
+    },
+    {
+      "Emit": {
+        "subtype": "background_tasks_changed",
+        "tasks": [
+          {
+            "description": "sleep infinity",
+            "task_id": "bverify02",
+            "task_type": "local_bash"
+          }
+        ],
+        "type": "system"
+      }
+    },
+    {
+      "Emit": {
+        "message": {
+          "content": [
+            {
+              "text": "NONE",
+              "type": "text"
+            }
+          ],
+          "role": "assistant"
+        },
+        "type": "assistant"
+      }
+    },
+    {
+      "Emit": {
+        "is_error": false,
+        "num_turns": 1,
+        "result": "NONE",
+        "subtype": "success",
+        "terminal_reason": "completed",
+        "total_cost_usd": 3.5e-05,
+        "type": "result",
+        "usage": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "input_tokens": 10,
+          "output_tokens": 5
+        },
+        "user_message_uuid": "${prompt_uuid}",
+        "user_message_uuids": [
+          "${prompt_uuid}"
+        ]
+      }
+    },
+    {
+      "Emit": {
+        "request": {
+          "input": {
+            "command": "true"
+          },
+          "subtype": "can_use_tool",
+          "tool_name": "Bash",
+          "tool_use_id": "toolu_bverify_wait"
+        },
+        "request_id": "bverify-wait",
+        "type": "control_request"
+      }
+    },
+    {
+      "Expect": {
+        "ack": "waiting.ack",
+        "pattern": {
+          "response": {
+            "request_id": "bverify-wait"
+          },
+          "type": "control_response"
+        }
+      }
+    },
+    "WaitEof",
+    {
+      "Exit": 0
+    }
+  ],
+  "version": "2.1.285 (Claude Code)"
+}

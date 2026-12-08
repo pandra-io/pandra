@@ -1,0 +1,12 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Range of a quest's run",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["base", "end", "main"],
+  "properties": {
+    "base": {"type": "string", "description": "The commit before the first row the run claimed, on main's first-parent history: the range starts after it."},
+    "end": {"type": "string", "description": "The last commit of the range, on main's first-parent history."},
+    "main": {"type": "string", "description": "The commit of origin/main the claim read, which holds the range: the run's branch starts at it."}
+  }
+}

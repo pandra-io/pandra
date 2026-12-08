@@ -1,0 +1,403 @@
+#!/usr/bin/env bash
+# Drives the built `pandra` binary in a disposable sandbox with the fake harness as `claude`,
+# and keeps a transcript of every command as evidence.
+set -euo pipefail
+
+usage() {
+    cat >&2 <<'USAGE'
+usage: verify launch [--all-features]
+       verify doctor RUN_DIR
+       verify scenario RUN_DIR FILE
+       verify servers RUN_DIR [--oci anonymous|basic:USER:PASSWORD|bearer:USER:PASSWORD] [--git] [--mcp-registry] [--releases STABLE[,VERSION...]] [--mcp-server HEADER:FILE]
+       verify keyring RUN_DIR
+       verify cli RUN_DIR LABEL [--dir DIR] [--pty [--cols N]] [--env NAME[=VALUE]]... -- PANDRA_ARGS...
+       verify invocations RUN_DIR
+       verify cleanup RUN_DIR
+USAGE
+    exit 2
+}
+
+skill_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+# The checkout is the working directory's, so a copy of this skill outside it drives the same build.
+repo=$(git rev-parse --show-toplevel 2>/dev/null) || {
+    echo "verify: run it from inside a Pandra checkout" >&2
+    exit 2
+}
+target=${CARGO_TARGET_DIR:-$repo/target}
+pandra=$target/debug/pandra
+fake=$target/debug/pandra-fake-harness
+servers=$target/debug/pandra-fake-servers
+tool=$target/debug/pandra-fake-tool
+
+# A run directory is one this script made: it holds the marker `launch` wrote.
+check_run() {
+    [ -n "${1:-}" ] || usage
+    run=$(cd "$1" && pwd -P)
+    [ -f "$run/.pandra-verify" ] || { echo "verify: $run was not made by launch" >&2; exit 1; }
+}
+
+# The whole environment of the commands under test, so the caller's variables change nothing.
+sandbox_env() {
+    printf '%s\n' "HOME=$run/home" "XDG_CONFIG_HOME=$run/config" "XDG_DATA_HOME=$run/data" \
+        "XDG_STATE_HOME=$run/state" "XDG_CACHE_HOME=$run/cache" "PATH=$run/bin:/usr/bin:/bin" \
+        "TERM=${TERM:-dumb}"
+}
+
+sandboxed() {
+    local vars
+    mapfile -t vars < <(sandbox_env)
+    env -i "${vars[@]}" "$@"
+}
+
+# Which build `bin/pandra` is. A build with the `failpoints` feature (`--all-features`, which is
+# also what `cargo xtask check` leaves in the target directory) refuses a failure point it does
+# not know; the default build, the one a release is made from, never reads the variable.
+build_kind() {
+    local refused
+    refused=$(sandboxed env PANDRA_FAILPOINTS=no-such-point pandra --no-config config show 2>&1 >/dev/null) || true
+    if [[ $refused == *PANDRA_FAILPOINTS* ]]; then
+        echo all-features
+    else
+        echo default
+    fi
+}
+
+cmd_launch() {
+    local want=default
+    local -a build=(cargo build --locked --bins)
+    case ${1:-} in
+        --all-features) want=all-features build+=(--all-features) ;;
+        "") ;;
+        *) usage ;;
+    esac
+    local head
+    head=$(git -C "$repo" rev-parse HEAD)
+    # Both kinds write the same `pandra`, and other steps may build in this build directory too,
+    # so launch builds the kind it takes right before it takes it. Cargo's progress goes to stderr,
+    # since stdout carries only the run directory.
+    (cd "$repo" && "${build[@]}") >&2 || { echo "verify: ${build[*]} failed" >&2; exit 1; }
+    # The path without links, since macOS's `$TMPDIR` is under the `/var` link and Pandra's
+    # records and messages name the resolved path.
+    run=$(cd "$(mktemp -d "${TMPDIR:-/tmp}/pandra-verify.XXXXXX")" && pwd -P)
+    mkdir "$run"/{home,config,data,state,cache,bin,tools,work,evidence}
+    echo "$head" > "$run/.pandra-verify"
+    # A hard link keeps this build when cargo later replaces the file in the build directory, and
+    # a copy keeps its time, which `doctor` compares the sources with.
+    take() { ln "$1" "$2" 2>/dev/null || cp -p "$1" "$2"; }
+    # Off PATH: a scenario links the fake tool under the name of the program it stands for, such
+    # as a local MCP server, by a hard link, since the tool finds its scenario beside the path it
+    # runs as. Cargo removes a binary before it links the new one, so another build can leave a
+    # path missing for a moment.
+    if ! { take "$pandra" "$run/bin/pandra" && take "$fake" "$run/bin/claude" &&
+        take "$tool" "$run/tools/pandra-fake-tool"; }; then
+        rm -rf "$run"
+        echo "verify: launch could not take the binaries from $target/debug: fix the error above, or wait for another build there to finish, and run launch again" >&2
+        exit 1
+    fi
+    # The checkout's scenario, since the change under verification can edit it and an installed
+    # copy of this skill can come from another revision.
+    local answer=$repo/.agents/skills/pandra-verify/scenarios/claude-answer.json
+    [ -f "$answer" ] || answer=$skill_dir/scenarios/claude-answer.json
+    cp "$answer" "$run/bin/claude.scenario.json"
+    local kind
+    kind=$(build_kind)
+    if [ "$kind" != "$want" ]; then
+        rm -rf "$run"
+        echo "verify: another build made $pandra the $kind build between launch's build and its copy; run launch again" >&2
+        exit 1
+    fi
+    echo "$want" > "$run/.pandra-verify-build"
+    echo "$run"
+}
+
+cmd_doctor() {
+    check_run "${1:-}"
+    local failed=0
+    report() { printf '%-8s %s\n' "$1" "$2"; [ "$1" != FAIL ] || failed=1; }
+    if [ "$(cat "$run/.pandra-verify")" = "$(git -C "$repo" rev-parse HEAD)" ]; then
+        report ok "launched at the checkout's HEAD"
+    else
+        report FAIL "the checkout's HEAD moved since launch"
+    fi
+    local kind want
+    kind=$(build_kind)
+    want=$(cat "$run/.pandra-verify-build")
+    if [ "$kind" = "$want" ]; then
+        report ok "bin/pandra is the $kind build"
+    else
+        report FAIL "bin/pandra is the $kind build, but the run was launched for the $want one"
+    fi
+    # Each binary is compared with the sources it is built from: `bin/pandra` with every crate but
+    # the test-support one and with the skill under `skills/` it embeds, each fake with that crate's library and its own `src/bin` file. Tests
+    # are part of no binary. The build directory's `pandra` is not compared, since another step may
+    # have built the other kind there since launch.
+    local ts=$repo/crates/pandra-test-support newer
+    newer=$(find "$repo/crates" "$repo/skills" \( -path "$ts" -o -name tests \) -prune -o -type f -newer "$run/bin/pandra" -print -quit)
+    newer=$newer$(find "$ts" \( -path "$ts/src/bin" -o -path "$ts/tests" \) -prune -o -type f -newer "$run/bin/claude" -print -quit)
+    newer=$newer$(find "$ts/src/bin/pandra-fake-harness.rs" -newer "$run/bin/claude" -print -quit)
+    if [ -x "$servers" ]; then
+        newer=$newer$(find "$ts" \( -path "$ts/src/bin" -o -path "$ts/tests" \) -prune -o -type f -newer "$servers" -print -quit)
+        newer=$newer$(find "$ts/src/bin/pandra-fake-servers.rs" -newer "$servers" -print -quit)
+    fi
+    newer=$newer$(find "$repo/Cargo.toml" "$repo/Cargo.lock" \( -newer "$run/bin/pandra" -o -newer "$run/bin/claude" \) -print -quit)
+    if [ -z "$newer" ]; then
+        report ok "no source file is newer than the binaries built from it"
+    else
+        report FAIL "sources changed after launch built the binaries (launch again)"
+    fi
+    local version
+    if version=$(sandboxed pandra version 2>&1); then
+        report ok "pandra version: $version"
+    else
+        report FAIL "pandra version failed: $version"
+    fi
+    local harness
+    harness=$(sandboxed pandra harness list --json 2>&1) || true
+    if printf '%s' "$harness" | grep -q "$run/bin/claude"; then
+        report ok "claude-code resolves to the fake harness in bin/"
+    else
+        report FAIL "harness list does not show $run/bin/claude: $harness"
+    fi
+    if printf '%s' "$harness" | grep -o '"path": *"[^"]*"' | grep -v "$run/" >/dev/null; then
+        report FAIL "harness list found a harness outside the run directory"
+    else
+        report ok "no harness outside the run directory is visible"
+    fi
+    return "$failed"
+}
+
+cmd_scenario() {
+    check_run "${1:-}"
+    [ -f "${2:-}" ] || usage
+    cp "$2" "$run/bin/claude.scenario.json"
+}
+
+# Starts the fake servers in the background and prints where they are. The variables `pandra`
+# needs to reach them go into every later `cli`, and `cleanup` stops them by the PID kept here.
+cmd_servers() {
+    check_run "${1:-}"
+    shift
+    [ -x "$servers" ] || { echo "verify: $servers is missing: give servers the CARGO_TARGET_DIR that launch had" >&2; exit 1; }
+    [ ! -e "$run/servers" ] || { echo "verify: servers already started in $run/servers" >&2; exit 1; }
+    mkdir "$run/servers"
+    "$servers" "$run/servers" "$@" < /dev/null > "$run/servers/stdout" 2> "$run/servers/stderr" &
+    echo $! > "$run/servers/pid"
+    local tries=0
+    until [ -f "$run/servers/servers.env" ]; do
+        if ! kill -0 "$(cat "$run/servers/pid")" 2>/dev/null || [ $tries -ge 100 ]; then
+            echo "verify: the servers did not start:" >&2
+            cat "$run/servers/stderr" >&2
+            exit 1
+        fi
+        tries=$((tries + 1))
+        sleep 0.1
+    done
+    # Quoted, so `source` keeps a path with a space whole.
+    local line quoted=
+    while IFS= read -r line; do
+        quoted+=$(printf '%s=%q' "${line%%=*}" "${line#*=}")$'\n'
+    done < "$run/servers/servers.env"
+    printf '%s' "$quoted" > "$run/servers/servers.env"
+    cat "$run/servers/servers.env"
+}
+
+# Starts a session bus of its own and GNOME Keyring on it, with the login collection unlocked by a
+# dummy password, so the default build's Secret Service keychain works on a machine without a
+# desktop. Every later `cli` gets the bus address; `cleanup` stops both by the PIDs kept here.
+cmd_keyring() {
+    check_run "${1:-}"
+    local program
+    for program in dbus-daemon dbus-send gnome-keyring-daemon secret-tool; do
+        command -v "$program" >/dev/null || { echo "verify: $program is missing: apt-get install -y dbus gnome-keyring libsecret-tools" >&2; exit 1; }
+    done
+    [ ! -e "$run/keyring" ] || { echo "verify: the keyring already started in $run/keyring" >&2; exit 1; }
+    mkdir -p "$run/keyring/home"
+    local bus
+    # No service starts on request, so the probe below cannot start a second, locked keyring.
+    bus=$(dbus-daemon --config-file="$repo/crates/pandra-secrets/tests/stores/session-bus.conf" --fork --print-address=1 --print-pid=1)
+    sed -n 2p <<< "$bus" > "$run/keyring/dbus.pid"
+    local address
+    address=$(sed -n 1p <<< "$bus")
+    printf 'DBUS_SESSION_BUS_ADDRESS=%s\n' "$address" > "$run/keyring/pandra.env"
+    printf 'dummy-keyring-password' | env -i HOME="$run/keyring/home" DBUS_SESSION_BUS_ADDRESS="$address" PATH=/usr/bin:/bin \
+        gnome-keyring-daemon --foreground --unlock --components=secrets > "$run/keyring/log" 2>&1 &
+    echo $! > "$run/keyring/pid"
+    local tries=0
+    # Ready once the default alias names the login collection.
+    until env -i DBUS_SESSION_BUS_ADDRESS="$address" PATH=/usr/bin:/bin dbus-send --session --print-reply \
+        --dest=org.freedesktop.secrets /org/freedesktop/secrets org.freedesktop.Secret.Service.ReadAlias string:default 2>/dev/null |
+        grep -q /collection/; do
+        if ! kill -0 "$(cat "$run/keyring/pid")" 2>/dev/null || [ $tries -ge 100 ]; then
+            echo "verify: the keyring did not start:" >&2
+            cat "$run/keyring/log" >&2
+            exit 1
+        fi
+        tries=$((tries + 1))
+        sleep 0.1
+    done
+    cat "$run/keyring/pandra.env"
+}
+
+# Stops each process group named by a PID in the files given: TERM first, then KILL for a group
+# still alive after 10 seconds, so a command that ignores TERM cannot keep the caller waiting.
+stop_groups() {
+    local file group tries=0
+    local -a groups=()
+    for file in "$@"; do
+        [ -s "$file" ] && groups+=("$(cat "$file")")
+    done
+    [ ${#groups[@]} -gt 0 ] || return 0
+    for group in "${groups[@]}"; do kill -TERM -- "-$group" 2>/dev/null || true; done
+    while [ $tries -lt 100 ]; do
+        local alive=0
+        for group in "${groups[@]}"; do kill -0 -- "-$group" 2>/dev/null && alive=1; done
+        [ $alive = 1 ] || return 0
+        tries=$((tries + 1))
+        sleep 0.1
+    done
+    for group in "${groups[@]}"; do kill -KILL -- "-$group" 2>/dev/null || true; done
+}
+
+# Runs a command in a process group of its own, with standard input kept and its PID in PIDFILE,
+# and stops that group when this script is stopped, so a `timeout` around `cli` leaves no pandra
+# running and a step can stop a pandra it left running with `kill -- -PID`. A command that starts
+# its own session, as `script` does for the pty, writes that session's PID to INNER, and both
+# groups are stopped.
+own_group() {
+    local pidfile=$1 inner=$2
+    shift 2
+    # A process group other than the terminal's could not read it.
+    if [ -t 0 ]; then "$@"; return; fi
+    perl -e 'setpgrp(0, 0) or die "setpgrp: $!"; exec { $ARGV[0] } @ARGV or die "exec $ARGV[0]: $!"' "$@" <&0 &
+    local pid=$!
+    echo "$pid" > "$pidfile"
+    trap 'stop_groups "$pidfile" "$inner"; wait "$pid" 2>/dev/null || true; exit 143' TERM INT HUP
+    local code=0
+    wait "$pid" || code=$?
+    trap - TERM INT HUP
+    return "$code"
+}
+
+cmd_cli() {
+    check_run "${1:-}"
+    local label=${2:-}
+    [ -n "$label" ] || usage
+    shift 2
+    local dir=$run/work pty=0 cols=
+    local -a extra=()
+    while [ $# -gt 0 ]; do
+        case $1 in
+            --dir) dir=$2; shift 2 ;;
+            --pty) pty=1; shift ;;
+            # The pty's width: `script` run without a terminal of its own gives it zero columns.
+            --cols) [[ ${2:-} =~ ^[1-9][0-9]*$ ]] || usage; cols=$2; shift 2 ;;
+            # NAME=VALUE, or NAME alone for a value taken from this script's own environment, so a
+            # credential is on no command line; either way only the name is recorded.
+            --env)
+                if [[ $2 == *=* ]]; then
+                    extra+=("$2")
+                else
+                    [ -n "${!2+set}" ] || { echo "verify: --env $2: the variable is not set" >&2; exit 2; }
+                    extra+=("$2=${!2}")
+                fi
+                shift 2 ;;
+            --) shift; break ;;
+            *) usage ;;
+        esac
+    done
+    [ -z "$cols" ] || [ "$pty" = 1 ] || usage
+    local n
+    n=$(find "$run/evidence" -mindepth 1 -maxdepth 1 -type d | wc -l)
+    local out
+    out=$run/evidence/$(printf '%03d' $((n + 1)))-$label
+    mkdir "$out"
+    { printf 'cwd: %s\npty: %s\n' "$dir" "$pty"; [ -z "$cols" ] || printf 'cols: %s\n' "$cols"; [ ! -s "$run/servers/pandra.env" ] || sed 's/^/servers env: /' "$run/servers/pandra.env"; [ ! -s "$run/keyring/pandra.env" ] || sed 's/^/keyring env: /' "$run/keyring/pandra.env"; [ ${#extra[@]} -eq 0 ] || printf 'env: %s (value not recorded)\n' "${extra[@]%%=*}"; printf 'pandra'; printf ' %q' "$@"; printf '\n'; } > "$out/command"
+    local -a vars
+    mapfile -t vars < <(sandbox_env)
+    # A pty is a terminal whatever the caller's own TERM, which can be empty or `dumb`, where
+    # Pandra draws its plain progress form instead of the bars.
+    [ "$pty" = 0 ] || vars+=(TERM=xterm-256color)
+    # The servers' variables come before `--env`, so a scenario can still override one.
+    if [ -f "$run/servers/pandra.env" ]; then
+        mapfile -t -O "${#vars[@]}" vars < "$run/servers/pandra.env"
+    fi
+    if [ -f "$run/keyring/pandra.env" ]; then
+        mapfile -t -O "${#vars[@]}" vars < "$run/keyring/pandra.env"
+    fi
+    local code=0
+    cd "$dir"
+    if [ "$pty" = 1 ]; then
+        # The transcript holds both streams, as a terminal shows them; standard input is the caller's.
+        # The pty's session leader records its PID, the group a step stops, and becomes pandra.
+        local line
+        # `exec`, so that no shell waits on the terminal beside pandra: a shell that gets the
+        # terminal's Ctrl-C, such as one a handed TUI run lets through, exits 130 after pandra.
+        line="echo \$\$ > $(printf %q "$out/pid"); exec$(printf ' %q' pandra "$@")"
+        [ -z "$cols" ] || line="stty cols $cols rows 24;$line"
+        # util-linux takes the command with -c and needs -e for its exit code; the BSD `script` of
+        # macOS takes the file first and the command after it, always exits with its code, and
+        # needs -F to write the transcript as the command prints rather than when it ends.
+        local -a recorder=(script -qefc "$line" "$out/terminal")
+        [ "$(uname)" != Darwin ] || recorder=(script -qF "$out/terminal" sh -c "$line")
+        own_group "$out/recorder.pid" "$out/pid" env -i "${vars[@]}" "${extra[@]}" "${recorder[@]}" >/dev/null || code=$?
+    else
+        own_group "$out/pid" "" env -i "${vars[@]}" "${extra[@]}" pandra "$@" > "$out/stdout" 2> "$out/stderr" || code=$?
+    fi
+    echo "$code" > "$out/exit"
+    echo "evidence: $out (exit $code)" >&2
+    if [ "$pty" = 1 ]; then cat "$out/terminal"; else cat "$out/stdout"; cat "$out/stderr" >&2; fi
+    return "$code"
+}
+
+cmd_invocations() {
+    check_run "${1:-}"
+    cat "$run/bin/claude.record.jsonl" 2>/dev/null || true
+}
+
+cmd_cleanup() {
+    check_run "${1:-}"
+    if [ -f "$run/servers/pid" ]; then
+        local pid
+        pid=$(cat "$run/servers/pid")
+        kill "$pid" 2>/dev/null || true
+        # Not our child any more, so wait by polling; it exits on the signal at once.
+        while kill -0 "$pid" 2>/dev/null; do sleep 0.1; done
+    fi
+    local daemon pid
+    for daemon in "$run/keyring/pid" "$run/keyring/dbus.pid"; do
+        [ -f "$daemon" ] || continue
+        pid=$(cat "$daemon")
+        kill "$pid" 2>/dev/null || true
+        # A daemon that forked is no child of ours; a zombie has exited.
+        while kill -0 "$pid" 2>/dev/null && [[ $(ps -o stat= -p "$pid") != Z* ]]; do sleep 0.1; done
+    done
+    [ ! -f "$run/servers/requests.jsonl" ] || cp "$run/servers/requests.jsonl" "$run/evidence/requests.jsonl"
+    # The harness's record is evidence too, and lives beside the program.
+    [ ! -f "$run/bin/claude.record.jsonl" ] || cp "$run/bin/claude.record.jsonl" "$run/evidence/harness-record.jsonl"
+    # Pandra makes some of its own directories read-only.
+    # Fake tools record beside themselves, and that record is evidence too.
+    for record in "$run"/tools/*.record.jsonl "$run"/bin/*.record.jsonl; do
+        [ "$record" != "$run/bin/claude.record.jsonl" ] || continue
+        [ ! -f "$record" ] || cp "$record" "$run/evidence/tool-$(basename "$record")"
+    done
+    local dir
+    for dir in home config data state cache bin tools work servers keyring; do
+        [ ! -e "$run/$dir" ] || { chmod -R u+w "$run/$dir"; rm -rf "${run:?}/$dir"; }
+    done
+    echo "evidence kept in $run/evidence"
+}
+
+[ $# -ge 1 ] || usage
+command=$1
+shift
+case $command in
+    launch) cmd_launch "$@" ;;
+    doctor) cmd_doctor "$@" ;;
+    scenario) cmd_scenario "$@" ;;
+    servers) cmd_servers "$@" ;;
+    keyring) cmd_keyring "$@" ;;
+    cli) cmd_cli "$@" ;;
+    invocations) cmd_invocations "$@" ;;
+    cleanup) cmd_cleanup "$@" ;;
+    *) usage ;;
+esac

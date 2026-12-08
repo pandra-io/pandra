@@ -1,0 +1,146 @@
+#:schema https://pandra.io/schemas/quest/v0.schema.json
+
+# The tidy (quests/tidy/README.md). Its scripts are read from the checkout the quest starts in,
+# out of the tidy's reach.
+description = "Tidy the next pull requests main merged that the ledger has no row for: duplicates, dead code, stale docs."
+
+[[steps]]
+name = "range"
+output-schema = "range.json"
+run = '''
+# quests/ledger.sh claims the next pull requests of main in the tidy's ledger and moves the workspace's branch to the
+# commit of main it read. A resume runs an unfinished step again, and after the claim the workspace is at the commit
+# of main the claim read, whose copy of the script can differ from the one the quest started with, so the step runs
+# the copy of the commit the claim started at, which the claim keeps in refs/worktree/quest-start before it moves HEAD.
+# A later attempt, after a message carried the completed quest out again, keeps the range it claimed: a claim
+# would reset the branch to main and drop the commits the attempt before made on it.
+earlier=$(jq -c '.steps.range.output // empty' "$PANDRA_QUEST_INPUT_FILE")
+if [ -n "$earlier" ]; then
+  printf '%s\n' "$earlier"
+  exit 0
+fi
+start=$(git rev-parse --quiet --verify refs/worktree/quest-start || echo HEAD)
+bash <(git show "$start:quests/ledger.sh") tidy claim
+'''
+
+[[steps]]
+name = "tidy"
+member = "tidier"
+output-schema = "report.json"
+# A blocked report stops the quest before its checks, which would otherwise send the step back until its retries run out.
+ask-user = [{ when = { output.outcome = "blocked" } }]
+prompt = """
+Tidy main's range ${{ steps.range.output.base }}..${{ steps.range.output.end }} as it stands at ${{ steps.range.output.main }}, the commit of main your workspace's branch starts at, and the session that started this quest pushes it.
+
+An answer with `outcome` `blocked` stops the quest before any check runs. Otherwise, when your turn ends, these checks run on your commits, and you are resumed with the output of each one that fails: `fence` refuses a commit after ${{ steps.range.output.main }} that changes the spec, the design, or what your instructions say judges the tidy, other than removing `exclude_re` entries from `.cargo/mutants.toml` and moving the groups a removal leaves out of order, or that adds an ignored test or a skipped mutant, and refuses a HEAD whose `exclude_re` entries break the order the file's comment gives, naming each entry out of place and where it goes; `test` runs `cargo xtask check`, and `pnpm docs:build` when the tidy changed `docs/`; `verify` and `review` come last.
+
+${{ quest.prompt }}
+"""
+
+[[steps.checks]]
+name = "fence"
+rerun = "always"
+run = '''
+# A tidy touches none of the quest's checks, the lints, or the spec, and adds no ignored test or skipped mutant. Of
+# .cargo it only removes exclude_re entries from .cargo/mutants.toml, with the code an equivalent mutant shows has no effect,
+# and moves the groups a removal leaves out of order.
+# An added sleep passes, since bounded polling needs one; the review finds a fixed sleep that stands in for a wait.
+main=$(jq -r '.steps.range.output.main' "$PANDRA_QUEST_INPUT_FILE")
+# An assignment, so a git status that fails stops the script instead of reading as clean.
+status=$(git status --porcelain)
+if [ -n "$status" ]; then echo "Commit or remove every change: the checks read only commits."; exit 1; fi
+fenced=$(git diff --name-only "$main" HEAD -- pandra-guild.toml quests agents xtask .github .config docs/spec docs/design \
+  .cargo ':!.cargo/mutants.toml' Cargo.lock '*Cargo.toml' clippy.toml deny.toml rustfmt.toml rust-toolchain.toml \
+  package.json pnpm-lock.yaml)
+if [ -n "$fenced" ]; then echo "A tidy changes none of these files; put what they need in the report's issues:"; echo "$fenced"; exit 1; fi
+# Every option but exclude_re, as JSON keeps its types, and each exclude_re entry, as TOML parses them, so no layout
+# of the file can hide a changed option or an added entry. Python reads each commit's file from Git itself, as a
+# regular file's bytes, since a link would make cargo-mutants read another file and the shell would drop a NUL byte.
+# An assignment, so a read or a parse that fails stops the script.
+grown=$(python3 -c '
+import json, subprocess, sys, tomllib
+def config(rev):
+    path = ".cargo/mutants.toml"
+    tree = subprocess.run(["git", "ls-tree", rev, "--", path], capture_output=True, check=True, text=True).stdout
+    if not tree.startswith("100644 blob "):
+        return None
+    blob = subprocess.run(["git", "show", f"{rev}:{path}"], capture_output=True, check=True).stdout
+    return tomllib.loads(blob.decode())
+before = config(sys.argv[1])
+after = config("HEAD")
+if after is None:
+    print(".cargo/mutants.toml is no longer a regular file")
+    sys.exit()
+old = before.pop("exclude_re", [])
+new = after.pop("exclude_re", [])
+if json.dumps(before, sort_keys=True) != json.dumps(after, sort_keys=True):
+    print("an option other than exclude_re changed")
+if not isinstance(new, list) or not all(isinstance(entry, str) for entry in new):
+    print("exclude_re is no longer a list of strings")
+    sys.exit()
+for entry in new:
+    if entry not in old:
+        print("an entry added or changed:", entry)
+' "$main")
+if [ -n "$grown" ]; then
+  echo "A tidy only removes exclude_re entries from .cargo/mutants.toml; put what it needs in the report's issues:"
+  echo "$grown"; exit 1
+fi
+# Removing the first entry of a group can move the group out of the order the comment of .cargo/mutants.toml gives,
+# which quests/exclude-order.py checks on HEAD's file. The script is read from the commit of main the claim read,
+# which no commit of the tidier's can change. Assignments, so a read or a parse that fails stops the script.
+order=$(git show "$main:quests/exclude-order.py")
+misplaced=$(git show HEAD:.cargo/mutants.toml | python3 -c "$order")
+if [ -n "$misplaced" ]; then echo "$misplaced"; exit 1; fi
+# Only grep's 1, no line found, is accepted, so a git diff or a grep that fails stops the script instead of approving;
+# -a prints the lines of a patch that holds a NUL byte, which grep would otherwise only report as a binary match.
+added=$(git diff "$main" HEAD -- '*.rs' | { grep -a -E '^\+.*(#\[(cfg_attr\(.*)?ignore|mutants::skip)' || [ $? = 1 ]; })
+if [ -n "$added" ]; then echo "A tidy adds no ignored test and no skipped mutant:"; echo "$added"; exit 1; fi
+'''
+
+[[steps.checks]]
+name = "test"
+needs = ["fence"]
+rerun = "always"
+run = '''
+main=$(jq -r '.steps.range.output.main' "$PANDRA_QUEST_INPUT_FILE")
+if git diff --quiet "$main" HEAD; then echo "The tidy committed nothing."; exit 0; fi
+# nextest prints only the failing tests, with their output after its summary: a long report sent back keeps only its
+# first and last 5,000 characters, which would leave out an output printed where the test failed.
+export NEXTEST_STATUS_LEVEL=fail NEXTEST_FAILURE_OUTPUT=final
+cargo xtask check
+if ! git diff --quiet "$main" HEAD -- docs; then pnpm install --frozen-lockfile --silent; pnpm docs:build; fi
+'''
+
+[[steps.checks]]
+name = "verify"
+member = "verifier"
+needs = ["test"]
+prompt = """
+Verify the tidy of main's range ${{ steps.range.output.base }}..${{ steps.range.output.end }} on a build of HEAD in your workspace. In place of a plan's scenarios, run the baseline and the journeys as pandra-verify's Baseline says, for the diffs `git diff --stat ${{ steps.range.output.base }} ${{ steps.range.output.end }}` and `git diff --stat ${{ steps.range.output.main }} HEAD`. Skip your instructions' step 2: the range's own pull requests settled their scenarios. A step whose output differs from its journey is a finding of one of two kinds, and its `message` says which:
+
+- The tidy's commits (`${{ steps.range.output.main }}..HEAD`) changed the step's output. The finding has `priority` 1, and it keeps `approved` false.
+- The step fails the same way without the tidy's commits, as when they change nothing the step runs or shows: main's binary changed and the journey's text is stale, or main's binary breaks the journey. The finding has `priority` 2, and its `message` also says whether the journey or the binary is wrong, judged by the specification, the authority. The tidy can fix neither, so its triage is `note for later`, and it leaves `approved` true when every finding is of this kind.
+
+Write the transcript under target/verify. Answer in the check's shape: `approved` as your instructions say, each finding's `message` as `V<n> (<rule>) <journey and step>: <expected>, <observed>.` with `priority` 1 unless it is of the second kind above, and the `checked` lines in `notes`.
+"""
+
+[[steps.checks]]
+name = "review"
+member = "reviewer"
+needs = ["verify"]
+prompt = """
+Review the commits ${{ steps.range.output.main }}..HEAD in your workspace as a range of commits, as your instructions say; there is no plan. They tidy main's range ${{ steps.range.output.base }}..${{ steps.range.output.end }} as it stands at ${{ steps.range.output.main }}: merged duplicates, deleted dead code, fixed stale pages, and removed `exclude_re` entries of `.cargo/mutants.toml`. A removed entry, and the code removed with it, is a finding unless it meets one of the two `exclude_re` rows of What to tidy in `agents/tidier/instructions.md`. A tidy must not change what Pandra does, so a commit that changes an output, an error, a flag, or a default is a finding. So is a fixed sleep a test adds in place of a wait, which the fence lets through: a wait polls its condition up to a deadline, or reads a channel. Answer in the check's shape, each finding's `message` as `R<n> (<rule>) <file:line>: <what is wrong>. Fix: <what to change>.`, with `priority` 1 for one that must be fixed and 3 for a note.
+
+Apply each skill below to the part of the review it serves:
+
+- pandra-scope, first, to judge each finding.
+- ponytail-review, for the lean findings and the correctness checks, and pandra-simplify-code in review mode, for duplicates and dead code the commits leave or add.
+- pandra-code-rules and rust-best-practices, for the Rust code the commits change.
+- pandra-testing in review mode, for each test the commits add, change, merge, or delete.
+- pandra-docs-writing in review mode, for each page and skill the commits change.
+
+The tidier's report:
+
+${{ steps.previous.output }}
+"""

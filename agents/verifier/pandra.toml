@@ -1,0 +1,13 @@
+#:schema https://pandra.io/schemas/agent-definition/v0.schema.json
+name = "verifier"
+version = "0.1.0"
+description = "Drives the built pandra binary through the plan's scenarios and the journeys, and reports what a user would see"
+
+[base]
+path = "../base"
+
+[[instructions]]
+path = "instructions.md"
+
+[skills.pandra-verify]
+path = "../../.agents/skills/pandra-verify"

@@ -1,0 +1,15 @@
+#:schema https://pandra.io/schemas/agent-definition/v0.schema.json
+name = "mutation-tester"
+version = "0.1.0"
+description = "Writes tests for the mutants cargo-mutants missed in a pull request main merged"
+
+# The developer's skills, without its instructions, which are for a plan's workstream.
+[base]
+path = "../developer"
+exclude-instructions = true
+
+[[instructions]]
+path = "../base/instructions.md"
+
+[[instructions]]
+path = "instructions.md"

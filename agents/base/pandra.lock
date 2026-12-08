@@ -1,0 +1,9 @@
+version = 1
+
+[[skill]]
+name = "rust-best-practices"
+git = "https://github.com/morganlinton/BeautifulRust"
+path = "skills/rust-best-practices"
+rev = "b9718436d77ee7bcf17cdcb6aa27628feb95d97a"
+revision = "b9718436d77ee7bcf17cdcb6aa27628feb95d97a"
+digest = "sha256:5ca86328956802a8a02a54be9106a03e34684f598d6fc4954d33ce844e904bfb"

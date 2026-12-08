@@ -1,0 +1,113 @@
+#:schema https://pandra.io/schemas/guild/v0.schema.json
+
+# The agents that develop Pandra. The pandra-develop skill runs them through the plan, develop, and docs quests. Each
+# quest is a quest file in its directory under quests/.
+#
+# A member's `preload-skills` names the skills it loads early in most of its runs, which then are in its instructions
+# from the start. A skill a member loads in few runs, or late in a run, stays out, because a preloaded skill is sent
+# with every request of the run.
+
+[members.planner]
+path = "agents/planner"
+preload-skills = [
+  "grilling",
+  "pandra-code-rules",
+  "pandra-docs-writing",
+  "pandra-plan",
+  "pandra-scope",
+  "pandra-spec",
+  "pandra-testing",
+  "pandra-verify",
+  "rust-best-practices",
+  "writing-plans",
+]
+
+[members.developer]
+path = "agents/developer"
+preload-skills = [
+  "pandra-code-rules",
+  "pandra-scope",
+  "pandra-testing",
+  "rust-best-practices",
+  "superpowers:executing-plans",
+  "superpowers:test-driven-development",
+]
+
+[members.reviewer]
+path = "agents/reviewer"
+preload-skills = [
+  "pandra-code-rules",
+  "pandra-docs-writing",
+  "pandra-plan",
+  "pandra-scope",
+  "pandra-simplify-code",
+  "pandra-testing",
+  "ponytail-review",
+  "rust-best-practices",
+]
+
+# The reviewer again, for the second review of a plan and of the develop quest's commits, which leaves the writing and
+# the leanness to the first review, so its preload has no skill for them. It keeps ponytail-review, since Commits step 3
+# of the reviewer's instructions uses its correctness, safety, and load checks in every review of commits.
+[members.second-reviewer]
+path = "agents/reviewer"
+preload-skills = [
+  "pandra-code-rules",
+  "pandra-plan",
+  "pandra-scope",
+  "pandra-testing",
+  "ponytail-review",
+  "rust-best-practices",
+]
+
+# Writes a small change to documentation or instructions, and fixes what the review finds, in the docs quest.
+[members.doc-writer]
+path = "agents/doc-writer"
+preload-skills = ["pandra-docs-writing"]
+
+# The reviewer again, for the review of the docs quest's commits.
+[members.doc-reviewer]
+path = "agents/reviewer"
+preload-skills = ["pandra-docs-writing", "pandra-scope"]
+
+[members.verifier]
+path = "agents/verifier"
+preload-skills = ["pandra-verify"]
+
+[members.security-auditor]
+path = "agents/security-auditor"
+preload-skills = ["security-audit"]
+
+[members.tidier]
+path = "agents/tidier"
+
+# The tests for the mutants cargo-mutants missed in a pull request main merged, in the mutants quest.
+[members.mutation-tester]
+path = "agents/mutation-tester"
+preload-skills = ["pandra-code-rules", "pandra-scope", "pandra-testing", "rust-best-practices"]
+
+# Second reviews on Codex, so that each plan and change is reviewed by two models: `--profile cross-review` on
+# `pandra guild run` and `pandra quest run`.
+[profiles.cross-review.members.second-reviewer]
+harness = "codex"
+effort = "high"
+
+# The spec and the plan of a piece of work, reviewed.
+[quests.plan]
+path = "quests/plan"
+
+# A workstream of a plan, a small change, or a work's close, checked and reviewed.
+[quests.develop]
+path = "quests/develop"
+
+# A small change to documentation or instructions, written and reviewed.
+[quests.docs]
+path = "quests/docs"
+
+# Duplicates, dead code, and stale pages in the pull requests main merged (quests/tidy/README.md).
+[quests.tidy]
+path = "quests/tidy"
+
+# cargo-mutants on each pull request main merged, and tests for the mutants it missed (quests/mutants/README.md).
+[quests.mutants]
+path = "quests/mutants"

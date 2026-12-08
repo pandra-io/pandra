@@ -1,0 +1,15 @@
+#:schema https://pandra.io/schemas/agent-definition/v0.schema.json
+name = "tidier"
+version = "0.1.0"
+description = "Merges duplicates, deletes dead code, and fixes stale pages in the pull requests main merged, without changing what Pandra does"
+
+# The developer's skills, without its instructions, which are for a plan's workstream.
+[base]
+path = "../developer"
+exclude-instructions = true
+
+[[instructions]]
+path = "../base/instructions.md"
+
+[[instructions]]
+path = "instructions.md"

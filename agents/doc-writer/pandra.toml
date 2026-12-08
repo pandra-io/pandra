@@ -1,0 +1,22 @@
+#:schema https://pandra.io/schemas/agent-definition/v0.schema.json
+name = "doc-writer"
+version = "0.1.0"
+description = "Writes a small change to Pandra's documentation or instructions, and fixes what the reviews find"
+
+[base]
+path = "../base"
+
+[[instructions]]
+path = "instructions.md"
+
+[skills.pandra-docs-writing]
+path = "../../.agents/skills/pandra-docs-writing"
+
+[skills.pandra-spec]
+path = "../../.agents/skills/pandra-spec"
+
+[skills.pandra-plan]
+path = "../../.agents/skills/pandra-plan"
+
+[skills.pandra-verify]
+path = "../../.agents/skills/pandra-verify"

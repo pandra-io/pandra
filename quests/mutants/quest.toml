@@ -1,0 +1,214 @@
+#:schema https://pandra.io/schemas/quest/v0.schema.json
+
+# The mutants run (quests/mutants/README.md). Its scripts are read from the checkout the quest starts in,
+# out of the mutation tester's reach.
+description = "Run cargo-mutants on the next pull request main merged that the ledger has no row for, and write tests for the mutants it missed."
+
+[[steps]]
+name = "range"
+output-schema = "range.json"
+run = '''
+# quests/ledger.sh claims the next pull request of main in the mutants' ledger and moves the workspace's branch to
+# the commit of main it read. A resume runs an unfinished step again, and after the claim the workspace is at the
+# commit of main the claim read, whose copy of the script can differ from the one the quest started with, so the step
+# runs the copy of the commit the claim started at, which the claim keeps in refs/worktree/quest-start before it moves
+# HEAD.
+# A later attempt, after a message carried the completed quest out again, keeps the range it claimed: a claim
+# would reset the branch to main and drop the commits the attempt before made on it.
+earlier=$(jq -c '.steps.range.output // empty' "$PANDRA_QUEST_INPUT_FILE")
+if [ -n "$earlier" ]; then
+  printf '%s\n' "$earlier"
+  exit 0
+fi
+start=$(git rev-parse --quiet --verify refs/worktree/quest-start || echo HEAD)
+bash <(git show "$start:quests/ledger.sh") mutants claim
+'''
+
+[[steps]]
+name = "missed"
+next = [{ when = { output = "None." }, to = "end" }]
+run = '''
+# cargo-mutants on the pull request at the range's end, into mutants.out; the output is the mutants no test caught or
+# that timed out. The step then moves the workspace back to main, where the mutation tester writes its tests.
+# A later attempt, after a message carried the completed quest out again, keeps the list it found: a reset to the
+# range's end would drop the commits the attempt before made on main, and a scan there would find the same list.
+earlier=$(jq -r '.steps.missed.output // empty' "$PANDRA_QUEST_INPUT_FILE")
+if [ -n "$earlier" ]; then
+  printf '%s\n' "$earlier"
+  exit 0
+fi
+base=$(jq -r '.steps.range.output.base' "$PANDRA_QUEST_INPUT_FILE")
+end=$(jq -r '.steps.range.output.end' "$PANDRA_QUEST_INPUT_FILE")
+main=$(jq -r '.steps.range.output.main' "$PANDRA_QUEST_INPUT_FILE")
+# Each reset below moves HEAD with git reset --hard, and a resume runs this step again without the claim, so it
+# refuses on any branch but the quest's own, in a worktree with changes, when git status fails, and at a commit that
+# is neither the range's end, where a scan stopped, nor main, where the claim left it. A detached HEAD fails
+# symbolic-ref, which refuses too. Untracked files are listed whatever status.showUntrackedFiles says, since a reset
+# overwrites one at a path the other commit tracks.
+guard() {
+  local branch status head
+  if ! branch=$(git symbolic-ref --quiet HEAD) || [ "$branch" != "refs/heads/pandra/${PANDRA_QUEST_ID:0:12}" ] ||
+    ! status=$(git status --porcelain --untracked-files=normal) || [ -n "$status" ] || ! head=$(git rev-parse HEAD) ||
+    { [ "$head" != "$end" ] && [ "$head" != "$main" ]; }; then
+    echo "The missed step moves the workspace's branch: it must be the quest's own and clean, at the range's end or main." >&2
+    exit 1
+  fi
+}
+guard
+git reset --quiet --hard "$end"
+# --iterate skips the mutants a run of this step that stopped part way already caught or found unviable,
+# since cargo-mutants writes each outcome to mutants.out as it finishes. Exit 2 (a mutant missed) and 3 (one timed out) are results.
+# The diff is taken on its own line, so a git diff that fails stops the script instead of reading as an empty diff.
+diff=$(git diff "$base" "$end" -- crates)
+# quests/mutants/stop-leftovers.sh stops the processes the scan's tests leave running. It is read from the commit the
+# claim started at, as the range step reads the ledger's script, since the range's end can lack it, and through an
+# assignment, so a read that fails stops the script instead of running an empty one.
+start=$(git rev-parse --verify refs/worktree/quest-start)
+stop=$(git show "$start:quests/mutants/stop-leftovers.sh")
+bash -c "$stop" stop-leftovers.sh cargo mutants --iterate --in-diff <(printf '%s' "${diff:+$diff$'\n'}") --timeout 300 >&2 ||
+  case $? in 2 | 3) ;; *) exit 1 ;; esac
+# A pull request without mutants leaves no list, so only the lists there are read, and a read that fails stops the script.
+lists=()
+for list in mutants.out/missed.txt mutants.out/timeout.txt; do if [ -e "$list" ]; then lists+=("$list"); fi; done
+missed=$(cat /dev/null "${lists[@]}")
+# cargo-mutants builds in a copy of the tree, so the worktree is as the scan found it unless someone changed it since.
+guard
+git reset --quiet --hard "$main"
+if [ -n "$missed" ]; then echo "$missed"; else echo "None."; fi
+'''
+
+[[steps]]
+name = "write"
+member = "mutation-tester"
+output-schema = "report.json"
+# A blocked report stops the quest before its checks, which would otherwise report the mutant it names each round
+# until the send-backs run out.
+ask-user = [{ when = { output.outcome = "blocked" } }]
+prompt = """
+Give each mutant below a test or an entry, for the pull request main merged as the range ${{ steps.range.output.base }}..${{ steps.range.output.end }}. Your workspace's branch starts at ${{ steps.range.output.main }}, the commit of main the run claimed it from, which holds it, and the session that started this quest pushes it. These are the mutants cargo-mutants missed or that timed out at the range's end, and mutants.out in your workspace holds that run, so their lines and columns, and its diffs, are the end's:
+
+${{ steps.missed.output }}
+
+A mutant whose code no input reaches gets an `Equivalent:` entry, as your instructions' Mutants section says: the tidy quest later deletes the code such an entry names, and the entry with it. An answer with `outcome` `blocked` stops the quest before any check runs.
+
+Otherwise, when your turn ends, these checks run on your commits, and you are resumed with the output of each one that fails: `fence` refuses a commit after ${{ steps.range.output.main }} that changes a file outside `crates/` and `.cargo/mutants.toml`, a `Cargo.toml`, or an option of `.cargo/mutants.toml` other than `exclude_re`, or that adds an ignored test or a skipped mutant, and refuses a HEAD whose `exclude_re` entries break the order the file's comment gives, naming each entry out of place and where it goes; `test` runs `cargo xtask check`; `mutants` runs cargo-mutants on HEAD for the mutants above, found by their names with any line and column, and lists each one still missed or timed out; `review` reads your commits last, and treats a change to code other than tests, a removed or weakened test, and a fixed sleep in place of a wait, as a finding.
+
+${{ quest.prompt }}
+"""
+
+[[steps.checks]]
+name = "fence"
+rerun = "always"
+run = '''
+# The mutation tester changes only tests, the test-support crate, and exclude_re, and adds no ignored test or skipped mutant.
+# An added sleep passes, since bounded polling needs one; the review finds a fixed sleep that stands in for a wait.
+main=$(jq -r '.steps.range.output.main' "$PANDRA_QUEST_INPUT_FILE")
+# An assignment, so a git status that fails stops the script instead of reading as clean.
+status=$(git status --porcelain)
+if [ -n "$status" ]; then echo "Commit or remove every change: the checks read only commits."; exit 1; fi
+# One assignment each, so either git diff that fails stops the script.
+outside=$(git diff --name-only "$main" HEAD -- . ':!crates' ':!.cargo/mutants.toml')
+manifests=$(git diff --name-only "$main" HEAD -- '*Cargo.toml')
+if [ -n "$outside$manifests" ]; then
+  echo "A mutants run changes only tests and .cargo/mutants.toml; put what these files need in the report's issues:"
+  printf '%s\n' "$outside" "$manifests" | sort -u | sed '/^$/d'; exit 1
+fi
+# Every option but exclude_re, as TOML parses them, so no layout of the file can hide a changed option.
+options() { python3 -c 'import json, sys, tomllib; d = tomllib.loads(sys.stdin.read()); d.pop("exclude_re", None); print(json.dumps(d, sort_keys=True))'; }
+# Assignments, so a read or a parse that fails stops the script instead of comparing two empty strings.
+before=$(git show "$main:.cargo/mutants.toml" | options)
+after=$(options < .cargo/mutants.toml)
+if [ "$before" != "$after" ]; then
+  echo "A mutants run changes only the exclude_re list of .cargo/mutants.toml."; exit 1
+fi
+# The order the comment of .cargo/mutants.toml gives, which quests/exclude-order.py checks on HEAD's file. The script
+# is read from the commit of main the claim read, which no commit of the mutation tester's can change. Assignments, so
+# a read or a parse that fails stops the script.
+order=$(git show "$main:quests/exclude-order.py")
+misplaced=$(git show HEAD:.cargo/mutants.toml | python3 -c "$order")
+if [ -n "$misplaced" ]; then echo "$misplaced"; exit 1; fi
+# Only grep's 1, no line found, is accepted, so a git diff or a grep that fails stops the script instead of approving;
+# -a prints the lines of a patch that holds a NUL byte, which grep would otherwise only report as a binary match.
+added=$(git diff "$main" HEAD -- '*.rs' | { grep -a -E '^\+.*(#\[(cfg_attr\(.*)?ignore|mutants::skip)' || [ $? = 1 ]; })
+if [ -n "$added" ]; then echo "A mutants run adds no ignored test and no skipped mutant:"; echo "$added"; exit 1; fi
+'''
+
+[[steps.checks]]
+name = "test"
+needs = ["fence"]
+rerun = "always"
+run = '''
+main=$(jq -r '.steps.range.output.main' "$PANDRA_QUEST_INPUT_FILE")
+if git diff --quiet "$main" HEAD; then echo "The mutants run committed nothing."; exit 0; fi
+# nextest prints only the failing tests, with their output after its summary: a long report sent back keeps only its
+# first and last 5,000 characters, which would leave out an output printed where the test failed.
+export NEXTEST_STATUS_LEVEL=fail NEXTEST_FAILURE_OUTPUT=final
+cargo xtask check
+'''
+
+[[steps.checks]]
+name = "mutants"
+needs = ["test"]
+rerun = "always"
+run = '''
+# cargo-mutants on HEAD for the mutants the missed step listed, found by their names: their lines and columns are the
+# range's end's, and main's code can sit elsewhere, so each name becomes a --re with its first :LINE:COL made \d+:\d+.
+# Every other character the regex syntax reads is escaped with a backslash, so the name matches only itself.
+# cargo-mutants 27.1 applies no --re to a struct-field deletion, so --file keeps the run to the listed files, whose own
+# struct-field mutants still run, and only the listed names are reported.
+# Its output goes to a log, which names those other mutants too, and only a run that fails shows the log's tail.
+# No --iterate, so the check reads no earlier run a member could write and tests every listed mutant each round,
+# in a directory of its own, which leaves mutants.out holding the missed step's scan.
+missed=$(jq -r '.steps.missed.output' "$PANDRA_QUEST_INPUT_FILE")
+names=$(sed -E 's/:[0-9]+:[0-9]+: /: /' <<< "$missed")
+files=$(cut -d: -f1 <<< "$missed" | sort -u)
+args=()
+while IFS= read -r name; do
+  pattern=$(sed -E 's/[][\\.+*?()|{}^$#&~-]/\\&/g; s/:[0-9]+:[0-9]+: /:\\d+:\\d+: /' <<< "$name")
+  args+=(--re "^$pattern\$")
+done <<< "$missed"
+while IFS= read -r file; do args+=(--file "$file"); done <<< "$files"
+# cargo-mutants creates the --output directory but not its parent, and a workspace no build ran in has no target.
+mkdir -p target/mutants-check
+log=target/mutants-check/cargo-mutants.log
+# Exit 2 (a mutant missed) and 3 (one timed out) are results; a listed mutant HEAD no longer has gives 0.
+# quests/mutants/stop-leftovers.sh stops the processes the scan's tests leave running. It is read from the commit of
+# main the claim read, as the fence reads its script, since the mutation tester can move refs/worktree/quest-start,
+# and through an assignment, so a read that fails stops the script instead of running an empty one.
+main=$(jq -r '.steps.range.output.main' "$PANDRA_QUEST_INPUT_FILE")
+stop=$(git show "$main:quests/mutants/stop-leftovers.sh")
+bash -c "$stop" stop-leftovers.sh cargo mutants "${args[@]}" --output target/mutants-check --timeout 300 > "$log" 2>&1 ||
+  case $? in 2 | 3) ;; *) tail -n 100 "$log"; exit 1 ;; esac
+# Only the lists cargo-mutants wrote are read, and a read that fails stops the script.
+lists=()
+for list in target/mutants-check/mutants.out/missed.txt target/mutants-check/mutants.out/timeout.txt; do if [ -e "$list" ]; then lists+=("$list"); fi; done
+found=$(cat /dev/null "${lists[@]}")
+# Only a listed name, compared without its line and column, is reported: not a struct-field mutant --file let in.
+still=$(awk 'NR == FNR { listed[$0]; next } { name = $0; sub(/:[0-9]+:[0-9]+: /, ": ", name); if (name in listed) print }' <(printf '%s\n' "$names") <(printf '%s\n' "$found"))
+if [ -n "$still" ]; then
+  echo "The tests miss these mutants, or time out on them: give each a test, or exclude it in .cargo/mutants.toml as its comment says."
+  echo "$still"; exit 1
+fi
+'''
+
+[[steps.checks]]
+name = "review"
+member = "reviewer"
+needs = ["mutants"]
+prompt = """
+Review the commits ${{ steps.range.output.main }}..HEAD in your workspace as a range of commits, as your instructions say; there is no plan. They answer the mutants cargo-mutants missed or that timed out at the range's end in the pull request main merged as the range ${{ steps.range.output.base }}..${{ steps.range.output.end }}, each with a test, new or a row or assertion added to an existing test, or with an entry in the `exclude_re` list of `.cargo/mutants.toml`. These are findings: a change to code other than tests; a removed or weakened existing test, row, assertion, or shared fixture, since it can stop a test catching a mutant it caught before; a fixed sleep a test adds in place of a wait, which polls its condition up to a deadline or reads a channel, since the fence lets the sleep through; an entry whose comment neither shows the mutant equivalent nor cites the rule that rules its test out; and a mutant of the list below that the commits do not answer and the report's `summary` does not name as gone from ${{ steps.range.output.main }}, caught there, or excluded there by an `exclude_re` entry. cargo-mutants' run at the range's end is in mutants.out in your workspace, and the mutants check's last run on HEAD in target/mutants-check/mutants.out. Answer in the check's shape, each finding's `message` as `R<n> (<rule>) <file:line>: <what is wrong>. Fix: <what to change>.`, with `priority` 1 for one that must be fixed and 3 for a note.
+
+Apply each skill below to the part of the review it serves:
+
+- pandra-scope, first, to judge each finding.
+- pandra-testing in review mode, for each test the commits add or change, and each entry they add to `.cargo/mutants.toml`.
+- pandra-code-rules and rust-best-practices, for the Rust code the commits change.
+
+The mutants:
+
+${{ steps.missed.output }}
+
+The mutation tester's report:
+
+${{ steps.previous.output }}
+"""

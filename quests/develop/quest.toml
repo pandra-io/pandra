@@ -1,0 +1,157 @@
+#:schema https://pandra.io/schemas/quest/v0.schema.json
+
+# A workstream of a plan, a small change, or a work's close. The developer's questions, and a block, stop the quest for
+# the owner before the checks, and the owner's answer continues the developer's session. `test`, the reviews, and the
+# audit start side by side; the verifier waits for `test`, since both build the workspace's `target/debug/pandra` with
+# different features, and `test` can clean the workspace's build output when the disk runs low. The reviews and the
+# audit run in every round, because one that approved beside a failing check has not seen the developer's fix.
+description = "Carry out a workstream, a small change, or a work's close on its branch: `test`, the verifier, two reviewers, and the security auditor check the developer's commits, and the developer fixes what they find."
+
+# A new worktree has no `node_modules`, without which the developer's `pnpm docs:build` fails. `test` installs them
+# itself, since the range can change the lockfile.
+[[steps]]
+name = "prepare"
+run = "pnpm install --frozen-lockfile"
+
+[[steps]]
+name = "develop"
+member = "developer"
+output-schema = "report.json"
+max-retries = 3
+ask-user = [
+  { when = { output.status = "questions" } },
+  { when = { output.status = "blocked" } },
+]
+prompt = """
+${{ quest.prompt }}
+
+The workspace is the work's branch, and it can hold what an earlier run of this request committed or left uncommitted: run `git status` and `git log --oneline BASE..HEAD` first, and go on from there.
+
+An answer with `status` `questions` or `blocked` stops the quest for the owner before any check runs, and the owner's answers come back to this session.
+
+When you answer `done`, checks run on your pushed commits: `test`, the check of the pandra-code-rules skill on a clean tree whose HEAD is your report's `head`, with `review`, `second-review`, and `audit` beside it, and `verify` once `test` has passed. You are resumed with the findings of those that ask for changes, as your instructions' Fix says: answer each in `handled` by its check's name and id, such as `review:R3`, and a failed `test` as `test`. Put each finding whose `triage` is `ask the owner` to the owner as a question that names the finding's id, and answer `questions`. The checks read only your last answer, so the `done` answer after the owner's answers lists every finding of the last checks in `handled`, those an earlier answer gave included. A test that fails in `test`, that your change does not reach, and that passes when you run it again is flaky: answer `kept` with its name, and the main session files it.
+"""
+
+[[steps.checks]]
+name = "test"
+rerun = "always"
+run = '''
+# The checks and the reviews read commits only, on the work's branch. A detached HEAD is reported first, so that
+# no commit is made where the branch would leave it behind.
+if ! git symbolic-ref -q HEAD > /dev/null; then
+  head=$(git rev-parse HEAD)
+  echo "HEAD is detached at $head. Check out the work's branch, and bring onto it the commits only $head has, which this lists:"
+  echo "  git log --oneline <branch>..$head"
+  exit 1
+fi
+# An assignment, so a git status that fails stops the script instead of reading as clean.
+changes=$(git status --porcelain)
+if [ -n "$changes" ]; then echo "Commit or remove every change:"; git status --short; exit 1; fi
+# The reviews look for the commit the report's `head` names, so a `head` other than HEAD, such as a hash whose end was
+# filled in after reading `git log --oneline`, sends them to a commit that is not there. An empty `head`, which the
+# report's schema gives when nothing was committed, passes only while HEAD is the BASE the request's `BASE:` line
+# names. jq compares the value itself, since a command substitution would drop a trailing newline.
+head=$(git rev-parse HEAD)
+prompt=$(jq -r '.quest.prompt' "$PANDRA_QUEST_INPUT_FILE")
+start=$(sed -nE '/^BASE: /{s/^BASE: ([0-9a-f]{7,40})\.( .*)?$/\1/p;q;}' <<< "$prompt")
+unchanged=false
+if [ -n "$start" ] && [ "${head#"$start"}" != "$head" ]; then unchanged=true; fi
+matches=$(jq --arg head "$head" --argjson unchanged "$unchanged" \
+  '.steps.previous.output | .status != "done" or .head == $head or (.head == "" and $unchanged)' "$PANDRA_QUEST_INPUT_FILE")
+if [ "$matches" != true ]; then
+  reported=$(jq -c '.steps.previous.output.head' "$PANDRA_QUEST_INPUT_FILE")
+  echo "The report's head is $reported, but HEAD is $head. Answer with head copied from what this prints after your last push:"
+  echo "  git rev-parse HEAD"
+  exit 1
+fi
+# A temporary directory of this check's own, apart from /tmp, where the reviews beside it and other agents leave files.
+TMPDIR=$(mktemp -d /var/tmp/pandra-check.XXXXXX)
+export TMPDIR
+trap 'rm -rf "$TMPDIR"' EXIT
+# nextest prints only the failing tests, with their output after its summary: a long report sent back keeps only its
+# first and last 5,000 characters, which would leave out an output printed where the test failed.
+export NEXTEST_STATUS_LEVEL=fail NEXTEST_FAILURE_OUTPUT=final
+cargo xtask check
+# An assignment, so a merge base that cannot be found stops the script instead of passing git diff an empty commit.
+base=$(git merge-base HEAD origin/main)
+if ! git diff --quiet "$base" HEAD -- docs; then pnpm install --frozen-lockfile --silent; pnpm docs:build; fi
+'''
+
+[[steps.checks]]
+name = "verify"
+member = "verifier"
+needs = ["test"]
+rerun = "always"
+output-schema = "findings.json"
+prompt = """
+The developer's report:
+
+${{ steps.previous.output }}
+
+Answer at once with `approved` true and no findings, with the reason in `checked`, when the range BASE..HEAD changes nothing that a user's command does or prints, and the plan, when the work below has one, has no scenario for this workstream.
+
+Otherwise verify the range as your instructions say, with BASE, the plan, and the workstream as the work below gives them:
+
+- Run `H launch` with no `CARGO_TARGET_DIR`: it builds the workspace as it is, its HEAD on the work's branch, in the workspace's `target`, where the reviews and the audit beside you can also build.
+- Start each run directory in a temporary directory of its own, outside any repository, as `RUN=$(TMPDIR=$(mktemp -d /var/tmp/pandra-verify.XXXXXX) H launch)`: the reviews and the audit beside you, and other agents, leave files under `/tmp`.
+- Write the transcript under `target/verify/`, so the workspace stays clean for the next check.
+
+In a later turn, after the developer's fixes, go on as your instructions' step 3 says.
+
+The work:
+
+${{ quest.prompt }}
+"""
+
+[[steps.checks]]
+name = "review"
+member = "reviewer"
+rerun = "always"
+output-schema = "findings.json"
+prompt = """
+The developer's report:
+
+${{ steps.previous.output }}
+
+Review the commits BASE..HEAD in your workspace as your instructions say, with BASE, the plan, and the findings handed on as the work below gives them. `test` builds and tests in the workspace's `target` while you run, so before your first `cargo` command make a scratch directory of this check's own, `mktemp -d /tmp/pandra-review.XXXXXX`, run every `cargo` command and every `launch`, `doctor`, and `servers` of the pandra-verify skill's helper, a subagent's too, with `CARGO_TARGET_DIR` set to it, and remove it before you answer. A finding whose `triage` is `ask the owner` holds back `approved` as a `fix now` one does, so that the developer puts it to the owner; once the work below gives the owner's answer, triage it again by that answer. In a later turn, re-review the commits since the one you checked last as A re-review says: the developer answers your findings in `handled` as `review:R<n>`.
+
+The work:
+
+${{ quest.prompt }}
+"""
+
+[[steps.checks]]
+name = "second-review"
+member = "second-reviewer"
+rerun = "always"
+output-schema = "findings.json"
+prompt = """
+The developer's report:
+
+${{ steps.previous.output }}
+
+You are the second reviewer, as your instructions' The second review says. Review the commits BASE..HEAD in your workspace as your instructions say, with BASE, the plan, and the findings handed on as the work below gives them. `test` builds and tests in the workspace's `target` while you run, so before your first `cargo` command make a scratch directory of this check's own, `mktemp -d /tmp/pandra-second-review.XXXXXX`, run every `cargo` command and every `launch`, `doctor`, and `servers` of the pandra-verify skill's helper, a subagent's too, with `CARGO_TARGET_DIR` set to it, and remove it before you answer. A finding whose `triage` is `ask the owner` holds back `approved` as a `fix now` one does, so that the developer puts it to the owner; once the work below gives the owner's answer, triage it again by that answer. In a later turn, re-review the commits since the one you checked last as A re-review says: the developer answers your findings in `handled` as `second-review:R<n>`.
+
+The work:
+
+${{ quest.prompt }}
+"""
+
+[[steps.checks]]
+name = "audit"
+member = "security-auditor"
+rerun = "always"
+output-schema = "findings.json"
+prompt = """
+The developer's report:
+
+${{ steps.previous.output }}
+
+Answer at once with `approved` true and no findings, with the reason in `checked`, when the plan's Security units name none in this workstream, or the work below has no `Plan:` line, as a small change has none, and the range BASE..HEAD adds or changes no boundary that such a unit would name.
+
+Otherwise audit the range as your instructions say, for the work and the workstream below. `test` builds and tests in the workspace's `target` while you run, so before your first `cargo` command make a scratch directory of this check's own, `mktemp -d /tmp/pandra-audit.XXXXXX`, run every `cargo` command and every `launch`, `doctor`, and `servers` of the pandra-verify skill's helper, a subagent's too, with `CARGO_TARGET_DIR` set to it, and remove it before you answer. In a later turn, check the commits since the one you audited last, or audit the range in full when you answered at once before: the developer answers your findings in `handled` as `audit:S<n>`.
+
+The work:
+
+${{ quest.prompt }}
+"""

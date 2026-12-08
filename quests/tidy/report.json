@@ -1,0 +1,48 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Report of a tidy",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["outcome", "summary", "issues", "rulings", "feedback"],
+  "properties": {
+    "outcome": {
+      "enum": ["clean", "changed", "blocked"],
+      "description": "clean: nothing needed a change; changed: the tidy committed fixes; blocked: something outside the tidy stops it, said in summary."
+    },
+    "summary": {"type": "string", "description": "What the tidy changed and what it left, in a few lines."},
+    "issues": {
+      "type": "array",
+      "description": "Issues for the session that started the tidy to file: what the tidy found and does not fix.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["label", "title", "body"],
+        "properties": {
+          "label": {
+            "enum": ["flaky", "bug", "reflect"],
+            "description": "flaky: a test that fails at times; bug: a behavior or a spec that is wrong; reflect: a skill, rule, or check to reconsider."
+          },
+          "title": {"type": "string"},
+          "body": {"type": "string", "description": "The evidence and the command that shows it."}
+        }
+      }
+    },
+    "rulings": {"type": "array", "description": "Ruling: <what> - <why> - <cost if wrong>", "items": {"type": "string"}},
+    "feedback": {
+      "type": "array",
+      "description": "What got in your way during this call, outside the work itself: Pandra, your instructions or a skill, the prompt, or the machine. Empty when nothing did.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["about", "where", "what", "cost", "suggestion"],
+        "properties": {
+          "about": {"enum": ["pandra", "instructions", "prompt", "environment"]},
+          "where": {"type": "string", "description": "The command, option, file, skill section, or prompt item."},
+          "what": {"type": "string", "description": "What happened, quoting the message when there was one."},
+          "cost": {"type": "string", "description": "What it cost: a retry, a workaround, a guess, or time."},
+          "suggestion": {"type": "string", "description": "What would have helped."}
+        }
+      }
+    }
+  }
+}
