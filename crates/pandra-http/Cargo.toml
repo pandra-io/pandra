@@ -1,0 +1,30 @@
+[package]
+name = "pandra-http"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+http.workspace = true
+hyper-util = { workspace = true, features = ["client-proxy"] } # the proxy matcher reqwest itself uses for these variables, already compiled because reqwest enables it
+pandra-fs.workspace = true
+reqwest.workspace = true
+rustls.workspace = true
+rustls-pki-types.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+webpki-root-certs.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+rustls-platform-verifier.workspace = true
+security-framework.workspace = true
+
+[dev-dependencies]
+pandra-test-support.workspace = true
+
+[lints]
+workspace = true
