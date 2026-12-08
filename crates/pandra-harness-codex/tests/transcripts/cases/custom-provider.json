@@ -1,0 +1,76 @@
+{
+  "config": [
+    "model_providers.mock={name=\"Mock\",base_url=\"<mock>\",wire_api=\"responses\"}",
+    "model_provider=\"mock\""
+  ],
+  "runs": [
+    {
+      "client": [
+        {
+          "send": {
+            "id": 1,
+            "method": "initialize",
+            "params": {
+              "clientInfo": {
+                "name": "pandra",
+                "version": "0.0.0"
+              },
+              "capabilities": {
+                "experimentalApi": false,
+                "optOutNotificationMethods": [
+                  "item/agentMessage/delta",
+                  "item/reasoning/summaryTextDelta",
+                  "item/reasoning/textDelta",
+                  "item/commandExecution/outputDelta",
+                  "turn/diff/updated"
+                ]
+              }
+            }
+          },
+          "wait": {
+            "id": 1
+          }
+        },
+        {
+          "send": {
+            "method": "initialized"
+          }
+        },
+        {
+          "send": {
+            "id": 2,
+            "method": "account/read",
+            "params": {
+              "refreshToken": false
+            }
+          }
+        },
+        {
+          "send": {
+            "id": 3,
+            "method": "thread/start",
+            "params": {
+              "cwd": null,
+              "model": null,
+              "approvalPolicy": "on-request",
+              "approvalsReviewer": "auto_review",
+              "sandbox": "workspace-write",
+              "config": null
+            }
+          },
+          "wait": [
+            {
+              "id": 2
+            },
+            {
+              "id": 3
+            }
+          ],
+          "capture": {
+            "thread": "result.thread.id"
+          }
+        }
+      ]
+    }
+  ]
+}

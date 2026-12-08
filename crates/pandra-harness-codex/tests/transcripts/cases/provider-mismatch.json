@@ -1,0 +1,214 @@
+{
+  "setup": {
+    "login": true
+  },
+  "config": [
+    "openai_base_url=\"<mock>\""
+  ],
+  "script": [
+    {
+      "events": [
+        {
+          "type": "response.created",
+          "response": {
+            "id": "resp_1"
+          }
+        },
+        {
+          "type": "response.output_item.done",
+          "item": {
+            "type": "message",
+            "role": "assistant",
+            "id": "msg_resp_1",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Hi there"
+              }
+            ]
+          }
+        },
+        {
+          "type": "response.completed",
+          "response": {
+            "id": "resp_1",
+            "usage": {
+              "input_tokens": 100,
+              "input_tokens_details": null,
+              "output_tokens": 5,
+              "output_tokens_details": null,
+              "total_tokens": 105
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "record": false,
+      "client": [
+        {
+          "send": {
+            "id": 1,
+            "method": "initialize",
+            "params": {
+              "clientInfo": {
+                "name": "pandra",
+                "version": "0.0.0"
+              },
+              "capabilities": {
+                "experimentalApi": false,
+                "optOutNotificationMethods": [
+                  "item/agentMessage/delta",
+                  "item/reasoning/summaryTextDelta",
+                  "item/reasoning/textDelta",
+                  "item/commandExecution/outputDelta",
+                  "turn/diff/updated"
+                ]
+              }
+            }
+          },
+          "wait": {
+            "id": 1
+          }
+        },
+        {
+          "send": {
+            "method": "initialized"
+          }
+        },
+        {
+          "send": {
+            "id": 2,
+            "method": "account/read",
+            "params": {
+              "refreshToken": false
+            }
+          }
+        },
+        {
+          "send": {
+            "id": 3,
+            "method": "thread/start",
+            "params": {
+              "cwd": null,
+              "model": null,
+              "approvalPolicy": "on-request",
+              "approvalsReviewer": "auto_review",
+              "sandbox": "workspace-write",
+              "config": null
+            }
+          },
+          "wait": [
+            {
+              "id": 2
+            },
+            {
+              "id": 3
+            }
+          ],
+          "capture": {
+            "thread": "result.thread.id"
+          }
+        },
+        {
+          "send": {
+            "id": 4,
+            "method": "turn/start",
+            "params": {
+              "threadId": "${thread}",
+              "input": [
+                {
+                  "type": "text",
+                  "text": "Say hi",
+                  "text_elements": []
+                }
+              ],
+              "clientUserMessageId": "5a5a5a5a-0000-4000-8000-000000000004",
+              "effort": null,
+              "outputSchema": null
+            }
+          },
+          "wait": [
+            {
+              "id": 4
+            },
+            {
+              "method": "turn/completed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "config": [
+        "model_providers.mock={name=\"Mock\",base_url=\"<mock>\",wire_api=\"responses\"}",
+        "model_provider=\"mock\""
+      ],
+      "client": [
+        {
+          "send": {
+            "id": 1,
+            "method": "initialize",
+            "params": {
+              "clientInfo": {
+                "name": "pandra",
+                "version": "0.0.0"
+              },
+              "capabilities": {
+                "experimentalApi": false,
+                "optOutNotificationMethods": [
+                  "item/agentMessage/delta",
+                  "item/reasoning/summaryTextDelta",
+                  "item/reasoning/textDelta",
+                  "item/commandExecution/outputDelta",
+                  "turn/diff/updated"
+                ]
+              }
+            }
+          },
+          "wait": {
+            "id": 1
+          }
+        },
+        {
+          "send": {
+            "method": "initialized"
+          }
+        },
+        {
+          "send": {
+            "id": 2,
+            "method": "account/read",
+            "params": {
+              "refreshToken": false
+            }
+          }
+        },
+        {
+          "send": {
+            "id": 3,
+            "method": "thread/resume",
+            "params": {
+              "threadId": "${thread}",
+              "excludeTurns": true,
+              "approvalPolicy": "on-request",
+              "approvalsReviewer": "auto_review",
+              "sandbox": "workspace-write",
+              "config": null
+            }
+          },
+          "wait": [
+            {
+              "id": 2
+            },
+            {
+              "id": 3
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

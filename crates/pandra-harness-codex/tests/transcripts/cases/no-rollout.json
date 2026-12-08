@@ -1,0 +1,75 @@
+{
+  "setup": {
+    "login": true
+  },
+  "config": [
+    "openai_base_url=\"<mock>\""
+  ],
+  "runs": [
+    {
+      "client": [
+        {
+          "send": {
+            "id": 1,
+            "method": "initialize",
+            "params": {
+              "clientInfo": {
+                "name": "pandra",
+                "version": "0.0.0"
+              },
+              "capabilities": {
+                "experimentalApi": false,
+                "optOutNotificationMethods": [
+                  "item/agentMessage/delta",
+                  "item/reasoning/summaryTextDelta",
+                  "item/reasoning/textDelta",
+                  "item/commandExecution/outputDelta",
+                  "turn/diff/updated"
+                ]
+              }
+            }
+          },
+          "wait": {
+            "id": 1
+          }
+        },
+        {
+          "send": {
+            "method": "initialized"
+          }
+        },
+        {
+          "send": {
+            "id": 2,
+            "method": "account/read",
+            "params": {
+              "refreshToken": false
+            }
+          }
+        },
+        {
+          "send": {
+            "id": 3,
+            "method": "thread/resume",
+            "params": {
+              "threadId": "01a1d1f0-0000-7000-8000-000000000000",
+              "excludeTurns": true,
+              "approvalPolicy": "on-request",
+              "approvalsReviewer": "auto_review",
+              "sandbox": "workspace-write",
+              "config": null
+            }
+          },
+          "wait": [
+            {
+              "id": 2
+            },
+            {
+              "id": 3
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

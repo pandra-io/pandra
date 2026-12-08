@@ -1,0 +1,388 @@
+{
+  "setup": {
+    "login": true
+  },
+  "config": [
+    "openai_base_url=\"<mock>\"",
+    "features.request_permissions_tool=true",
+    "features.default_mode_request_user_input=true",
+    "mcp_servers.elicit={command=\"python3\",args=[\"-I\",\"<tools>/elicit_mcp.py\"]}"
+  ],
+  "script": [
+    {
+      "events": [
+        {
+          "type": "response.created",
+          "response": {
+            "id": "resp_1"
+          }
+        },
+        {
+          "type": "response.output_item.done",
+          "item": {
+            "type": "function_call",
+            "call_id": "call_escalate",
+            "name": "exec_command",
+            "arguments": "{\"cmd\": \"touch /var/tmp/pandra-escalate\", \"sandbox_permissions\": \"require_escalated\", \"justification\": \"Write outside the workspace\"}"
+          }
+        },
+        {
+          "type": "response.completed",
+          "response": {
+            "id": "resp_1",
+            "usage": {
+              "input_tokens": 50,
+              "input_tokens_details": null,
+              "output_tokens": 3,
+              "output_tokens_details": null,
+              "total_tokens": 53
+            }
+          }
+        }
+      ]
+    },
+    {
+      "events": [
+        {
+          "type": "response.created",
+          "response": {
+            "id": "resp_2"
+          }
+        },
+        {
+          "type": "response.output_item.done",
+          "item": {
+            "type": "custom_tool_call",
+            "call_id": "call_patch",
+            "name": "apply_patch",
+            "input": "*** Begin Patch\n*** Add File: /var/tmp/pandra-escalate.txt\n+hello\n*** End Patch\n"
+          }
+        },
+        {
+          "type": "response.completed",
+          "response": {
+            "id": "resp_2",
+            "usage": {
+              "input_tokens": 50,
+              "input_tokens_details": null,
+              "output_tokens": 3,
+              "output_tokens_details": null,
+              "total_tokens": 53
+            }
+          }
+        }
+      ]
+    },
+    {
+      "events": [
+        {
+          "type": "response.created",
+          "response": {
+            "id": "resp_3"
+          }
+        },
+        {
+          "type": "response.output_item.done",
+          "item": {
+            "type": "function_call",
+            "call_id": "call_permissions",
+            "name": "request_permissions",
+            "arguments": "{\"reason\": \"Fetch a page\", \"permissions\": {\"network\": {\"enabled\": true}}}"
+          }
+        },
+        {
+          "type": "response.completed",
+          "response": {
+            "id": "resp_3",
+            "usage": {
+              "input_tokens": 50,
+              "input_tokens_details": null,
+              "output_tokens": 3,
+              "output_tokens_details": null,
+              "total_tokens": 53
+            }
+          }
+        }
+      ]
+    },
+    {
+      "events": [
+        {
+          "type": "response.created",
+          "response": {
+            "id": "resp_4"
+          }
+        },
+        {
+          "type": "response.output_item.done",
+          "item": {
+            "type": "function_call",
+            "call_id": "call_input",
+            "name": "request_user_input",
+            "arguments": "{\"questions\": [{\"id\": \"color\", \"header\": \"Color\", \"question\": \"Which color?\", \"options\": [{\"label\": \"Red\", \"description\": \"Warm\"}, {\"label\": \"Blue\", \"description\": \"Cool\"}]}], \"isBlocking\": true}"
+          }
+        },
+        {
+          "type": "response.completed",
+          "response": {
+            "id": "resp_4",
+            "usage": {
+              "input_tokens": 50,
+              "input_tokens_details": null,
+              "output_tokens": 3,
+              "output_tokens_details": null,
+              "total_tokens": 53
+            }
+          }
+        }
+      ]
+    },
+    {
+      "events": [
+        {
+          "type": "response.created",
+          "response": {
+            "id": "resp_5"
+          }
+        },
+        {
+          "type": "response.output_item.done",
+          "item": {
+            "type": "function_call",
+            "call_id": "call_elicit",
+            "name": "ask",
+            "arguments": "{}",
+            "namespace": "mcp__elicit"
+          }
+        },
+        {
+          "type": "response.completed",
+          "response": {
+            "id": "resp_5",
+            "usage": {
+              "input_tokens": 50,
+              "input_tokens_details": null,
+              "output_tokens": 3,
+              "output_tokens_details": null,
+              "total_tokens": 53
+            }
+          }
+        }
+      ]
+    },
+    {
+      "events": [
+        {
+          "type": "response.created",
+          "response": {
+            "id": "resp_6"
+          }
+        },
+        {
+          "type": "response.output_item.done",
+          "item": {
+            "type": "message",
+            "role": "assistant",
+            "id": "msg_resp_6",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Nothing was allowed"
+              }
+            ]
+          }
+        },
+        {
+          "type": "response.completed",
+          "response": {
+            "id": "resp_6",
+            "usage": {
+              "input_tokens": 100,
+              "input_tokens_details": null,
+              "output_tokens": 5,
+              "output_tokens_details": null,
+              "total_tokens": 105
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "client": [
+        {
+          "send": {
+            "id": 1,
+            "method": "initialize",
+            "params": {
+              "clientInfo": {
+                "name": "pandra",
+                "version": "0.0.0"
+              },
+              "capabilities": {
+                "experimentalApi": false,
+                "optOutNotificationMethods": [
+                  "item/agentMessage/delta",
+                  "item/reasoning/summaryTextDelta",
+                  "item/reasoning/textDelta",
+                  "item/commandExecution/outputDelta",
+                  "turn/diff/updated"
+                ]
+              }
+            }
+          },
+          "wait": {
+            "id": 1
+          }
+        },
+        {
+          "send": {
+            "method": "initialized"
+          }
+        },
+        {
+          "send": {
+            "id": 2,
+            "method": "account/read",
+            "params": {
+              "refreshToken": false
+            }
+          }
+        },
+        {
+          "send": {
+            "id": 3,
+            "method": "thread/start",
+            "params": {
+              "cwd": null,
+              "model": null,
+              "approvalPolicy": "on-request",
+              "approvalsReviewer": "user",
+              "sandbox": "workspace-write",
+              "config": null
+            }
+          },
+          "wait": [
+            {
+              "id": 2
+            },
+            {
+              "id": 3
+            }
+          ],
+          "capture": {
+            "thread": "result.thread.id"
+          }
+        },
+        {
+          "send": {
+            "id": 4,
+            "method": "turn/start",
+            "params": {
+              "threadId": "${thread}",
+              "input": [
+                {
+                  "type": "text",
+                  "text": "Try everything",
+                  "text_elements": []
+                }
+              ],
+              "clientUserMessageId": "5a5a5a5a-0000-4000-8000-000000000004",
+              "effort": null,
+              "outputSchema": null
+            }
+          },
+          "wait": {
+            "id": 4
+          }
+        },
+        {
+          "wait": {
+            "method": "item/commandExecution/requestApproval"
+          },
+          "capture": {
+            "r1": "id"
+          }
+        },
+        {
+          "send": {
+            "id": "${r1}",
+            "result": {
+              "decision": "decline"
+            }
+          }
+        },
+        {
+          "wait": {
+            "method": "item/fileChange/requestApproval"
+          },
+          "capture": {
+            "r2": "id"
+          }
+        },
+        {
+          "send": {
+            "id": "${r2}",
+            "result": {
+              "decision": "decline"
+            }
+          }
+        },
+        {
+          "wait": {
+            "method": "item/permissions/requestApproval"
+          },
+          "capture": {
+            "r3": "id"
+          }
+        },
+        {
+          "send": {
+            "id": "${r3}",
+            "result": {
+              "permissions": {}
+            }
+          }
+        },
+        {
+          "wait": {
+            "method": "item/tool/requestUserInput"
+          },
+          "capture": {
+            "r4": "id"
+          }
+        },
+        {
+          "send": {
+            "id": "${r4}",
+            "result": {
+              "answers": {}
+            }
+          }
+        },
+        {
+          "wait": {
+            "method": "mcpServer/elicitation/request"
+          },
+          "capture": {
+            "r5": "id"
+          }
+        },
+        {
+          "send": {
+            "id": "${r5}",
+            "result": {
+              "action": "decline"
+            }
+          }
+        },
+        {
+          "wait": {
+            "method": "turn/completed"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,117 @@
+{
+  "setup": {
+    "login": true
+  },
+  "config": [
+    "openai_base_url=\"<mock>\""
+  ],
+  "script": [
+    {
+      "status": 400,
+      "body": {
+        "error": {
+          "message": "The model rejected the request",
+          "type": "invalid_request_error",
+          "code": "bad_request"
+        }
+      }
+    }
+  ],
+  "runs": [
+    {
+      "client": [
+        {
+          "send": {
+            "id": 1,
+            "method": "initialize",
+            "params": {
+              "clientInfo": {
+                "name": "pandra",
+                "version": "0.0.0"
+              },
+              "capabilities": {
+                "experimentalApi": false,
+                "optOutNotificationMethods": [
+                  "item/agentMessage/delta",
+                  "item/reasoning/summaryTextDelta",
+                  "item/reasoning/textDelta",
+                  "item/commandExecution/outputDelta",
+                  "turn/diff/updated"
+                ]
+              }
+            }
+          },
+          "wait": {
+            "id": 1
+          }
+        },
+        {
+          "send": {
+            "method": "initialized"
+          }
+        },
+        {
+          "send": {
+            "id": 2,
+            "method": "account/read",
+            "params": {
+              "refreshToken": false
+            }
+          }
+        },
+        {
+          "send": {
+            "id": 3,
+            "method": "thread/start",
+            "params": {
+              "cwd": null,
+              "model": null,
+              "approvalPolicy": "on-request",
+              "approvalsReviewer": "auto_review",
+              "sandbox": "workspace-write",
+              "config": null
+            }
+          },
+          "wait": [
+            {
+              "id": 2
+            },
+            {
+              "id": 3
+            }
+          ],
+          "capture": {
+            "thread": "result.thread.id"
+          }
+        },
+        {
+          "send": {
+            "id": 4,
+            "method": "turn/start",
+            "params": {
+              "threadId": "${thread}",
+              "input": [
+                {
+                  "type": "text",
+                  "text": "Say hi",
+                  "text_elements": []
+                }
+              ],
+              "clientUserMessageId": "5a5a5a5a-0000-4000-8000-000000000004",
+              "effort": null,
+              "outputSchema": null
+            }
+          },
+          "wait": [
+            {
+              "id": 4
+            },
+            {
+              "method": "turn/completed"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

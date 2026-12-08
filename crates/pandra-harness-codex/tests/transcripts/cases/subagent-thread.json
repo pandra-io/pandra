@@ -1,0 +1,221 @@
+{
+  "setup": {
+    "login": true
+  },
+  "config": [
+    "openai_base_url=\"<mock>\"",
+    "features.multi_agent_v2=true"
+  ],
+  "script": [
+    {
+      "events": [
+        {
+          "type": "response.created",
+          "response": {
+            "id": "resp_p1"
+          }
+        },
+        {
+          "type": "response.output_item.done",
+          "item": {
+            "type": "function_call",
+            "call_id": "spawn-call-1",
+            "name": "spawn_agent",
+            "arguments": "{\"message\": \"child: count files\", \"task_name\": \"worker\"}",
+            "namespace": "collaboration"
+          }
+        },
+        {
+          "type": "response.completed",
+          "response": {
+            "id": "resp_p1",
+            "usage": {
+              "input_tokens": 50,
+              "input_tokens_details": null,
+              "output_tokens": 3,
+              "output_tokens_details": null,
+              "total_tokens": 53
+            }
+          }
+        }
+      ],
+      "match": "spawn a helper",
+      "unless": "spawn-call-1",
+      "agent": "/root"
+    },
+    {
+      "events": [
+        {
+          "type": "response.created",
+          "response": {
+            "id": "resp_c1"
+          }
+        },
+        {
+          "type": "response.output_item.done",
+          "item": {
+            "type": "message",
+            "role": "assistant",
+            "id": "msg_resp_c1",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Child says there are three files"
+              }
+            ]
+          }
+        },
+        {
+          "type": "response.completed",
+          "response": {
+            "id": "resp_c1",
+            "usage": {
+              "input_tokens": 100,
+              "input_tokens_details": null,
+              "output_tokens": 5,
+              "output_tokens_details": null,
+              "total_tokens": 105
+            }
+          }
+        }
+      ],
+      "agent": "/root/worker"
+    },
+    {
+      "events": [
+        {
+          "type": "response.created",
+          "response": {
+            "id": "resp_p2"
+          }
+        },
+        {
+          "type": "response.output_item.done",
+          "item": {
+            "type": "message",
+            "role": "assistant",
+            "id": "msg_resp_p2",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "The parent answers"
+              }
+            ]
+          }
+        },
+        {
+          "type": "response.completed",
+          "response": {
+            "id": "resp_p2",
+            "usage": {
+              "input_tokens": 100,
+              "input_tokens_details": null,
+              "output_tokens": 5,
+              "output_tokens_details": null,
+              "total_tokens": 105
+            }
+          }
+        }
+      ],
+      "match": "spawn-call-1",
+      "agent": "/root"
+    }
+  ],
+  "runs": [
+    {
+      "client": [
+        {
+          "send": {
+            "id": 1,
+            "method": "initialize",
+            "params": {
+              "clientInfo": {
+                "name": "pandra",
+                "version": "0.0.0"
+              },
+              "capabilities": {
+                "experimentalApi": false,
+                "optOutNotificationMethods": [
+                  "item/agentMessage/delta",
+                  "item/reasoning/summaryTextDelta",
+                  "item/reasoning/textDelta",
+                  "item/commandExecution/outputDelta",
+                  "turn/diff/updated"
+                ]
+              }
+            }
+          },
+          "wait": {
+            "id": 1
+          }
+        },
+        {
+          "send": {
+            "method": "initialized"
+          }
+        },
+        {
+          "send": {
+            "id": 2,
+            "method": "account/read",
+            "params": {
+              "refreshToken": false
+            }
+          }
+        },
+        {
+          "send": {
+            "id": 3,
+            "method": "thread/start",
+            "params": {
+              "cwd": null,
+              "model": null,
+              "approvalPolicy": "on-request",
+              "approvalsReviewer": "auto_review",
+              "sandbox": "workspace-write",
+              "config": null
+            }
+          },
+          "wait": [
+            {
+              "id": 2
+            },
+            {
+              "id": 3
+            }
+          ],
+          "capture": {
+            "thread": "result.thread.id"
+          }
+        },
+        {
+          "send": {
+            "id": 4,
+            "method": "turn/start",
+            "params": {
+              "threadId": "${thread}",
+              "input": [
+                {
+                  "type": "text",
+                  "text": "spawn a helper and answer",
+                  "text_elements": []
+                }
+              ],
+              "clientUserMessageId": "5a5a5a5a-0000-4000-8000-000000000004",
+              "effort": null,
+              "outputSchema": null
+            }
+          },
+          "wait": [
+            {
+              "id": 4
+            },
+            {
+              "method": "turn/completed"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

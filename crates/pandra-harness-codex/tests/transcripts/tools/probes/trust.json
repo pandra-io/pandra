@@ -1,0 +1,144 @@
+{
+  "setup": {
+    "login": true,
+    "git": true,
+    "workspace": {
+      ".codex/config.toml": "model = \"from-project\"\n",
+      "AGENTS.md": "Say banana.\n"
+    }
+  },
+  "config": [
+    "openai_base_url=\"<mock>\"",
+    "projects={\"<workspace>\"={trust_level=\"untrusted\"}}"
+  ],
+  "runs": [
+    {
+      "client": [
+        {
+          "send": {
+            "id": 1,
+            "method": "initialize",
+            "params": {
+              "clientInfo": {
+                "name": "pandra",
+                "version": "0.0.0"
+              },
+              "capabilities": {
+                "experimentalApi": false,
+                "optOutNotificationMethods": [
+                  "item/agentMessage/delta",
+                  "item/reasoning/summaryTextDelta",
+                  "item/reasoning/textDelta",
+                  "item/commandExecution/outputDelta",
+                  "turn/diff/updated"
+                ]
+              }
+            }
+          },
+          "wait": {
+            "id": 1
+          }
+        },
+        {
+          "send": {
+            "method": "initialized"
+          }
+        },
+        {
+          "send": {
+            "id": 2,
+            "method": "thread/start",
+            "params": {
+              "cwd": null,
+              "model": null,
+              "approvalPolicy": "on-request",
+              "approvalsReviewer": "auto_review",
+              "sandbox": "workspace-write",
+              "config": null
+            }
+          },
+          "wait": {
+            "id": 2
+          }
+        },
+        {
+          "send": {
+            "id": 3,
+            "method": "config/read",
+            "params": {
+              "includeLayers": true,
+              "cwd": "<workspace>"
+            }
+          },
+          "wait": {
+            "id": 3
+          }
+        }
+      ]
+    },
+    {
+      "client": [
+        {
+          "send": {
+            "id": 1,
+            "method": "initialize",
+            "params": {
+              "clientInfo": {
+                "name": "pandra",
+                "version": "0.0.0"
+              },
+              "capabilities": {
+                "experimentalApi": false,
+                "optOutNotificationMethods": [
+                  "item/agentMessage/delta",
+                  "item/reasoning/summaryTextDelta",
+                  "item/reasoning/textDelta",
+                  "item/commandExecution/outputDelta",
+                  "turn/diff/updated"
+                ]
+              }
+            }
+          },
+          "wait": {
+            "id": 1
+          }
+        },
+        {
+          "send": {
+            "method": "initialized"
+          }
+        },
+        {
+          "send": {
+            "id": 2,
+            "method": "thread/start",
+            "params": {
+              "cwd": "<workspace>",
+              "model": null,
+              "approvalPolicy": "on-request",
+              "approvalsReviewer": "auto_review",
+              "sandbox": "workspace-write",
+              "config": null
+            }
+          },
+          "wait": {
+            "id": 2
+          }
+        },
+        {
+          "send": {
+            "id": 3,
+            "method": "config/read",
+            "params": {
+              "includeLayers": true,
+              "cwd": "<workspace>"
+            }
+          },
+          "wait": {
+            "id": 3
+          }
+        }
+      ]
+    }
+  ]
+}
