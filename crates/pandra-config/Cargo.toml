@@ -1,0 +1,40 @@
+[package]
+name = "pandra-config"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+# The JSON Schema generation for `config.toml`, which only the schema test uses.
+schema = ["dep:schemars", "pandra-protocol/schema"]
+
+[dependencies]
+pandra-fs.workspace = true
+# The MCP server forms and package version rules that replacements share with pandra.toml.
+pandra-mcp.workspace = true
+# The destinations of the `policy` tables.
+pandra-net.workspace = true
+# Templates and server identities of MCP methods.
+pandra-package.workspace = true
+pandra-protocol.workspace = true
+# The typed value sources of `[secrets]`.
+pandra-secrets.workspace = true
+schemars = { workspace = true, optional = true }
+# Harness settings values and the schema model.
+serde_json.workspace = true
+thiserror.workspace = true
+toml_edit.workspace = true
+
+[dev-dependencies]
+jsonschema.workspace = true # the schema checked against files as editors hand them over
+# The tests of this crate build it with `schema`, so the schema test needs no flag.
+pandra-config = { path = ".", features = ["schema"] }
+pandra-test-support.workspace = true
+proptest.workspace = true # the round trip of printed keys
+tokio.workspace = true
+
+[lints]
+workspace = true

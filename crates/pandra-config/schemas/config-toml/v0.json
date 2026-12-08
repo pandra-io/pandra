@@ -1,0 +1,1088 @@
+{
+  "$defs": {
+    "AgentFile": {
+      "additionalProperties": false,
+      "description": "Settings of one agent.",
+      "properties": {
+        "backend": {
+          "$ref": "#/$defs/Backend",
+          "description": "Where the agent's runs run, instead of the backend in `[defaults]`."
+        },
+        "env": {
+          "additionalProperties": {
+            "$ref": "#/$defs/ValueSourceFile"
+          },
+          "description": "Variables for the agent's runs.",
+          "propertyNames": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "type": "object"
+        },
+        "hooks": {
+          "description": "Whether the agent's hooks run, instead of `hooks` in `[defaults]`.",
+          "type": "boolean"
+        },
+        "instruction-sources": {
+          "$ref": "#/$defs/InstructionSources",
+          "description": "The sources of instructions added to the agent's runs, instead of those in `[defaults]`."
+        },
+        "instructions-mode": {
+          "$ref": "#/$defs/InstructionsMode",
+          "description": "Whether the agent's instructions replace the harness's built-in instructions."
+        },
+        "mcp": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The MCP configuration each of the agent's servers uses.",
+          "type": "object"
+        },
+        "permission-mode": {
+          "$ref": "#/$defs/PermissionMode",
+          "description": "How much the harness may do without asking."
+        },
+        "policy": {
+          "$ref": "#/$defs/PolicyFile",
+          "description": "The agent's network rules: `network-preset` over the one in `[policy]`, `allow-hosts` after."
+        },
+        "preload-skills": {
+          "description": "The skills whose whole `SKILL.md` goes into the agent's instructions, instead of those in\n`[defaults]`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "skill-sources": {
+          "$ref": "#/$defs/SkillSources",
+          "description": "The sources of skills added to the agent's runs, instead of those in `[defaults]`."
+        },
+        "target": {
+          "description": "The target the agent runs with.",
+          "type": "string"
+        },
+        "vm": {
+          "$ref": "#/$defs/AgentVmFile",
+          "description": "The VM of the agent's runs on the VM backend, each key over the one in `[vm]`."
+        }
+      },
+      "type": "object"
+    },
+    "AgentVmFile": {
+      "additionalProperties": false,
+      "description": "The VM of one agent's runs on the VM backend.",
+      "properties": {
+        "cpus": {
+          "description": "The VM's CPUs.",
+          "format": "uint32",
+          "maximum": 1000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "image": {
+          "description": "The OCI reference of the image the VM's disk is made from, with a tag or a digest.",
+          "type": "string"
+        },
+        "memory": {
+          "$ref": "#/$defs/MemorySize",
+          "description": "The VM's memory, in MiB or GiB, such as `\"8GiB\"`."
+        },
+        "ports": {
+          "description": "Guest ports published on the host's 127.0.0.1, after those of `[vm]`.",
+          "items": {
+            "$ref": "#/$defs/Port"
+          },
+          "type": "array"
+        },
+        "tokens": {
+          "additionalProperties": {
+            "$ref": "#/$defs/TokenFile"
+          },
+          "description": "Tokens for named hosts, by name, beside those of `[vm]`; a name in both is this one.",
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "AwsNamed": {
+      "additionalProperties": false,
+      "description": "An AWS secret's name and region.",
+      "properties": {
+        "name": {
+          "description": "The secret's name.",
+          "type": "string"
+        },
+        "region": {
+          "description": "The region it is in.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "region"
+      ],
+      "type": "object"
+    },
+    "AwsRef": {
+      "description": "An AWS secret's ARN, or its name and region.",
+      "oneOf": [
+        {
+          "description": "The ARN.",
+          "pattern": "^arn:",
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/AwsNamed",
+          "description": "The name and region."
+        }
+      ]
+    },
+    "AwsSecret": {
+      "additionalProperties": false,
+      "description": "An AWS Secrets Manager secret.",
+      "properties": {
+        "aws-secrets-manager": {
+          "$ref": "#/$defs/AwsRef",
+          "description": "The secret's ARN, or a table with its name and region."
+        },
+        "json-key": {
+          "description": "The key of the secret's JSON object whose value is the value.",
+          "type": "string"
+        },
+        "profile": {
+          "description": "The AWS profile, when not the default.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "aws-secrets-manager"
+      ],
+      "type": "object"
+    },
+    "Backend": {
+      "description": "Where runs run.",
+      "oneOf": [
+        {
+          "const": "host",
+          "description": "On the host, as the user.",
+          "type": "string"
+        },
+        {
+          "const": "vm",
+          "description": "In a Linux microVM of the run's own.",
+          "type": "string"
+        }
+      ]
+    },
+    "BitwardenSecret": {
+      "additionalProperties": false,
+      "description": "A Bitwarden item, or one field of it.",
+      "properties": {
+        "bitwarden": {
+          "description": "`ITEM`, or `ITEM/FIELD`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "bitwarden"
+      ],
+      "type": "object"
+    },
+    "CommandSecret": {
+      "additionalProperties": false,
+      "description": "A shell command whose standard output is the value.",
+      "properties": {
+        "command": {
+          "description": "The command line `/bin/sh -c` runs.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "command"
+      ],
+      "type": "object"
+    },
+    "ConsoleFile": {
+      "additionalProperties": false,
+      "description": "How the console behaves.",
+      "properties": {
+        "mouse": {
+          "description": "Whether the console reads the mouse.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "DefaultsFile": {
+      "additionalProperties": false,
+      "description": "Values for every run that nothing narrower sets.",
+      "properties": {
+        "backend": {
+          "$ref": "#/$defs/Backend",
+          "description": "Where runs run: on the host as the user by default, or in a microVM."
+        },
+        "env": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Variables for every run on every harness, literal values only.",
+          "propertyNames": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "type": "object"
+        },
+        "hooks": {
+          "description": "Whether agents' hooks run; `true` when unset.",
+          "type": "boolean"
+        },
+        "instruction-sources": {
+          "$ref": "#/$defs/InstructionSources",
+          "description": "The sources of instructions added to every agent's runs; none by default."
+        },
+        "permission-mode": {
+          "$ref": "#/$defs/PermissionMode",
+          "description": "How much the harness may do without asking."
+        },
+        "preload-skills": {
+          "description": "The skills whose whole `SKILL.md` goes into every agent's instructions, each a skill's\nname or `namespace:name`; none by default.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "skill-sources": {
+          "$ref": "#/$defs/SkillSources",
+          "description": "The sources of skills added to every agent's runs; none by default."
+        },
+        "target": {
+          "description": "The target of runs that name none.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Downloads": {
+      "description": "Whether a missing harness version is downloaded.",
+      "oneOf": [
+        {
+          "const": "automatic",
+          "description": "When a run needs it.",
+          "type": "string"
+        },
+        {
+          "const": "manual",
+          "description": "Only by `pandra harness install`.",
+          "type": "string"
+        }
+      ]
+    },
+    "Effort": {
+      "description": "How much reasoning a run asks the model for.",
+      "oneOf": [
+        {
+          "const": "low",
+          "description": "The least reasoning.",
+          "type": "string"
+        },
+        {
+          "const": "medium",
+          "description": "A moderate amount.",
+          "type": "string"
+        },
+        {
+          "const": "high",
+          "description": "More than the harness's default.",
+          "type": "string"
+        },
+        {
+          "const": "xhigh",
+          "description": "Nearly the most.",
+          "type": "string"
+        },
+        {
+          "const": "max",
+          "description": "The most the model offers.",
+          "type": "string"
+        }
+      ]
+    },
+    "EnvSecret": {
+      "additionalProperties": false,
+      "description": "An environment variable.",
+      "properties": {
+        "env": {
+          "description": "The variable's name.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "env"
+      ],
+      "type": "object"
+    },
+    "FileSecret": {
+      "additionalProperties": false,
+      "description": "A file, read whole.",
+      "properties": {
+        "file": {
+          "description": "The path, relative to this file's directory or starting with `~/`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "file"
+      ],
+      "type": "object"
+    },
+    "FnoxFile": {
+      "additionalProperties": false,
+      "description": "The fnox program.",
+      "properties": {
+        "path": {
+          "description": "The program to run instead of the pinned download.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Harness": {
+      "description": "A harness.",
+      "oneOf": [
+        {
+          "const": "claude-code",
+          "description": "Claude Code.",
+          "type": "string"
+        },
+        {
+          "const": "codex",
+          "description": "Codex.",
+          "type": "string"
+        },
+        {
+          "const": "pi",
+          "description": "Pi.",
+          "type": "string"
+        },
+        {
+          "const": "antigravity",
+          "description": "Antigravity CLI.",
+          "type": "string"
+        }
+      ]
+    },
+    "HarnessFile": {
+      "additionalProperties": false,
+      "description": "Settings of one harness.",
+      "not": {
+        "required": [
+          "version",
+          "path"
+        ]
+      },
+      "properties": {
+        "env": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Variables for every run of the harness, literal values only.",
+          "propertyNames": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "type": "object"
+        },
+        "path": {
+          "description": "The program to run instead of an installed version.",
+          "type": "string"
+        },
+        "permission-mode": {
+          "$ref": "#/$defs/PermissionMode",
+          "description": "The permission mode of the harness's runs, under an agent's and over the defaults'."
+        },
+        "secret-proxy": {
+          "description": "Whether credentials reach the harness as placeholders the secret proxy replaces.",
+          "type": "boolean"
+        },
+        "settings": {
+          "additionalProperties": true,
+          "description": "Settings merged into the harness's own settings file.",
+          "type": "object"
+        },
+        "version": {
+          "description": "The pinned version Pandra installs and runs.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "HarnessesFile": {
+      "additionalProperties": false,
+      "description": "Settings of each harness.",
+      "properties": {
+        "antigravity": {
+          "$ref": "#/$defs/HarnessFile",
+          "description": "Antigravity CLI."
+        },
+        "claude-code": {
+          "$ref": "#/$defs/HarnessFile",
+          "description": "Claude Code."
+        },
+        "codex": {
+          "$ref": "#/$defs/HarnessFile",
+          "description": "Codex."
+        },
+        "downloads": {
+          "$ref": "#/$defs/Downloads",
+          "description": "Whether a missing harness version is downloaded when a run needs it."
+        },
+        "pi": {
+          "$ref": "#/$defs/HarnessFile",
+          "description": "Pi."
+        }
+      },
+      "type": "object"
+    },
+    "InstructionSource": {
+      "description": "A source of the instructions Pandra adds to runs.",
+      "oneOf": [
+        {
+          "const": "pandra",
+          "description": "The `AGENTS.md` beside the configuration file.",
+          "type": "string"
+        },
+        {
+          "const": "home",
+          "description": "The harness's user-level instruction files in the home directory.",
+          "type": "string"
+        },
+        {
+          "const": "repo",
+          "description": "The instruction files of the repository the workspace is in.",
+          "type": "string"
+        },
+        {
+          "const": "skill-guide",
+          "description": "Pandra's built-in text on when to load skills.",
+          "type": "string"
+        }
+      ]
+    },
+    "InstructionSources": {
+      "description": "The sources of the instructions Pandra adds to runs, each at most once; `[]` for none.",
+      "items": {
+        "$ref": "#/$defs/InstructionSource"
+      },
+      "type": "array",
+      "uniqueItems": true
+    },
+    "InstructionsMode": {
+      "description": "How an agent's instructions reach the harness.",
+      "oneOf": [
+        {
+          "const": "append",
+          "description": "Added to the harness's built-in instructions.",
+          "type": "string"
+        },
+        {
+          "const": "replace",
+          "description": "In place of the harness's built-in instructions.",
+          "type": "string"
+        }
+      ]
+    },
+    "KeychainItem": {
+      "additionalProperties": false,
+      "description": "The service and account of a keychain item that Pandra stored.",
+      "properties": {
+        "account": {
+          "description": "The account.",
+          "type": "string"
+        },
+        "service": {
+          "description": "The service: always `pandra`, since Pandra reads only the items it stores; another\nprogram's item is read with a `command` source.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "service",
+        "account"
+      ],
+      "type": "object"
+    },
+    "KeychainSecret": {
+      "additionalProperties": false,
+      "description": "An item of the OS keychain.",
+      "properties": {
+        "keychain": {
+          "$ref": "#/$defs/KeychainItem",
+          "description": "The item's service and account."
+        }
+      },
+      "required": [
+        "keychain"
+      ],
+      "type": "object"
+    },
+    "McpFile": {
+      "additionalProperties": false,
+      "description": "An MCP configuration: input values, another method, or a replacement of the server by a\npackage (`package`, `name`, `version`), a remote (`url`), or a program (`command`).",
+      "properties": {
+        "args": {
+          "description": "Arguments of a package or command replacement, with `{input}` placeholders.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "command": {
+          "description": "The program of a command replacement: a name on `PATH` or a path.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "env": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Variables of a package or command replacement, with `{input}` placeholders.",
+          "propertyNames": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "type": "object"
+        },
+        "headers": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Headers of a remote replacement, with `{input}` placeholders.",
+          "type": "object"
+        },
+        "inputs": {
+          "additionalProperties": {
+            "$ref": "#/$defs/McpInputFile"
+          },
+          "description": "The value of each input: the text itself, or a logical secret.",
+          "type": "object"
+        },
+        "method": {
+          "description": "Another execution method of the server, by identifier or short form.",
+          "type": "string"
+        },
+        "name": {
+          "description": "The package name of a replacement.",
+          "type": "string"
+        },
+        "package": {
+          "$ref": "#/$defs/PackageKind",
+          "description": "The package type of a replacement."
+        },
+        "transport": {
+          "$ref": "#/$defs/Transport",
+          "description": "The transport of a remote replacement."
+        },
+        "url": {
+          "description": "The URL of a remote replacement.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The exact version of a package replacement.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "McpInputFile": {
+      "description": "The value of an MCP input: the text itself, or a logical secret with an optional header\ntemplate.",
+      "oneOf": [
+        {
+          "description": "The text itself.",
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/SecretWithFormat",
+          "description": "A logical secret."
+        }
+      ]
+    },
+    "MemorySize": {
+      "description": "A size of memory: a whole number of MiB or GiB, such as 512MiB or 8GiB",
+      "pattern": "^[1-9][0-9]*(MiB|GiB)$",
+      "type": "string"
+    },
+    "NestedFile": {
+      "additionalProperties": false,
+      "description": "Limits of runs started by agents.",
+      "properties": {
+        "max-depth": {
+          "description": "How deep agents may start agents.",
+          "format": "uint32",
+          "maximum": 1000,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "NetworkPreset": {
+      "description": "The destinations a VM run's rules start from, from the narrowest preset to the widest.",
+      "oneOf": [
+        {
+          "const": "strict",
+          "description": "The model's origin and the login's endpoints.",
+          "type": "string"
+        },
+        {
+          "const": "minimal",
+          "description": "What the agent's own parts need: the model, and its MCP servers and their runners.",
+          "type": "string"
+        },
+        {
+          "const": "balanced",
+          "description": "`minimal` and the common package registries, Debian's mirrors, and code hosts.",
+          "type": "string"
+        },
+        {
+          "const": "open",
+          "description": "Every destination that is not local.",
+          "type": "string"
+        }
+      ]
+    },
+    "OnePasswordAccount": {
+      "additionalProperties": false,
+      "description": "An `op://` secret reference and the account it is in.",
+      "properties": {
+        "account": {
+          "description": "The 1Password account, when not the default.",
+          "type": "string"
+        },
+        "reference": {
+          "description": "The `op://` secret reference.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reference"
+      ],
+      "type": "object"
+    },
+    "OnePasswordRef": {
+      "description": "An `op://` secret reference, alone or with its account.",
+      "oneOf": [
+        {
+          "description": "The reference.",
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/OnePasswordAccount",
+          "description": "The reference and the account."
+        }
+      ]
+    },
+    "OnePasswordSecret": {
+      "additionalProperties": false,
+      "description": "A 1Password field.",
+      "properties": {
+        "1password": {
+          "$ref": "#/$defs/OnePasswordRef",
+          "description": "An `op://` secret reference, or a table with it and the account."
+        }
+      },
+      "required": [
+        "1password"
+      ],
+      "type": "object"
+    },
+    "PackageKind": {
+      "description": "The package type of a replacement.",
+      "oneOf": [
+        {
+          "const": "npm",
+          "description": "An npm package.",
+          "type": "string"
+        },
+        {
+          "const": "pypi",
+          "description": "A `PyPI` project.",
+          "type": "string"
+        },
+        {
+          "const": "oci",
+          "description": "An OCI image.",
+          "type": "string"
+        }
+      ]
+    },
+    "PermissionMode": {
+      "description": "How much the harness may do without asking.",
+      "oneOf": [
+        {
+          "const": "auto",
+          "description": "The harness's own automatic mode.",
+          "type": "string"
+        },
+        {
+          "const": "bypass",
+          "description": "Every permission check is skipped.",
+          "type": "string"
+        },
+        {
+          "const": "read-only",
+          "description": "Only what the harness counts as changing nothing runs; anything else is denied without\nasking.",
+          "type": "string"
+        }
+      ]
+    },
+    "PolicyFile": {
+      "additionalProperties": false,
+      "description": "The network rules of VM runs.",
+      "properties": {
+        "allow-hosts": {
+          "description": "Destinations added to the preset, each `HOST[:PORT]`, `*.DOMAIN[:PORT]`, or `localhost:PORT`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "network-preset": {
+          "$ref": "#/$defs/NetworkPreset",
+          "description": "The preset the rules start from."
+        }
+      },
+      "type": "object"
+    },
+    "Port": {
+      "description": "A guest port published on the host's loopback, `[HOST_PORT:]GUEST_PORT`.",
+      "pattern": "^([0-9]{1,5}:)?[0-9]{1,5}$",
+      "type": "string"
+    },
+    "SecretFile": {
+      "description": "Where a logical secret's value comes from: exactly one source.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/OnePasswordSecret",
+          "description": "A 1Password field."
+        },
+        {
+          "$ref": "#/$defs/BitwardenSecret",
+          "description": "A Bitwarden item, or one field of it."
+        },
+        {
+          "$ref": "#/$defs/KeychainSecret",
+          "description": "An item of the OS keychain."
+        },
+        {
+          "$ref": "#/$defs/EnvSecret",
+          "description": "An environment variable."
+        },
+        {
+          "$ref": "#/$defs/FileSecret",
+          "description": "A file, read whole."
+        },
+        {
+          "$ref": "#/$defs/AwsSecret",
+          "description": "An AWS Secrets Manager secret."
+        },
+        {
+          "$ref": "#/$defs/CommandSecret",
+          "description": "A shell command whose standard output is the value."
+        }
+      ]
+    },
+    "SecretRef": {
+      "additionalProperties": false,
+      "description": "A logical secret by name.",
+      "properties": {
+        "secret": {
+          "description": "The name of a secret under `[secrets]`.",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "secret"
+      ],
+      "type": "object"
+    },
+    "SecretWithFormat": {
+      "additionalProperties": false,
+      "description": "A logical secret by name, with the template of a whole header value.",
+      "properties": {
+        "format": {
+          "description": "The header value with `{}` where the secret goes, such as `Bearer {}`.",
+          "pattern": "^[^{}]*\\{\\}[^{}]*$",
+          "type": "string"
+        },
+        "secret": {
+          "description": "The name of a secret under `[secrets]`.",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "secret"
+      ],
+      "type": "object"
+    },
+    "SkillSource": {
+      "description": "A source of the skills Pandra adds to runs; a repository's skills are not a source.",
+      "oneOf": [
+        {
+          "const": "pandra",
+          "description": "The `skills/` beside the configuration file.",
+          "type": "string"
+        },
+        {
+          "const": "home",
+          "description": "The harness's user-level skills in the home directory.",
+          "type": "string"
+        }
+      ]
+    },
+    "SkillSources": {
+      "description": "The sources of the skills Pandra adds to runs, each at most once; `[]` for none.",
+      "items": {
+        "$ref": "#/$defs/SkillSource"
+      },
+      "type": "array",
+      "uniqueItems": true
+    },
+    "TargetFile": {
+      "additionalProperties": false,
+      "description": "A harness with its provider, model, effort, arguments, and credential.",
+      "properties": {
+        "args": {
+          "description": "Arguments added to the harness's command line.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "effort": {
+          "$ref": "#/$defs/Effort",
+          "description": "The reasoning effort."
+        },
+        "env": {
+          "additionalProperties": {
+            "$ref": "#/$defs/ValueSourceFile"
+          },
+          "description": "Variables for runs with this target; a secret in one of the harness's credential\nvariables is the target's credential.",
+          "propertyNames": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "type": "object"
+        },
+        "harness": {
+          "$ref": "#/$defs/Harness",
+          "description": "The harness the target runs."
+        },
+        "harness-features": {
+          "description": "What the harness may reach outside the run, by Pandra's names.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "model": {
+          "description": "The model.",
+          "type": "string"
+        },
+        "provider": {
+          "description": "The model provider, one the harness offers.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "harness"
+      ],
+      "type": "object"
+    },
+    "TokenFile": {
+      "additionalProperties": false,
+      "description": "A token for named hosts: the guest holds a placeholder, which the run's proxy replaces\nwith the secret's value in an `Authorization` header sent to one of the hosts.",
+      "properties": {
+        "env": {
+          "description": "A variable of the guest that holds the placeholder.",
+          "type": "string"
+        },
+        "hosts": {
+          "description": "The host names it goes to, on port 443, each without a port.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "secret": {
+          "description": "The logical secret that holds the token.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "secret",
+        "hosts"
+      ],
+      "type": "object"
+    },
+    "Transport": {
+      "description": "The transport of a remote replacement.",
+      "oneOf": [
+        {
+          "const": "streamable-http",
+          "description": "Streamable HTTP, the default.",
+          "type": "string"
+        },
+        {
+          "const": "sse",
+          "description": "Server-sent events.",
+          "type": "string"
+        }
+      ]
+    },
+    "ValueSourceFile": {
+      "description": "A value: the text itself, or a logical secret.",
+      "oneOf": [
+        {
+          "description": "The text itself.",
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/SecretRef",
+          "description": "A logical secret."
+        }
+      ]
+    },
+    "VmFile": {
+      "additionalProperties": false,
+      "description": "The VM of every run on the VM backend.",
+      "properties": {
+        "cpus": {
+          "description": "The VM's CPUs.",
+          "format": "uint32",
+          "maximum": 1000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "guest": {
+          "description": "A local Linux build of Pandra to run in the guest instead of the pinned download.",
+          "type": "string"
+        },
+        "image": {
+          "description": "The OCI reference of the image the VM's disk is made from, with a tag or a digest.",
+          "type": "string"
+        },
+        "kernel": {
+          "description": "A local kernel image to boot instead of the pinned download.",
+          "type": "string"
+        },
+        "memory": {
+          "$ref": "#/$defs/MemorySize",
+          "description": "The VM's memory, in MiB or GiB, such as `\"8GiB\"`."
+        },
+        "ports": {
+          "description": "Guest ports published on the host's 127.0.0.1, each `[HOST_PORT:]GUEST_PORT`.",
+          "items": {
+            "$ref": "#/$defs/Port"
+          },
+          "type": "array"
+        },
+        "tokens": {
+          "additionalProperties": {
+            "$ref": "#/$defs/TokenFile"
+          },
+          "description": "Tokens for named hosts, by name, which the run's proxy injects on the host.",
+          "type": "object"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "$id": "https://pandra.io/schemas/config/v0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The user's configuration file.",
+  "properties": {
+    "agents": {
+      "additionalProperties": {
+        "$ref": "#/$defs/AgentFile"
+      },
+      "description": "Settings of each agent, by its identity.",
+      "type": "object"
+    },
+    "allowed-servers": {
+      "additionalProperties": {
+        "additionalProperties": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "type": "object"
+      },
+      "description": "Written by Pandra: what each agent's servers were allowed to receive, and where it goes.",
+      "type": "object"
+    },
+    "console": {
+      "$ref": "#/$defs/ConsoleFile",
+      "description": "How the console behaves."
+    },
+    "defaults": {
+      "$ref": "#/$defs/DefaultsFile",
+      "description": "Values for every run that nothing narrower sets."
+    },
+    "fnox": {
+      "$ref": "#/$defs/FnoxFile",
+      "description": "The fnox program Pandra runs for 1Password, Bitwarden, and AWS Secrets Manager."
+    },
+    "harnesses": {
+      "$ref": "#/$defs/HarnessesFile",
+      "description": "Settings of each harness, and whether missing versions are downloaded."
+    },
+    "mcp": {
+      "additionalProperties": {
+        "$ref": "#/$defs/McpFile"
+      },
+      "description": "MCP configurations, by name.",
+      "propertyNames": {
+        "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+      },
+      "type": "object"
+    },
+    "nested": {
+      "$ref": "#/$defs/NestedFile",
+      "description": "Limits of runs started by agents."
+    },
+    "policy": {
+      "$ref": "#/$defs/PolicyFile",
+      "description": "The network rules of every agent's runs on the VM backend."
+    },
+    "runners": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "The program that starts MCP servers of each kind, by its name.",
+      "type": "object"
+    },
+    "secrets": {
+      "additionalProperties": {
+        "$ref": "#/$defs/SecretFile"
+      },
+      "description": "Logical secrets, by name: where each value comes from.",
+      "propertyNames": {
+        "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+      },
+      "type": "object"
+    },
+    "targets": {
+      "additionalProperties": {
+        "$ref": "#/$defs/TargetFile"
+      },
+      "description": "Named choices of a harness with its provider, model, effort, arguments, and credential.",
+      "propertyNames": {
+        "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+      },
+      "type": "object"
+    },
+    "vm": {
+      "$ref": "#/$defs/VmFile",
+      "description": "The VM of every run on the VM backend."
+    }
+  },
+  "title": "config.toml",
+  "type": "object"
+}

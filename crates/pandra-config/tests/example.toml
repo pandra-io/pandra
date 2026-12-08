@@ -1,0 +1,57 @@
+[defaults]
+target = "claude"
+
+[defaults.env]                        # every run on every harness
+HTTPS_PROXY = "http://proxy.corp.example:8080"
+
+[targets.claude]
+harness = "claude-code"
+
+[targets.claude-work]
+harness = "claude-code"
+model = "claude-opus-5-5"
+env.CLAUDE_CODE_OAUTH_TOKEN = { secret = "claude-work-token" }
+
+[harnesses.claude-code.env]           # every run of Claude Code
+DISABLE_TELEMETRY = "1"
+
+[harnesses.codex]                     # written by `pandra harness use codex@0.167.0`
+version = "0.167.0"
+
+[harnesses.codex.settings]            # merged into the prepared home's config.toml
+analytics.enabled = false
+feedback.enabled = false
+
+[secrets.slack-token]
+1password = "op://Work/Slack/token"
+
+[secrets.claude-work-token]
+keychain = { service = "pandra", account = "claude-work-token" }
+
+[mcp.slack-work]
+inputs.token = { secret = "slack-token" }
+inputs.tenant-id = "T0123"
+
+[mcp.corp-slack]                      # replaces the agent's server with an internal build
+package = "npm"
+name = "@acme/slack-mcp"
+version = "2.1.0"
+inputs.token = { secret = "slack-token" }
+
+[agents."ghcr.io/acme/notifier"]
+target = "claude-work"
+env.SLACK_CHANNEL = "alerts"
+mcp.slack = "slack-work"
+
+[agents."ghcr.io/acme/reporter"]
+mcp.slack = "corp-slack"
+
+# Written by Pandra: which value each agent's server was allowed to receive, and where it goes.
+[allowed-servers."ghcr.io/acme/notifier".slack]
+inputs = { token = { secret = "slack-token" }, tenant-id = { value = "T0123" } }
+url = "https://mcp.slack.com/mcp"
+
+[allowed-servers."ghcr.io/acme/reporter".slack]
+inputs = { token = { secret = "slack-token" } }
+method = "npm:@acme/slack-mcp"
+args = []
