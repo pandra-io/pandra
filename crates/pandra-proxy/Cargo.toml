@@ -1,0 +1,33 @@
+[package]
+name = "pandra-proxy"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+base64.workspace = true
+http-body-util.workspace = true
+hyper.workspace = true
+hyper-util.workspace = true
+pandra-fs.workspace = true
+pandra-http.workspace = true
+pandra-protocol.workspace = true
+pandra-secrets.workspace = true
+pem.workspace = true
+rcgen.workspace = true
+reqwest.workspace = true
+rustls.workspace = true
+rustls-pki-types.workspace = true
+subtle.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-rustls.workspace = true
+
+[dev-dependencies]
+pandra-test-support.workspace = true
+
+[lints]
+workspace = true
