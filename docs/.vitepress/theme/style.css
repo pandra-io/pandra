@@ -1,0 +1,2496 @@
+/*
+ * Pandra's documentation theme, on top of VitePress's default theme.
+ *
+ * Direction
+ *   Product:   a CLI that packages AI agents and runs them on Claude Code,
+ *              Codex, or Pi, and shows what an agent contains before it runs.
+ *   Character: exact, careful, a little warm.
+ *   World:     a packing table: labelled boxes, a manifest, a checked seal.
+ *   Moments:   the run card (what Pandra shows before a run) and the
+ *              pandra.toml file card on the home page.
+ *   Signature: the manifest block, aligned label and value lines in mono.
+ *
+ * Surfaces come from one warm neutral ramp. White is kept for what readers act
+ * on or copy. One accent, a forest green for "checked", marks the primary
+ * action, links, the current tab and page, the home page's four steps (their
+ * icons, the dotted track between them, and their prompts), checkmarks, and
+ * in a guide page's diagram the one thing it is about and its numbered
+ * badges, and tints the agent's part chips in the run diagram; there are no
+ * other hues in the chrome.
+ *
+ * Type is Mona Sans, its headings set at 110% width and weight 560, with
+ * Geist Mono for code. Icons are Phosphor's, inline so they take the text's
+ * color, and never sit in a box. The harnesses' logos appear only as the run
+ * diagram's examples, in their own colors. Sizes sit on a 4px grid (0.25rem).
+ */
+
+:root {
+  --pd-canvas: #f4f3ee;
+  --pd-canvas-2: #ebeae3;
+  --pd-white: #ffffff;
+  --pd-ink: #1f1d18;
+  --pd-muted: #5c5850;
+  --pd-faint: #77736a;
+  --pd-rule: rgb(31 29 24 / 0.1);
+  --pd-rule-strong: rgb(31 29 24 / 0.18);
+  --pd-accent: #1f6b4a;
+  --pd-accent-strong: #154e35;
+  --pd-accent-soft: #e2eee6;
+  /* Code colors: strings, and the approval prompt's question. */
+  --pd-tone-string: #85580f;
+  --pd-tone-ask: #9a4329;
+  /* Diff tints for the home page diagrams: faint enough to sit under text. */
+  --pd-diff-add: rgb(31 107 74 / 0.08);
+  --pd-diff-mod: rgb(133 88 15 / 0.08);
+  --pd-diff-del: rgb(154 67 41 / 0.07);
+  --pd-shadow: 0 1px 2px rgb(31 29 24 / 0.05), 0 16px 40px -16px rgb(31 29 24 / 0.18);
+  --pd-term: #1d1d1a;
+  --pd-term-ink: #e9e7e0;
+  --pd-term-muted: #9c988e;
+  --pd-term-key: #a6d9ba;
+  --pd-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --vp-font-family-base: 'Mona Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --vp-font-family-mono: 'Geist Mono Variable', ui-monospace, 'SFMono-Regular', monospace;
+
+  --vp-c-bg: var(--pd-canvas);
+  --vp-c-bg-alt: var(--pd-canvas-2);
+  --vp-c-bg-soft: var(--pd-canvas-2);
+  --vp-c-bg-elv: var(--pd-white);
+  --vp-c-text-1: var(--pd-ink);
+  --vp-c-text-2: var(--pd-muted);
+  --vp-c-text-3: var(--pd-faint);
+  --vp-c-divider: var(--pd-rule);
+  --vp-c-gutter: var(--pd-rule);
+  --vp-c-border: var(--pd-rule-strong);
+
+  --vp-c-brand-1: var(--pd-accent);
+  --vp-c-brand-2: var(--pd-accent-strong);
+  --vp-c-brand-3: var(--pd-accent);
+  --vp-c-brand-soft: var(--pd-accent-soft);
+
+  --vp-code-bg: var(--pd-white);
+  --vp-code-color: var(--pd-ink);
+  --vp-code-block-bg: var(--pd-white);
+  --vp-code-copy-code-bg: var(--pd-canvas);
+
+  --vp-button-brand-border: transparent;
+  --vp-button-brand-bg: var(--pd-accent);
+  --vp-button-brand-text: #ffffff;
+  --vp-button-brand-hover-border: transparent;
+  --vp-button-brand-hover-bg: var(--pd-accent-strong);
+  --vp-button-brand-hover-text: #ffffff;
+  --vp-button-brand-active-border: transparent;
+  --vp-button-brand-active-bg: var(--pd-accent-strong);
+  --vp-button-alt-bg: var(--pd-white);
+  --vp-button-alt-border: var(--pd-rule-strong);
+  --vp-button-alt-text: var(--pd-ink);
+  --vp-button-alt-hover-bg: var(--pd-white);
+  --vp-button-alt-hover-border: var(--pd-ink);
+  --vp-button-alt-hover-text: var(--pd-ink);
+
+  --vp-sidebar-bg-color: var(--pd-canvas-2);
+  --vp-nav-bg-color: var(--pd-canvas);
+  --vp-local-search-bg: var(--pd-canvas);
+  --vp-layout-max-width: 1440px;
+  --vp-nav-logo-height: 2.25rem;
+  accent-color: var(--pd-accent);
+}
+
+.dark {
+  --pd-canvas: #171613;
+  --pd-canvas-2: #12110f;
+  --pd-white: #201e1b;
+  --pd-ink: #efe9de;
+  --pd-muted: #aaa398;
+  --pd-faint: #8a847a;
+  --pd-rule: rgb(239 233 222 / 0.08);
+  --pd-rule-strong: rgb(239 233 222 / 0.16);
+  --pd-accent: #86cfa5;
+  --pd-accent-strong: #ade0c2;
+  --pd-accent-soft: rgb(134 207 165 / 0.12);
+  --pd-tone-string: #e0b56a;
+  --pd-tone-ask: #e79a7d;
+  --pd-diff-add: rgb(134 207 165 / 0.1);
+  --pd-diff-mod: rgb(224 181 106 / 0.09);
+  --pd-diff-del: rgb(231 154 125 / 0.09);
+  --pd-shadow: 0 0 0 1px rgb(239 233 222 / 0.04), 0 16px 40px -16px rgb(0 0 0 / 0.6);
+  --pd-term: #0f0f0d;
+
+  /* On dark, the primary button is off white; green stays for links and the current page. */
+  --vp-button-brand-bg: var(--pd-ink);
+  --vp-button-brand-text: var(--pd-canvas-2);
+  --vp-button-brand-hover-bg: #ffffff;
+  --vp-button-brand-hover-text: var(--pd-canvas-2);
+  --vp-button-brand-active-bg: var(--pd-muted);
+}
+
+/* ---------- Icons ---------- */
+
+/* An icon is one em square in the text's color; VitePress makes every svg a block. */
+.pd-icon {
+  display: inline-flex;
+  flex: none;
+}
+
+.pd-icon svg {
+  display: block;
+  inline-size: 1em;
+  block-size: 1em;
+}
+
+/* The Pandra symbol is one em square too, in the brand's gradient for the theme. */
+.pd-symbol {
+  display: inline-flex;
+  flex: none;
+}
+
+.pd-symbol svg {
+  display: block;
+  inline-size: 1em;
+  block-size: 1em;
+}
+
+.pd-symbol .pd-symbol-dark,
+.dark .pd-symbol .pd-symbol-light { display: none; }
+.dark .pd-symbol .pd-symbol-dark { display: block; }
+
+/* ---------- Type ---------- */
+
+/* Headings set Mona Sans a little wide, one weight below bold. */
+.VPHero .text,
+.home-section-title,
+.vp-doc h1,
+.vp-doc h2,
+.vp-doc h3,
+.vp-doc h4,
+.VPNavBarTitle .title {
+  font-stretch: 110%;
+}
+
+.vp-doc h1,
+.vp-doc h2,
+.vp-doc h3,
+.VPHero .text,
+.home-section-title {
+  text-wrap: balance;
+}
+
+.vp-doc p,
+.vp-doc li {
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+
+.vp-doc {
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+.vp-doc h1 {
+  font-size: clamp(2rem, 1.6rem + 1.2vw, 2.5rem);
+  font-weight: 560;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.vp-doc h1 code {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: 0.85em;
+  color: inherit;
+}
+
+.vp-doc h2 {
+  font-size: 1.5rem;
+  font-weight: 560;
+  letter-spacing: -0.02em;
+  border-top: 1px solid var(--pd-rule);
+  padding-top: 1.5rem;
+  margin-top: 3rem;
+}
+
+.vp-doc h3 {
+  font-size: 1.125rem;
+  font-weight: 560;
+  letter-spacing: 0;
+}
+
+.vp-doc h4 {
+  font-weight: 560;
+}
+
+@media (min-width: 960px) {
+  .VPDoc.has-aside .content-container {
+    max-width: 47rem !important;
+  }
+}
+
+.vp-doc a {
+  font-weight: 500;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+/* White objects on the canvas: inline code, code blocks, tables, notes. */
+
+.vp-doc :not(pre) > code {
+  font-size: 0.86em;
+  padding: 0.125rem 0.25rem;
+  border-radius: 4px;
+  background: var(--pd-white);
+  border: 1px solid var(--pd-rule);
+}
+
+.vp-doc div[class*='language-'] {
+  border: 1px solid var(--pd-rule);
+  border-radius: 8px;
+}
+
+/* A titled code block: a quiet header with the file name, as Bun's guides do. */
+.vp-doc div.has-title {
+  display: flex;
+  flex-direction: column;
+}
+
+.vp-doc .code-title {
+  order: -1;
+  padding: 0.5rem 1rem;
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--pd-muted);
+  background: var(--pd-canvas-2);
+  border-block-end: 1px solid var(--pd-rule);
+  border-radius: 8px 8px 0 0;
+}
+
+.vp-doc .code-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.vp-doc .code-title svg {
+  flex: none;
+  color: var(--pd-faint);
+}
+
+.vp-doc div[class*='language-'] .line.cmd::before {
+  content: '$ ';
+  color: var(--pd-faint);
+  user-select: none;
+}
+
+/* A security note ("::: security"): where Pandra's protection ends, such as
+   that an agent runs as you. It must read as a fact, not an alarm, so it has
+   no hue and is quieter than a tip: a muted border and a small lock. */
+.vp-doc .custom-block.security {
+  color: var(--pd-ink);
+  background: transparent;
+  border: 1px solid var(--pd-rule-strong);
+}
+
+.vp-doc .custom-block.security .custom-block-title {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+  color: var(--pd-muted);
+}
+
+.vp-doc .custom-block.security .custom-block-title svg {
+  flex: none;
+  color: var(--pd-faint);
+}
+
+/* A box with a title alone, such as an experimental page's note, is one line
+   with even space above and below it. */
+.vp-doc .custom-block:has(> .custom-block-title:only-child) {
+  padding-block: 8px;
+}
+
+/* A folded output ("::: details"): a long output the reader need not read to
+   follow the page. Closed, it is one plain line with the browser's marker, so
+   it reads as a link to open, not as a box. Open, the code block inside is the
+   only box, set as a code block is anywhere else on the page. */
+.vp-doc .custom-block.details {
+  padding: 0;
+  color: var(--pd-ink);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+.vp-doc .custom-block.details summary {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--pd-muted);
+  cursor: pointer;
+}
+
+.vp-doc .custom-block.details summary:hover {
+  color: var(--pd-ink);
+}
+
+.vp-doc .custom-block.details summary code {
+  font-size: 0.86em;
+  color: var(--vp-code-color);
+  background: var(--pd-white);
+}
+
+.vp-doc .custom-block.details div[class*='language-'] {
+  margin: 1rem -1.5rem;
+}
+
+@media (min-width: 640px) {
+  .vp-doc .custom-block.details div[class*='language-'] {
+    margin: 1rem 0;
+  }
+}
+
+/* "Learn more" links under a step, as Bun's guides end a section. */
+.vp-doc p > a:only-child[href]:not([href^='#']) {
+  font-weight: 500;
+}
+
+.vp-doc div.has-title > span.lang,
+.vp-doc div.language-text > span.lang {
+  display: none;
+}
+
+.vp-doc div.has-title > button.copy {
+  top: 2.75rem;
+}
+
+/* Added lines: a green band with a plus, like a diff. */
+:root {
+  --vp-code-line-diff-add-color: rgb(31 107 74 / 0.1);
+  --vp-code-line-diff-add-symbol-color: var(--pd-accent);
+}
+
+.dark {
+  --vp-code-line-diff-add-color: rgb(134 207 165 / 0.12);
+}
+
+/* Tables follow GitHub Docs: no frame, a strong rule under the header,
+   hairlines between rows, cells aligned to the top, and long code that
+   wraps inside its cell instead of widening the table. A table still too
+   wide for a narrow screen scrolls inside its box (config.mts adds it), so
+   the page itself never scrolls sideways. */
+.vp-doc .table-scroll {
+  overflow-x: auto;
+  margin-block: 1.25rem;
+}
+
+.vp-doc table {
+  display: table;
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  margin-block: 0;
+}
+
+.vp-doc tr,
+.vp-doc tr:nth-child(2n) {
+  background: transparent;
+  border: 0;
+}
+
+.vp-doc th,
+.vp-doc td {
+  border: 0;
+  border-block-end: 1px solid var(--pd-rule);
+  padding: 0.75rem 1rem 0.75rem 0;
+  vertical-align: top;
+  text-align: start;
+}
+
+/* Just room for the end padding and border that inline code repeats on each
+   line it wraps onto, which would otherwise make the table's box scroll. */
+.vp-doc th:last-child,
+.vp-doc td:last-child {
+  padding-inline-end: calc(0.25rem + 1px);
+}
+
+.vp-doc th {
+  background: transparent;
+  font-weight: 600;
+  color: var(--pd-ink);
+  border-block-end: 1px solid var(--pd-rule-strong);
+}
+
+.vp-doc td:first-child code {
+  white-space: nowrap;
+}
+
+.vp-doc td:not(:first-child) code {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* On a phone, code in the first column takes at most half the table: a long
+   value such as a URL wraps instead of squeezing the other columns to the
+   width of a word, and a key that fits keeps its one line. */
+@media (max-width: 767px) {
+  .vp-doc .table-scroll {
+    container-type: inline-size;
+  }
+
+  .vp-doc td:first-child code {
+    display: inline-block;
+    inline-size: max-content;
+    max-inline-size: 50cqi;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+.vp-doc blockquote {
+  border: 1px solid var(--pd-rule);
+  border-inline-start: 3px solid var(--pd-accent);
+  background: var(--pd-white);
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  color: var(--pd-ink);
+}
+
+.vp-doc blockquote > p {
+  color: inherit;
+}
+
+/* Steps: numbered markers joined by a line, as in Bun's guides. */
+
+.vp-doc .steps {
+  margin-block: 2rem;
+}
+
+.vp-doc .step {
+  position: relative;
+  padding-inline-start: 3rem;
+  padding-block-end: 1.5rem;
+}
+
+.vp-doc .step::before {
+  content: attr(data-step);
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 0;
+  display: grid;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: 50%;
+  border: 1px solid var(--pd-rule-strong);
+  background: var(--pd-canvas);
+  color: var(--pd-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.vp-doc .step::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: calc(0.875rem - 0.5px);
+  inset-block: 2.25rem 0.5rem;
+  border-inline-start: 1px solid var(--pd-rule-strong);
+}
+
+.vp-doc .step > h2,
+.vp-doc .step > h3 {
+  border-top: 0;
+  margin-top: 0;
+  padding-top: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.75rem;
+  letter-spacing: 0;
+}
+
+.vp-doc .step > h2 + *,
+.vp-doc .step > h3 + * {
+  margin-top: 0.5rem;
+}
+
+/* ---------- Navigation ---------- */
+
+.VPNavBarTitle .title {
+  font-weight: 560;
+}
+
+.VPNavBarTitle .logo {
+  margin-inline-end: 0;
+}
+
+.VPSidebarItem.level-1.is-active > .item {
+  background: var(--pd-white);
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--pd-rule);
+  margin-inline: -0.5rem;
+  padding-inline: 0.5rem;
+}
+
+.VPSidebarItem.level-1.is-active > .item > .indicator {
+  display: none;
+}
+
+.VPSidebarItem.is-active > .item .text {
+  color: var(--pd-ink) !important;
+  font-weight: 500;
+}
+
+.VPSidebarItem.level-0 > .item > .text {
+  font-weight: 600;
+}
+
+/* Items hang off a thin line under their group, as in Bun's sidebar. */
+.VPSidebarItem.level-0 > .items {
+  border-inline-start: 1px solid var(--pd-rule-strong);
+  padding-inline-start: 0.75rem;
+  margin-inline-start: 0.25rem;
+}
+
+/* Long items wrap; the wide headings face would cut them otherwise. */
+.VPSidebarItem .item > .VPLink {
+  min-inline-size: 0;
+}
+
+/* Group headings carry the icon of their part of the guide. */
+.VPSidebarItem .side-icon {
+  display: inline-block;
+  inline-size: 1.125em;
+  block-size: 1.125em;
+  vertical-align: -0.2em;
+  margin-inline-end: 0.5em;
+  color: var(--pd-muted);
+}
+
+.VPSidebarItem.level-0.has-active > .item .side-icon {
+  color: var(--pd-accent);
+}
+
+/* An experimental page's item, in the sidebar or a menu, carries a small flask
+   after its name, in the warning color of the page's note. */
+.experimental-item {
+  white-space: nowrap;
+}
+
+.experimental-icon {
+  display: inline-block;
+  margin-inline-start: 0.375em;
+  line-height: 0;
+  vertical-align: -0.125em;
+  color: var(--vp-c-warning-1);
+}
+
+.VPNavBarSearch .DocSearch-Button,
+.VPNavBarSearchButton {
+  background: var(--pd-white) !important;
+  border: 1px solid var(--pd-rule) !important;
+  border-radius: 8px !important;
+}
+
+.VPNavBar.has-sidebar .content {
+  background: var(--pd-canvas) !important;
+}
+
+.VPNavBar .divider-line {
+  background: var(--pd-rule) !important;
+}
+
+/* Buttons share the control radius instead of pills. */
+.VPButton {
+  border-radius: 8px !important;
+  font-weight: 500 !important;
+  transition: background-color 150ms var(--pd-ease), border-color 150ms var(--pd-ease), color 150ms var(--pd-ease) !important;
+}
+
+.VPButton.medium {
+  line-height: 2.75rem !important;
+  padding: 0 1.25rem !important;
+}
+
+:focus-visible {
+  outline: 2px solid var(--pd-accent);
+  outline-offset: 2px;
+}
+
+html {
+  scrollbar-color: var(--pd-rule-strong) transparent;
+  scroll-behavior: smooth;
+}
+
+/* ---------- Status banner ---------- */
+
+/* A first guess at the banner's height for pages without client scripts;
+   the banner corrects it once it can measure itself. */
+:root {
+  --vp-layout-top-height: 2.25rem;
+}
+
+@media (max-width: 767px) {
+  :root {
+    --vp-layout-top-height: 4rem;
+  }
+}
+
+.status-banner {
+  display: grid;
+  place-items: center;
+  min-block-size: var(--vp-layout-top-height);
+  box-sizing: border-box;
+  /* Out of the flow: VitePress offsets the navigation and content by
+     --vp-layout-top-height itself. It scrolls away on small screens. */
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: calc(var(--vp-z-index-nav) + 1);
+  background: var(--pd-canvas-2);
+  border-block-end: 1px solid var(--pd-rule);
+  color: var(--pd-muted);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  padding: 0.5rem 1.5rem;
+  text-align: center;
+}
+
+@media (min-width: 960px) {
+  .status-banner {
+    position: fixed;
+  }
+}
+
+.status-banner p {
+  margin: 0;
+}
+
+.status-banner code {
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.75rem;
+  color: var(--pd-ink);
+}
+
+.status-banner a {
+  color: var(--pd-ink);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--pd-rule-strong);
+  text-underline-offset: 0.2em;
+  margin-inline-start: 0.5rem;
+  white-space: nowrap;
+}
+
+/* ---------- Page actions (Markdown for people and agents) ---------- */
+
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0;
+  margin-block: 0.75rem 1.5rem;
+  padding-block-end: 1rem;
+  border-block-end: 1px solid var(--pd-rule);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  color: var(--pd-faint);
+}
+
+.page-actions-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding-inline: 0.75rem;
+  color: inherit;
+  font: inherit;
+  text-decoration: none !important;
+  transition: color 150ms var(--pd-ease);
+}
+
+.page-actions-item:first-child {
+  padding-inline-start: 0;
+}
+
+.page-actions-item + .page-actions-item {
+  border-inline-start: 1px solid var(--pd-rule-strong);
+}
+
+.vp-doc a.page-actions-item {
+  color: inherit;
+  font-weight: 400;
+}
+
+button.page-actions-item:hover,
+a.page-actions-item:hover,
+.page-actions-item[data-copied] {
+  color: var(--pd-ink) !important;
+}
+
+.page-actions-status,
+.install-status {
+  color: var(--pd-accent);
+  font-weight: 500;
+}
+
+.install-status:empty {
+  display: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Home: hero ---------- */
+
+.VPHero {
+  padding-block-start: calc(var(--vp-nav-height) + var(--vp-layout-top-height, 0px) + 2.5rem) !important;
+  padding-block-end: 3rem !important;
+}
+
+.VPHero.has-image .container {
+  align-items: center;
+  max-width: 1152px !important;
+}
+
+.VPHero .main {
+  text-align: start !important;
+}
+
+.VPHero .name {
+  display: none !important;
+}
+
+.VPHero .text {
+  font-size: clamp(2rem, 1.4rem + 1.8vw, 3rem) !important;
+  line-height: 1.06 !important;
+  font-weight: 560;
+  letter-spacing: -0.028em;
+  max-width: none !important;
+  padding: 0 !important;
+  margin-inline: 0 !important;
+}
+
+/* Each phrase stays on one line, so the smallest screens get a smaller size
+   (WCAG reflow at 320px). */
+@media (max-width: 379px) {
+  .VPHero .text { font-size: 1.75rem !important; }
+}
+
+/* The line breaks only between phrases. */
+.hero-phrase {
+  white-space: nowrap;
+}
+
+/* Beside the run card the text column is 592px wide: at 90% of the size
+   above, capped at 3.6rem, "Declarative, portable," fits it on one line. */
+@media (min-width: 1152px) {
+  .VPHero .text { font-size: clamp(2.5rem, 1.44rem + 2.34vw, 3.6rem) !important; }
+}
+
+.VPHero .tagline {
+  font-size: clamp(1.125rem, 1.05rem + 0.35vw, 1.3125rem) !important;
+  line-height: 1.55 !important;
+  color: color-mix(in oklab, var(--pd-ink) 82%, var(--pd-muted)) !important;
+  max-width: 35rem !important;
+  padding-top: 1.125rem !important;
+  margin-inline: 0 !important;
+}
+
+.VPHero .tagline em {
+  color: var(--pd-ink);
+  font-weight: 500;
+}
+
+.VPHero .actions {
+  justify-content: flex-start !important;
+  padding-top: 1.25rem !important;
+  gap: 0.75rem;
+}
+
+.VPHero .actions .VPButton {
+  border-radius: 8px !important;
+  line-height: 2.625rem !important;
+  padding: 0 1.375rem !important;
+  font-size: 0.9375rem !important;
+  min-inline-size: 8.5rem;
+  text-align: center;
+}
+
+.VPHero .image {
+  margin: 0 !important;
+}
+
+.VPHero .image-container {
+  inline-size: 100% !important;
+  block-size: auto !important;
+  transform: none !important;
+}
+
+.image-bg {
+  display: none;
+}
+
+.VPHero .image,
+.VPHero .image-container,
+.VPHero .main {
+  min-inline-size: 0;
+}
+
+.VPHero .image {
+  order: 2;
+  margin-block-start: 2.5rem !important;
+}
+
+@media (min-width: 960px) {
+  .VPHero.has-image .image {
+    flex-grow: 1;
+    margin-block-start: 0 !important;
+    margin-inline-start: 3rem !important;
+  }
+}
+
+@media (max-width: 959px) {
+  .VPHero .main,
+  .VPHero .image {
+    inline-size: 100%;
+    max-inline-size: 100%;
+  }
+  .VPHero .main {
+    text-align: start;
+  }
+  .VPHero .text,
+  .VPHero .tagline {
+    margin-inline: 0 !important;
+  }
+  .VPHero .actions {
+    justify-content: flex-start !important;
+  }
+}
+
+/* Command snippet box with an inline copy icon at its right edge */
+
+.install-line {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin-block-start: 2rem;
+  max-inline-size: 34rem;
+  border: 1px solid var(--pd-rule);
+  border-radius: 8px;
+  background: var(--pd-white);
+}
+
+.install-line code {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  white-space: nowrap;
+  overflow-x: auto;
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  padding: 0.625rem 0.25rem 0.625rem 0.875rem;
+  background: transparent;
+  border: 0;
+}
+
+.install-line .prompt {
+  color: var(--pd-faint);
+  margin-inline-end: 0.5rem;
+}
+
+.install-line button.install-copy {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2.125rem;
+  block-size: 2.125rem;
+  margin-inline-end: 0.25rem;
+  border: 0;
+  border-radius: 6px;
+  font-size: 1rem;
+  color: var(--pd-muted);
+  background: transparent;
+  cursor: pointer;
+  transition: color 150ms var(--pd-ease), background-color 150ms var(--pd-ease);
+}
+
+.install-line button.install-copy:hover {
+  color: var(--pd-ink);
+  background: var(--pd-rule);
+}
+
+.install-line button.install-copy[data-copied] {
+  color: var(--pd-accent);
+}
+
+/* An operating system's logo before its name in a Platform table (config.mts). */
+.os-icon {
+  vertical-align: -0.15em;
+  margin-inline-end: 0.375rem;
+}
+
+/* Terminal examples inside homepage cards. */
+
+.hero-term:last-child {
+  flex: 1;
+}
+
+.hero-term-head {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.875rem 1.5rem 0;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--pd-term-muted);
+}
+
+/* Who is typing, for examples that span two machines. */
+.who {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--pd-term-ink);
+}
+
+.who::before {
+  content: '';
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+}
+
+.who-you::before { background: #a6d9ba; }
+.who-mate::before { background: #8fc0dc; }
+
+/* The second machine's terminal is a cooler dark, so the two read as separate. */
+.hero-term.hero-term-alt {
+  background: #162330;
+}
+
+.hero-hop {
+  padding: 0.5rem 1.5rem;
+  font-size: 0.75rem;
+  color: var(--pd-muted);
+  text-align: center;
+}
+
+.hero-term pre {
+  margin: 0;
+  padding: 0.875rem 1.5rem 1.25rem;
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.8125rem;
+  line-height: 1.625rem;
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.hero-term {
+  display: flex;
+  flex-direction: column;
+  background: var(--pd-term);
+  color: var(--pd-term-ink);
+}
+
+/* As in mise's card: the prompt carries the color, the command reads plain. */
+.hero-term .p { color: #7fcf9f; font-weight: 600; }
+.hero-term .c { color: #ffffff; }
+.hero-term .a { color: var(--pd-term-ink); }
+.hero-term .f { color: #e0b56a; }
+.hero-term .s { color: #8fc0dc; }
+.hero-term .o { color: #c9c5bc; }
+.hero-term .m { color: var(--pd-term-muted); }
+.hero-term .ok { color: #a6d9ba; }
+/* A question that waits for you, as the terminal shows it. */
+.hero-term .q { color: #f2b860; font-weight: 600; }
+
+/* ---------- Home: bands below the hero ---------- */
+
+.band {
+  padding: 5rem 1.5rem;
+}
+
+.band-white {
+  background: var(--pd-white);
+  border-block: 1px solid var(--pd-rule);
+}
+
+.band-inner {
+  max-inline-size: 1152px;
+  margin-inline: auto;
+}
+
+/* The introduction video in the hero's right column. Until it plays, the frame
+   takes the dark of its poster, so it does not flash light while loading. */
+.hero-video {
+  position: relative;
+  margin: 0;
+  inline-size: 100%;
+  max-inline-size: 38rem;
+  margin-inline: auto;
+  min-inline-size: 0;
+}
+
+.intro-video {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--pd-rule-strong);
+  border-radius: 14px;
+  background: #22211e;
+  box-shadow: var(--pd-shadow);
+}
+
+.intro-video-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  /* The button sits in the empty lower part of the poster, below its text. */
+  padding: 0 0 8%;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.intro-video-overlay:focus-visible {
+  outline: 2px solid var(--pd-accent);
+  outline-offset: 2px;
+}
+
+.intro-video-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1.125rem 0.625rem 0.875rem;
+  border-radius: 999px;
+  background: var(--pd-accent);
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
+  transition: transform 180ms var(--pd-ease), background-color 180ms var(--pd-ease);
+}
+
+.intro-video-overlay:hover .intro-video-play,
+.intro-video-overlay:focus-visible .intro-video-play {
+  background: var(--pd-accent-strong);
+  transform: scale(1.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-video-play {
+    transition: background-color 180ms var(--pd-ease);
+  }
+  .intro-video-overlay:hover .intro-video-play,
+  .intro-video-overlay:focus-visible .intro-video-play {
+    transform: none;
+  }
+}
+
+/* Get Started CTA section under the hero */
+.band-gs {
+  padding-block: 3.25rem;
+}
+
+.gs-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 960px) {
+  .gs-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    gap: 1.25rem;
+  }
+}
+
+.gs-stack {
+  display: grid;
+  gap: 1rem;
+  min-inline-size: 0;
+}
+
+.gs-card {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  padding: 1.25rem 1.375rem;
+  border: 1px solid var(--pd-rule);
+  border-radius: 12px;
+  background: var(--pd-canvas);
+}
+
+.gs-tour {
+  justify-content: space-between;
+  gap: 1.25rem;
+  border-color: color-mix(in oklab, var(--pd-accent) 35%, var(--pd-rule));
+  background: color-mix(in oklab, var(--pd-accent-soft) 45%, var(--pd-canvas));
+}
+
+.gs-tour h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-stretch: 110%;
+  font-size: 1.375rem;
+  font-weight: 560;
+  line-height: 1.25;
+  color: var(--pd-ink);
+  margin-block-end: 0.5rem;
+}
+
+.gs-tour-icon {
+  font-size: 1.375rem;
+  color: var(--pd-accent);
+}
+
+.gs-tour p {
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--pd-muted);
+}
+
+.gs-tour-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+
+.gs-tour-foot .home-btn {
+  gap: 0.5rem;
+}
+
+.gs-step {
+  justify-content: center;
+  gap: 0.625rem;
+}
+
+.gs-step-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.gs-step-head h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-stretch: 110%;
+  font-size: 1rem;
+  font-weight: 560;
+  line-height: 1.3;
+  color: var(--pd-ink);
+}
+
+.gs-icon {
+  font-size: 1.125rem;
+  color: var(--pd-accent);
+}
+
+.gs-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--pd-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--pd-rule-strong);
+  text-underline-offset: 0.22em;
+  transition: color 150ms var(--pd-ease), text-decoration-color 150ms var(--pd-ease);
+}
+
+.gs-link:hover {
+  color: var(--pd-accent);
+  text-decoration-color: currentColor;
+}
+
+.gs-cmd {
+  margin-block-start: 0.125rem;
+  max-inline-size: none;
+  background: var(--pd-white);
+}
+
+/* The page's closing call to action, centered under the last section. */
+.band-closing {
+  padding-block: 4.5rem;
+  border-block-start: 1px solid var(--pd-rule);
+}
+
+.closing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  text-align: center;
+}
+
+.closing-title {
+  font-size: clamp(1.75rem, 1.2rem + 2vw, 2.5rem);
+  font-weight: 560;
+  line-height: 1.15;
+  color: var(--pd-ink);
+}
+
+.closing-cmd {
+  inline-size: min(100%, 30rem);
+  margin-block-start: 0.5rem;
+  background: var(--pd-white);
+  text-align: start;
+}
+
+.closing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-block-start: 0.25rem;
+}
+
+.closing-actions .home-btn {
+  gap: 0.5rem;
+}
+
+@media (min-width: 640px) {
+  .band { padding-inline: 3rem; }
+}
+
+@media (min-width: 960px) {
+  .band { padding-inline: 4rem; }
+}
+
+.band h2,
+.band h3,
+.band p,
+.band ol,
+.band ul,
+.band figure {
+  margin: 0;
+}
+
+.home-section-title {
+  font-size: clamp(1.75rem, 1.4rem + 1vw, 2.375rem);
+  font-weight: 560;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  margin-block-end: 1rem !important;
+}
+
+/* Showcases: text on one side, an example or a diagram on the other. */
+
+.show {
+  display: grid;
+  gap: 2.5rem 4rem;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+}
+
+.show-text {
+  min-inline-size: 0;
+}
+
+/* Side by side only where the examples fit on their lines; narrower screens stack them. */
+@media (min-width: 1200px) {
+  .show { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+  /* The figure keeps the wider column when it moves to the left. */
+  .show-flip { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+  .show-flip > .show-text { order: 2; }
+}
+
+/* A figure taller than its text starts level with the heading, not above it. */
+.show-top { align-items: start; }
+
+.show-lead {
+  font-size: 1.0625rem;
+  line-height: 1.75rem;
+  color: var(--pd-muted);
+  max-inline-size: 34rem;
+}
+
+.checklist {
+  list-style: none;
+  padding: 0 !important;
+  margin-block-start: 1.5rem !important;
+  max-inline-size: 34rem;
+}
+
+.checklist li {
+  position: relative;
+  padding: 0.625rem 0 0.625rem 1.75rem;
+  border-block-start: 1px solid var(--pd-rule);
+  font-size: 0.9375rem;
+  line-height: 1.5rem;
+}
+
+.checklist li:last-child { border-block-end: 1px solid var(--pd-rule); }
+
+.checklist li::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0.125rem;
+  inset-block-start: 1rem;
+  inline-size: 0.75rem;
+  block-size: 0.4rem;
+  border-inline-start: 2px solid var(--pd-accent);
+  border-block-end: 2px solid var(--pd-accent);
+  transform: rotate(-45deg);
+}
+
+.show-link {
+  display: inline-block;
+  margin-block-start: 1.5rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--pd-ink) !important;
+  text-decoration: underline !important;
+  text-decoration-color: var(--pd-rule-strong) !important;
+  text-underline-offset: 0.25em;
+  transition: text-decoration-color 150ms var(--pd-ease);
+}
+
+.show-link:hover { text-decoration-color: currentColor !important; }
+
+.show-lead code,
+.checklist code {
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.8125rem;
+  background: var(--pd-canvas);
+  border: 1px solid var(--pd-rule);
+  padding: 0 0.25rem;
+  border-radius: 4px;
+  color: var(--pd-ink);
+}
+
+/* The agent file diagram: pandra.toml open in an editor, with a terminal
+   below it where the commands that write it run. */
+.af {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.875rem;
+  min-inline-size: 0;
+}
+
+.af-window {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border: 1px solid var(--pd-rule);
+  border-radius: 12px;
+  background: var(--pd-canvas);
+  box-shadow: var(--pd-shadow);
+  overflow: hidden;
+}
+
+.af-tab {
+  display: flex;
+  border-block-end: 1px solid var(--pd-rule);
+  background: var(--pd-canvas-2);
+}
+
+.af-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-block-end: -1px;
+  padding: 0.5rem 1rem;
+  border-inline-end: 1px solid var(--pd-rule);
+  border-block-end: 1px solid var(--pd-canvas);
+  background: var(--pd-canvas);
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  color: var(--pd-ink);
+}
+
+.af-name .pd-symbol { font-size: 1rem; }
+
+/* The editor has room for every line from the start, as an editor does. */
+.af-code {
+  margin: 0;
+  padding-block: 0.625rem;
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+}
+
+/* A line keeps its room before it is written; a long one wraps under itself,
+   right of its number. */
+.af-line {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  opacity: 0;
+  transition: opacity 200ms var(--pd-ease), background-color 200ms var(--pd-ease);
+}
+
+.af-line.is-shown { opacity: 1; }
+
+.af-gutter {
+  position: relative;
+  padding-inline-end: 0.875rem;
+  text-align: end;
+  color: var(--pd-faint);
+  user-select: none;
+}
+
+.af-text {
+  padding-inline-end: 1rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* The lines a command writes arrive in turn once it has printed, tinted and
+   marked as additions, as in a diff. */
+.af-line.is-new {
+  background: var(--pd-diff-add);
+  transition-delay: calc(900ms + var(--j) * 60ms);
+}
+
+.af-mark {
+  position: absolute;
+  inset-inline-start: 0.5rem;
+  color: var(--pd-accent);
+  visibility: hidden;
+}
+
+.af-line.is-new .af-mark { visibility: visible; }
+
+.af-code .k { color: var(--pd-accent); }
+.af-code .s { color: var(--pd-muted); }
+.af-code .t { color: var(--pd-ink); font-weight: 600; }
+
+/* The terminal, docked under the editor. */
+.af-term {
+  display: grid;
+  padding: 0.625rem 1rem;
+  border-block-start: 1px solid var(--pd-rule);
+  background: var(--pd-term);
+  color: var(--pd-term-ink);
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+}
+
+/* Every step's lines take one cell, so the terminal is as tall as the longest. */
+.af-run { grid-area: 1 / 1; }
+.af-run:not(.is-current) { visibility: hidden; }
+
+.af-run p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.af-cmd { color: #ffffff; }
+.af-p { color: #7fcf9f; font-weight: 600; }
+
+/* The command shows first, and what it printed a moment later. */
+.af.is-live .af-run.is-current .af-cmd { animation: af-in 200ms var(--pd-ease) both; }
+.af.is-live .af-run.is-current .af-out { animation: af-in 200ms var(--pd-ease) 600ms both; }
+
+/* Before pandra init the editor holds no file: the tab and the first lines
+   arrive once it has printed. */
+.af.is-live.is-fresh .af-name { animation: af-in 200ms var(--pd-ease) 800ms both; }
+.af.is-live.is-fresh .af-line.is-init { animation: af-in 200ms var(--pd-ease) calc(900ms + var(--j) * 60ms) both; }
+
+@keyframes af-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (max-width: 639px) {
+  .af-line { grid-template-columns: 2.75rem minmax(0, 1fr); }
+  .af-gutter { padding-inline-end: 0.625rem; }
+  .af-mark { inset-inline-start: 0.375rem; }
+  .af-text { padding-inline-end: 0.75rem; }
+  .af-term { padding-inline: 0.75rem; }
+}
+
+/* The setup diagram: your files lie askew on a desk, the agent stands neat
+   beside the session, and the session loads what it is given. Each item lifts
+   off the file it comes from. Whatever is not shown keeps its room, so the
+   diagram never changes size: the files that move out of your setup leave
+   their slots, and the rest close up within the same desk. */
+.sd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.875rem;
+}
+
+/* The session sits under your files, with the agent beside it; on a phone
+   the agent comes first. */
+.sd-run {
+  display: grid;
+  grid-template: "agent" "ctx" / minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+}
+
+.sd-agent { grid-area: agent; }
+.sd-ctx { grid-area: ctx; }
+
+@media (min-width: 640px) {
+  .sd-run { grid-template: "ctx agent" / minmax(0, 1fr) auto; }
+}
+
+.sd-pile,
+.sd-agent,
+.sd-ctx {
+  border: 1px solid var(--pd-rule);
+  border-radius: 12px;
+  min-inline-size: 0;
+}
+
+.sd-pile {
+  padding: 0.75rem 0.875rem 1rem;
+  background: var(--pd-canvas);
+}
+
+.sd-agent {
+  padding: 0.75rem 0.875rem 0.875rem;
+  background: var(--pd-white);
+  box-shadow: var(--pd-shadow);
+  transition:
+    border-color 400ms var(--pd-ease),
+    background-color 400ms var(--pd-ease),
+    box-shadow 400ms var(--pd-ease);
+}
+
+/* Run with pandra, the agent is what the session is made of. */
+.sd.is-pandra .sd-agent {
+  border-color: var(--pd-accent);
+  background-color: var(--pd-accent-soft);
+  box-shadow:
+    0 0 0 4px color-mix(in oklab, var(--pd-accent) 14%, transparent),
+    var(--pd-shadow);
+}
+
+.sd-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block-end: 0.75rem;
+}
+
+.sd-symbol,
+.sd-logo {
+  flex: none;
+  font-size: 1.125rem;
+  line-height: 0;
+}
+
+
+.sd-logo svg {
+  display: block;
+  inline-size: 1em;
+  block-size: 1em;
+}
+
+.sd-label {
+  display: grid;
+  min-inline-size: 0;
+  margin-inline-end: auto;
+}
+
+.sd-label strong {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 560;
+}
+
+.sd-label > span {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--pd-faint);
+}
+
+/* Your files: in columns, each nudged and tilted a little. */
+.sd-files {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 640px) {
+  .sd-files { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.sd-slot {
+  justify-self: start;
+  max-inline-size: 100%;
+  margin: var(--y) 0 0 var(--x);
+}
+
+.sd-file,
+.sd-agent-file,
+.sd-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  max-inline-size: 100%;
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  white-space: nowrap;
+}
+
+.sd-file .pd-icon,
+.sd-agent-file .pd-icon,
+.sd-chip .pd-icon {
+  flex: none;
+  color: var(--pd-faint);
+}
+
+.sd-file,
+.sd-agent-file {
+  padding: 0.3125rem 0.5rem;
+  border: 1px solid var(--pd-rule-strong);
+  border-radius: 6px;
+  background: var(--pd-white);
+  box-shadow: 0 1px 2px rgb(31 29 24 / 0.08);
+  color: var(--pd-ink);
+}
+
+.sd-file {
+  transform: rotate(var(--r));
+  transition:
+    border-color 300ms var(--pd-ease),
+    background-color 300ms var(--pd-ease),
+    translate 400ms var(--pd-ease),
+    opacity 300ms var(--pd-ease);
+}
+
+/* The files a review needs stand out while the agent takes them. */
+.sd.is-picking .sd-slot.is-needed .sd-file {
+  border-color: var(--pd-accent);
+  background-color: color-mix(in oklab, var(--pd-accent) 10%, var(--pd-white));
+}
+
+/* .mcp.json stays: it stands out only until its jira entry has lifted off. */
+.sd.is-live.is-picking .sd-slot.is-needed:not(.is-moved) .sd-file {
+  animation: sd-give 1500ms var(--pd-ease) both;
+}
+
+@keyframes sd-give {
+  from,
+  to {
+    border-color: var(--pd-rule-strong);
+    background-color: var(--pd-white);
+  }
+
+  20%,
+  80% {
+    border-color: var(--pd-accent);
+    background-color: color-mix(in oklab, var(--pd-accent) 10%, var(--pd-white));
+  }
+}
+
+/* A file that moves to the agent leaves your setup as it lifts off, and
+   stays gone while pandra runs. */
+.sd.is-picking .sd-slot.is-moved .sd-file,
+.sd.is-pandra .sd-slot.is-moved .sd-file { opacity: 0; }
+
+.sd.is-picking .sd-slot.is-moved .sd-file {
+  transition:
+    border-color 300ms var(--pd-ease),
+    background-color 300ms var(--pd-ease),
+    opacity 150ms var(--pd-ease) calc(600ms + var(--k) * 150ms);
+}
+
+/* Once they have gone, the files that stay close up: your setup is smaller.
+   Too narrow for columns, the files wrap unevenly and keep their places. */
+@media (min-width: 360px) {
+  .sd.is-picking .sd-slot:not(.is-moved) .sd-file,
+  .sd.is-pandra .sd-slot:not(.is-moved) .sd-file { translate: var(--cx) var(--cy); }
+
+  .sd.is-picking .sd-slot:not(.is-moved) .sd-file {
+    transition:
+      border-color 300ms var(--pd-ease),
+      background-color 300ms var(--pd-ease),
+      translate 500ms var(--pd-ease) 1800ms;
+  }
+}
+
+/* The agent: a slot for each file it takes, empty until the file arrives. */
+.sd-agent-files {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sd-agent-slot {
+  display: grid;
+  border: 1px dashed var(--pd-rule-strong);
+  border-radius: 6px;
+}
+
+.sd-agent-file {
+  display: flex;
+  max-inline-size: none;
+  margin: -1px;
+  visibility: hidden;
+}
+
+.sd.is-picking .sd-agent-file,
+.sd.is-pandra .sd-agent-file { visibility: visible; }
+
+/* Each file the agent takes lifts off yours: a whole file, or the jira
+   entry of .mcp.json. */
+.sd.is-live.is-picking .sd-agent-file {
+  position: relative;
+  z-index: 2;
+  animation: sd-take 800ms cubic-bezier(0.5, 0, 0.2, 1) calc(600ms + var(--k) * 150ms) both;
+}
+
+@keyframes sd-take {
+  from { transform: translate(var(--dx), var(--dy)) rotate(-3deg); opacity: 0; }
+  20% { opacity: 1; }
+  to { transform: none; opacity: 1; }
+}
+
+/* The session: the command that starts it, over what it loads. */
+.sd-ctx {
+  overflow: visible;
+  background: var(--pd-white);
+  box-shadow: var(--pd-shadow);
+}
+
+.sd-cmds {
+  display: grid;
+  padding: 0.5rem 0.875rem;
+  border-start-start-radius: 11px;
+  border-start-end-radius: 11px;
+  background: var(--pd-term);
+  color: #ffffff;
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+}
+
+.sd-cmds > span { grid-area: 1 / 1; }
+.sd-cmds > span:not(.is-current) { visibility: hidden; }
+.sd-p { color: #7fcf9f; font-weight: 600; }
+
+.sd-ctx-title {
+  margin: 0;
+  padding: 0.625rem 0.875rem 0;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--pd-faint);
+}
+
+.sd-layers {
+  display: grid;
+  padding: 0.5rem 0.875rem 0.875rem;
+}
+
+.sd-layer {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sd-layer:not(.is-current) { visibility: hidden; }
+
+.sd-load { position: relative; max-inline-size: 100%; }
+
+.sd-chip {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--pd-rule);
+  border-radius: 999px;
+  background: var(--pd-canvas);
+  color: var(--pd-ink);
+  transition:
+    border-color 300ms var(--pd-ease),
+    background-color 300ms var(--pd-ease);
+}
+
+/* While the agent takes its files, the same items in the session stand out:
+   the few of all it loads that a review needs. With pandra, they are all
+   it loads. */
+.sd.is-picking .sd-load.is-needed .sd-chip,
+.sd.is-pandra .sd-chip {
+  border-color: color-mix(in oklab, var(--pd-accent) 30%, transparent);
+  background: var(--pd-accent-soft);
+}
+
+/* Each item the session loads lifts off its file and flies to its place. */
+.sd.is-live .sd-layer.is-current .sd-load { z-index: 1; }
+
+.sd.is-live .sd-layer.is-current .sd-chip {
+  animation: sd-load 800ms cubic-bezier(0.5, 0, 0.2, 1) calc(var(--sd-start, 300ms) + var(--k) * 140ms) both;
+}
+
+.sd.is-pandra .sd-layer { --sd-start: 600ms; }
+
+@keyframes sd-load {
+  from { transform: translate(var(--dx), var(--dy)) scale(0.9); opacity: 0; }
+  20% { opacity: 1; }
+  to { transform: none; opacity: 1; }
+}
+
+/* How full the context is: a sketch that fills as the items arrive. */
+.sd-meter {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0 0.875rem 0.875rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--pd-faint);
+}
+
+.sd-meter-bar {
+  flex: 1;
+  block-size: 6px;
+  border-radius: 3px;
+  background: var(--pd-canvas-2);
+  overflow: hidden;
+}
+
+.sd-meter-fill {
+  display: block;
+  block-size: 100%;
+  inline-size: calc(var(--sd-full, 0.3) * 100%);
+  border-radius: 3px;
+  background: var(--pd-tone-ask);
+  transition:
+    inline-size 1800ms var(--pd-ease) 400ms,
+    background-color 400ms var(--pd-ease);
+}
+
+.sd.is-pandra .sd-meter-fill {
+  background: var(--pd-accent);
+  transition-duration: 900ms, 400ms;
+  transition-delay: 700ms, 0s;
+}
+
+@media (min-width: 360px) and (max-width: 639px) {
+  .sd-agent-files { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Too narrow for two columns of files: they wrap as they fall. */
+@media (max-width: 359px) {
+  .sd-files {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .sd-slot { margin-inline-start: calc(var(--x) / 4); }
+}
+
+/* A diagram waiting for the visitor to reach it holds its first step's
+   entrances at their start (see loop.ts). The diagrams' own rules set each
+   animation whole, so only this outranks them. */
+.is-waiting * { animation-play-state: paused !important; }
+
+/* Every caption takes one cell and only the current one shows, so the
+   longest sets the height whichever step is showing. */
+.sd-caption,
+.af-caption {
+  display: grid;
+  padding-inline: 0.25rem;
+  font-size: 0.875rem;
+  color: var(--pd-muted);
+}
+
+.sd-caption > span,
+.af-caption > span { grid-area: 1 / 1; }
+
+.sd-caption > span:not(.is-current),
+.af-caption > span:not(.is-current) { visibility: hidden; }
+
+/* The image diagram: a build and a run typed out in a terminal, as the hero's. */
+.id {
+  display: grid;
+  gap: 0.875rem;
+  min-inline-size: 0;
+}
+
+.id-term {
+  border-radius: 10px;
+  background: var(--pd-term);
+  color: var(--pd-term-ink);
+  box-shadow: var(--pd-shadow);
+  overflow: hidden;
+}
+
+.id-term-head {
+  padding: 0.875rem 1.5rem 0;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--pd-term-muted);
+}
+
+.id-term pre {
+  margin: 0;
+  padding: 0.875rem 1.5rem 1.25rem;
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.8125rem;
+  line-height: 1.625rem;
+  white-space: pre;
+  overflow-x: auto;
+}
+
+/* A line keeps its room before it appears, so the terminal never changes size. */
+.id-line { opacity: 0; transition: opacity 200ms var(--pd-ease); }
+.id-line.is-shown { opacity: 1; }
+
+.id-p { color: #7fcf9f; font-weight: 600; }
+.id-cmd, .id-cont { color: #ffffff; }
+.id-m, .id-step, .id-done { color: var(--pd-term-muted); }
+.id-out { color: var(--pd-term-ink); }
+.id-key { color: #7fcf9f; }
+
+.id-caption {
+  padding-inline: 0.25rem;
+  font-size: 0.875rem;
+  color: var(--pd-muted);
+}
+
+/* A diagram on a guide page (Diagram.vue): boxes for things, groups for what
+   holds them, arrows labelled with commands, drawn whole under the prose that
+   introduces it. The accent marks only the thing the figure is about and the
+   numbered badges, which match the list under the figure. */
+.fg-figure {
+  margin: 1.5rem 0;
+}
+
+.fg-figure > figcaption {
+  margin-block-start: 0.75rem;
+}
+
+.fg-figure > figcaption > ol { margin-block: 0; }
+
+.fg {
+  --fg-panel: var(--pd-white);
+  --fg-group: var(--pd-canvas);
+  --fg-stroke: rgb(31 29 24 / 0.22);
+  --fg-badge-ink: #ffffff;
+  position: relative;
+  container-type: inline-size;
+  padding: 1rem;
+  border: 1px solid var(--pd-rule-strong);
+  border-radius: 12px;
+  background: var(--fg-panel);
+}
+
+.dark .fg {
+  --fg-group: var(--pd-canvas);
+  --fg-stroke: rgb(239 233 222 / 0.24);
+  --fg-badge-ink: var(--pd-canvas-2);
+}
+
+.fg-board svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  margin-inline: auto;
+  overflow: visible;
+  font-family: var(--vp-font-family-base);
+}
+
+/* The phone's layout is narrow and tall; the wide one takes any desktop
+   column, the narrowest of which leaves it a content box of 592px. */
+.fg-narrow { display: none !important; max-inline-size: 26rem; }
+@container (max-width: 36rem) {
+  .fg-wide { display: none !important; }
+  .fg-narrow { display: block !important; }
+}
+
+.fg-group { fill: var(--fg-group); }
+
+.fg-group-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  fill: var(--pd-faint);
+}
+
+.fg-group.is-key {
+  fill: var(--pd-accent-soft);
+  stroke: var(--pd-accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+.fg-group-label.is-key { fill: var(--pd-accent); }
+
+.fg-box {
+  fill: var(--fg-panel);
+  stroke: var(--fg-stroke);
+  stroke-width: 1;
+}
+
+.fg-box.is-key {
+  fill: var(--pd-accent-soft);
+  stroke: var(--pd-accent);
+  stroke-width: 1.5;
+}
+
+.fg-title {
+  font-size: 14px;
+  font-weight: 600;
+  fill: var(--pd-ink);
+}
+
+.fg-sub {
+  font-size: 12px;
+  fill: var(--pd-muted);
+}
+
+.fg-mono {
+  font-family: var(--vp-font-family-mono);
+  font-weight: 450;
+}
+
+.fg-title.fg-mono { font-size: 13px; }
+.fg-sub.fg-mono { font-size: 11.5px; }
+
+.fg-line {
+  fill: none;
+  stroke: var(--pd-faint);
+  stroke-width: 1.25;
+}
+
+.fg-line.is-back { stroke-dasharray: 4 3; }
+
+.fg-head { fill: var(--pd-faint); }
+
+.fg-label {
+  font-size: 12px;
+  fill: var(--pd-muted);
+}
+
+/* A command on an arrow reads plain and dark; a result reads quieter. */
+.fg-label.fg-mono {
+  font-size: 12px;
+  fill: var(--pd-ink);
+}
+
+/* In a sequence a label can cross a lane; it keeps a margin of the panel's
+   color, so the lane's line stops short of it. */
+.fg-seq .fg-label,
+.fg-seq .fg-text {
+  paint-order: stroke;
+  stroke: var(--fg-panel);
+  stroke-width: 6px;
+  stroke-linejoin: round;
+}
+
+.fg-badge circle { fill: var(--pd-accent); }
+
+.fg-badge text {
+  font-size: 11px;
+  font-weight: 650;
+  fill: var(--fg-badge-ink);
+}
+
+.fg-lane {
+  stroke: var(--fg-stroke);
+  stroke-dasharray: 3 4;
+}
+
+.fg-lane-title {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--pd-ink);
+}
+
+.fg-text {
+  font-size: 12px;
+  fill: var(--pd-ink);
+}
+
+.fg-text.is-muted { fill: var(--pd-muted); }
+
+/* A sequence draws its numbered items in turn once it is in view; until then
+   they wait unseen. Without the page's script, or with reduced motion, the
+   class never comes and the figure is complete. */
+.fg.is-armed .fg-step { opacity: 0; }
+
+.fg.is-playing .fg-step {
+  animation: fg-in 420ms var(--pd-ease) both;
+  animation-delay: calc(var(--s) * 450ms);
+}
+
+@keyframes fg-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+.fg-seq { padding-block-end: 2.5rem; }
+
+.fg-replay {
+  position: absolute;
+  inset-block-end: 0.5rem;
+  inset-inline-end: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--pd-rule-strong);
+  border-radius: 6px;
+  background: var(--fg-panel);
+  font-size: 0.75rem;
+  color: var(--pd-muted);
+}
+
+.fg-replay:hover { border-color: var(--pd-ink); color: var(--pd-ink); }
+
+.fg-replay:focus-visible {
+  outline: 2px solid var(--pd-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* The last band ends the page; no empty strip before the footer. */
+.VPHome {
+  padding-bottom: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+.VPFooter a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* The last-updated date shows under the title, not again at the bottom. */
+.VPLastUpdated {
+  display: none !important;
+}
+
+/* Below 1152px the run card has no room beside the text, so it goes under it. */
+@media (min-width: 960px) and (max-width: 1151px) {
+  .VPHero.has-image .container {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+  .VPHero.has-image .main,
+  .VPHero.has-image .image {
+    inline-size: 100% !important;
+    max-inline-size: 100% !important;
+  }
+  .VPHero.has-image .image {
+    margin-inline-start: 0 !important;
+    margin-block-start: 2.5rem !important;
+  }
+  .hero-video {
+    margin-inline: 0;
+  }
+}
+
+@media (max-width: 959px) {
+  .VPHero .name {
+    margin-inline: 0 !important;
+    max-inline-size: none !important;
+  }
+}
+
+/* Diagrams drawn from ```mermaid blocks; the source shows until they are drawn. */
+.vp-doc pre.mermaid {
+  display: flex;
+  justify-content: center;
+  margin: 16px 0;
+  padding: 16px;
+  overflow-x: auto;
+  white-space: pre;
+  font-family: var(--vp-font-family-mono);
+  font-size: 13px;
+  background: var(--vp-code-block-bg);
+  border-radius: 8px;
+}
+.vp-doc pre.mermaid[data-drawn] {
+  white-space: normal;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: transparent;
+  border: 1px solid var(--vp-c-divider);
+}
+.vp-doc pre.mermaid svg { max-width: 100%; height: auto; }
+/* The page's paragraph spacing must not reach the labels, whose boxes are sized without it. */
+.vp-doc pre.mermaid p,
+.vp-doc pre.mermaid span,
+.vp-doc pre.mermaid div { margin: 0; line-height: 1.5; }
+
+/* ---------- Home: highlights grid and anchored sections ---------- */
+
+.band-highlights {
+  padding-block: 4rem;
+}
+
+.hl-section {
+  scroll-margin-top: calc(var(--vp-nav-height) + var(--vp-layout-top-height, 0px));
+}
+
+.hl-grid {
+  list-style: none;
+  padding: 0 !important;
+  margin-block-start: 1.5rem !important;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+}
+
+@media (min-width: 640px) {
+  .hl-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .hl-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.hl-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  block-size: 100%;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--pd-rule);
+  border-radius: 10px;
+  background: var(--pd-white);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 150ms var(--pd-ease), transform 150ms var(--pd-ease);
+}
+
+.hl-card:hover {
+  border-color: var(--pd-accent);
+  transform: translateY(-1px);
+}
+
+.hl-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.hl-icon {
+  font-size: 1.125rem;
+  color: var(--pd-accent);
+}
+
+.hl-card h3 {
+  font-stretch: 110%;
+  font-size: 0.9375rem;
+  font-weight: 560;
+  line-height: 1.3;
+  color: var(--pd-ink);
+}
+
+.hl-card p {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--pd-muted);
+}
+
+/* Multiple links at the foot of a highlight section */
+.show-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin-block-start: 1.5rem;
+}
+
+.show-links .show-link {
+  margin-block-start: 0;
+}
+
+/* Static terminal / manifest cards for highlight sections without animations */
+.hl-card-box {
+  margin: 0;
+  inline-size: 100%;
+  min-inline-size: 0;
+  border: 1px solid var(--pd-rule-strong);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--pd-white);
+  box-shadow: var(--pd-shadow);
+  text-align: start;
+}
+
+.hl-card-box .hero-term pre {
+  font-size: 0.78125rem;
+  line-height: 1.55;
+  padding: 0.75rem 1.25rem 1.125rem;
+}
+
+.hl-card-box .hero-term-head {
+  padding: 0.75rem 1.25rem 0;
+}
+
+.hl-harnesses-strip {
+  padding-block: 1.25rem;
+  border-block-start: 1px solid var(--pd-rule);
+}
+
+.hl-harnesses {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.75rem 2rem;
+}
+
+.hl-harnesses-label {
+  font-size: 0.8125rem;
+  color: var(--pd-muted);
+}
+
+.hl-harnesses-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.75rem 1.75rem;
+}
+
+.hl-harness-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--pd-ink);
+}
+
+.hl-harness-logo {
+  display: inline-flex;
+  font-size: 1.125rem;
+}
+
+.hl-harness-logo svg {
+  display: block;
+  inline-size: 1em;
+  block-size: 1em;
+}
+
+.hl-manifest-head {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.625rem 1.25rem;
+  border-block-end: 1px solid var(--pd-rule);
+  background: var(--pd-canvas-2);
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.75rem;
+  color: var(--pd-muted);
+}
+
+.hl-manifest-head .pd-symbol {
+  font-size: 0.9375rem;
+}
+
+.hl-standards-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.625rem;
+  list-style: none;
+  margin: 0;
+  padding: 1.125rem 1.25rem !important;
+}
+
+@media (min-width: 480px) {
+  .hl-standards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.hl-standards-grid li {
+  display: flex;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--pd-rule);
+  border-radius: 8px;
+  background: var(--pd-canvas);
+  font-size: 0.875rem;
+  font-weight: 560;
+  line-height: 1.3;
+  color: var(--pd-ink);
+}
+
+/* Primary & secondary home action buttons */
+.home-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 2.75rem;
+  padding: 0 1.25rem;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 150ms var(--pd-ease), border-color 150ms var(--pd-ease), color 150ms var(--pd-ease);
+}
+
+.home-btn-brand {
+  background: var(--vp-button-brand-bg);
+  border-color: var(--vp-button-brand-border);
+  color: var(--vp-button-brand-text);
+}
+
+.home-btn-brand:hover {
+  background: var(--vp-button-brand-hover-bg);
+  border-color: var(--vp-button-brand-hover-border);
+  color: var(--vp-button-brand-hover-text);
+}
+
+.home-btn-alt {
+  background: var(--vp-button-alt-bg);
+  border-color: var(--vp-button-alt-border);
+  color: var(--vp-button-alt-text);
+}
+
+.home-btn-alt:hover {
+  background: var(--vp-button-alt-hover-bg);
+  border-color: var(--vp-button-alt-hover-border);
+  color: var(--vp-button-alt-hover-text);
+}
+
+/* A video in a page, such as the quickstart's terminal demo (pandra_videos in config.mts). */
+.vp-doc .doc-video {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 16px 0;
+  border-radius: 8px;
+}

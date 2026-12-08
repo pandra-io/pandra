@@ -1,0 +1,28 @@
+// The documentation site, served as a Worker with static assets. Cloudflare's
+// Workers Builds runs `pnpm docs:build` on every push: a push to main deploys
+// the site, and a push to another branch uploads a preview version.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "pandra-docs",
+  "compatibility_date": "2026-11-01",
+  // Adds Markdown for `Accept: text/markdown`, a Markdown 404, and the
+  // Vary and Link headers; the files themselves are static assets.
+  "main": "./docs/.vitepress/worker.js",
+  // The site's only address: a Custom Domain, which the deploy of main
+  // attaches, and no workers.dev hostname serving the same pages.
+  "routes": [{ "pattern": "pandra.io", "custom_domain": true }],
+  "workers_dev": false,
+  // Each branch's preview gets its own Version URL on workers.dev, which
+  // does not depend on workers_dev; the Access application covers these
+  // hostnames as well as the site's.
+  "preview_urls": true,
+  "assets": {
+    "directory": "./docs/.vitepress/dist",
+    "binding": "ASSETS",
+    // Every request reaches the Worker, which decides between HTML and Markdown.
+    "run_worker_first": true,
+    // /quickstart serves quickstart.html, as the site's links expect.
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}
