@@ -1,0 +1,22 @@
+[package]
+name = "pandra-mcp"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+pandra-fs.workspace = true
+pandra-http.workspace = true
+pandra-package.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+pandra-test-support.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true
