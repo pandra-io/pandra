@@ -1,0 +1,14 @@
+#:schema https://pandra.io/schemas/agent-definition/v0.schema.json
+# Writes the changelog entry for the commits since the last tag of the repository you run it in, and changes no files.
+name = "changelog"
+version = "0.1.0"
+description = "Writes the changelog entry for the commits since the last tag"
+license = "Apache-2.0"
+
+# How to read the commits with git log and how to group them into the entry.
+[[instructions]]
+path = "instructions.md"
+
+# The message the agent starts with; `pandra run --prompt` replaces it, such as to cover another range.
+[prompt]
+path = "prompts/initial.md"

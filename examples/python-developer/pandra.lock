@@ -1,0 +1,58 @@
+version = 1
+
+[[plugin]]
+name = "ponytail"
+version = "5.3.3"
+digest = "sha256:67e1de56a59797c87f18cd0db702b22505d91477406abfa6e828b1edaa096cd2"
+git = "https://github.com/DietrichGebert/ponytail"
+ref = "refs/heads/main"
+revision = "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10"
+skills = [
+  { name = "ponytail", digest = "sha256:f9a20cb722059d17f9d43809dc2705af6dfa7386d920cf03b8c77c2e434d6783" },
+  { name = "ponytail-audit", digest = "sha256:a3990417dcf1c6adf3ef84b2f12adaf6330ee098a5873304c040f18285b6c676" },
+  { name = "ponytail-debt", digest = "sha256:9a0f28e3a6b601ffc4df1979dcd58c878b8abc9c613104155ae6ef6056ac2669" },
+  { name = "ponytail-gain", digest = "sha256:1ddfcf70ab3e7bf4b845d03f929e937dd42dd9a3353ede47cabbeb89ab562105" },
+  { name = "ponytail-help", digest = "sha256:5eff40ec220099a79375e718565360eb1ef59e6802ee1c44e229ce4fc317020e" },
+  { name = "ponytail-review", digest = "sha256:028a0e362754cbe27b1d4e1812c35e275da2150d64144f9f10e72bb09ab95906" },
+]
+
+[[plugin]]
+name = "superpowers"
+version = "7.0.2"
+digest = "sha256:24cece727f6bdc4c0f8aa048e44f04a913b3cb195b4fe7b5647f04e6696b8d7a"
+git = "https://github.com/obra/superpowers"
+ref = "refs/heads/main"
+revision = "22f0b463e7a5e579904dd6211a520321035526f7"
+skills = [
+  { name = "brainstorming", digest = "sha256:2bdb7f156250d8eae91be5d23a92a0531c526c71aa76b882827ca69b444943aa" },
+  { name = "diagnosing-superpowers", digest = "sha256:bb205a75c8b73bb56e1855ca0dcf74e58bd26385652949f905112dd387b956f8" },
+  { name = "dispatching-parallel-agents", digest = "sha256:b74d7d4469c274218db8ac8adf645e4a9720d1ac137636b52beeee5f462e2af6" },
+  { name = "executing-plans", digest = "sha256:6a44033474c5229d073c43d84753fb513860cb51770bd6e293dd438647bcde1c" },
+  { name = "finishing-a-development-branch", digest = "sha256:cc1225611b705bafe1d3323e2a1267c4c7e7febfb02d6e69c4d41270facde7ab" },
+  { name = "receiving-code-review", digest = "sha256:a6e724071fc46fd4c2556aa808ff03dc90673cac21b3c24a9b6dd78db5d015b9" },
+  { name = "requesting-code-review", digest = "sha256:815eadc25efc9a6dcc553991c0d926019446e8f707914d3be65d449626f3cb6b" },
+  { name = "subagent-driven-development", digest = "sha256:0a9d53f3378ae3f592e37d8e4d4bfb38cb16998c983003001e96cb083895ee63" },
+  { name = "systematic-debugging", digest = "sha256:64b6df6e028fb7cc9a1eb6c72a27274508f215f28f9003d1159137c52aee281c" },
+  { name = "test-driven-development", digest = "sha256:31b3fe80349e17971d9bfbbddea52080f0295ddbd65a60807e7245aa99cdc8ab" },
+  { name = "using-git-worktrees", digest = "sha256:1174c28bf4c2f05f323a7c049f59ffc08e599052b914638903126dca23045b5b" },
+  { name = "using-superpowers", digest = "sha256:7a16502ae699989efb76f9f575a7adedfbeb210a36444904fcaa223036baa9d7" },
+  { name = "verification-before-completion", digest = "sha256:a5671ea3f6221aac2e32f9dc94add16b001166ffe7a4df42ff2c0570152dda29" },
+  { name = "writing-plans", digest = "sha256:36e5a90b095eac5100ebbe5adb86c86834411ea2599f652cbd3d93237dd4c6c4" },
+  { name = "writing-skills", digest = "sha256:4b142cd9c73a2419502d2afbdb5ac87d2075740997f0d5e3540e5902751d76c9" },
+]
+
+[[skill]]
+name = "modern-python"
+git = "https://github.com/trailofbits/skills"
+path = "plugins/modern-python/skills/modern-python"
+branch = "main"
+revision = "149d7b21f4067765b82e67029730b42d228ef4b4"
+digest = "sha256:3de912ef303578b22d57444e18ed1b7c87c22c2cf14f5ef91b7b8060c86b944c"
+
+[[mcp-server]]
+name = "github"
+registry = "io.github.github/github-mcp-server"
+version = "2.3.0"
+registry-url = "https://registry.modelcontextprotocol.io"
+digest = "sha256:b0542824c9df04716b846b54f0c3d66b136f6cab7b90c8ad3806c1ec56971617"
+method = "remote:https://api.githubcopilot.com/mcp/"

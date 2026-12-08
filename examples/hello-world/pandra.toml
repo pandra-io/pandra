@@ -1,14 +1,18 @@
 #:schema https://pandra.io/schemas/agent-definition/v0.schema.json
+# A greeter that shows Pandra delivered each part of the agent: the instructions sign the answer, the skill gives it words only the skill defines, and the prompt asks for it.
 name = "hello-world"
 version = "0.1.0"
 description = "Greets you with a card that shows Pandra delivered its instructions, skill, and prompt"
 license = "Apache-2.0"
 
+# Who the agent is, and the signature line that ends each answer.
 [[instructions]]
 path = "instructions.md"
 
+# A skill in this project, which the harness loads by its description when the agent greets you.
 [skills.greet]
 path = "skills/greet"
 
+# The message the agent starts with; `pandra run --prompt` replaces it.
 [prompt]
 path = "prompts/initial.md"

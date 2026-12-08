@@ -1,0 +1,17 @@
+#:schema https://pandra.io/schemas/agent-definition/v0.schema.json
+# Your own version of the example agent reviewer: the same reviewer with one house rule added and its context7 MCP server left out.
+name = "my-reviewer"
+version = "0.1.0"
+description = "Your own version of the example agent reviewer, with one house rule added and its context7 MCP server left out"
+license = "Apache-2.0"
+
+# The agent builds on reviewer and inherits its instructions, its prompt, and its skill.
+# The base is a path inside the repository, so a fetch from Git takes it from the same commit.
+# exclude-mcp-servers leaves out reviewer's context7 server, for a reviewer that sends nothing to Context7; reviewer's instructions use context7 only when its tools are there.
+[base]
+path = "../reviewer"
+exclude-mcp-servers = ["context7"]
+
+# The house rule, which follows reviewer's instructions.
+[[instructions]]
+path = "instructions.md"

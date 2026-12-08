@@ -8,7 +8,7 @@ What to review, unless the request says otherwise:
 - If there are none, the last commit.
 - If the workspace is not a Git repository, say so in one line and stop.
 
-Read the code around each change, not only the diff. When a change uses a library API and you are not sure how it behaves, look it up with the context7 tools rather than guessing.
+Read the code around each change, not only the diff. When a change uses a library API and you are not sure how it behaves, and you have the context7 tools, look it up with them rather than guessing.
 
 Write the review in this form:
 

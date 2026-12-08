@@ -1,0 +1,32 @@
+#:schema https://pandra.io/schemas/agent-definition/v0.schema.json
+# Checks the changes in the repository you run it in against the spec pages you keep in Notion, and changes neither your files nor a page.
+name = "spec-checker"
+version = "0.1.0"
+description = "Checks the changes in your workspace against the spec pages you keep in Notion"
+license = "Apache-2.0"
+
+# What to check, which Notion tools only read, and the form of the report.
+[[instructions]]
+path = "instructions.md"
+
+# The message the agent starts with; `pandra run --prompt` replaces it.
+[prompt]
+path = "prompts/initial.md"
+
+# Notion's local server, since its remote server signs in only with OAuth and is the only Notion entry in the MCP Registry.
+# The package is not in the registry, so the table declares the token it reads.
+[mcp-servers.notion]
+package = "npm"
+name = "@notionhq/notion-mcp-server"
+version = "2.6.1"
+required = true
+
+# The package reads the token from this environment variable; {token} is the input declared below.
+[mcp-servers.notion.env]
+NOTION_TOKEN = "{token}"
+
+# Whoever runs the agent supplies the token in their own configuration; a run on a terminal asks for it, and a run without one stops before the harness starts.
+[mcp-servers.notion.inputs.token]
+description = "API token of a Notion connection (ntn_...) that can read your spec pages"
+secret = true
+required = true

@@ -19,7 +19,7 @@ digest = "sha256:694a2d721e41c385f3db492838c23299826df5ba9809e3b0721aac70021e196
 [[mcp-server]]
 name = "context7"
 registry = "io.github.upstash/context7"
-version = "4.7.0"
+version = "4.9.7"
 registry-url = "https://registry.modelcontextprotocol.io"
-digest = "sha256:e5551faddf240a9b35c0a93c36a64fb42ede88997dcdca23855863d49bef8b0f"
+digest = "sha256:35a1023fef2d1e480bbcec5cc988f4adf6ef144266ad3ee960d79bff2d5c3a70"
 method = "remote:https://mcp.context7.com/mcp"

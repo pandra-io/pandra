@@ -1,0 +1,27 @@
+#:schema https://pandra.io/schemas/agent-definition/v0.schema.json
+# The agent the quickstart builds: a Python developer with skills from three GitHub repositories and GitHub's MCP server.
+name = "python-developer"
+version = "0.1.0"
+description = "Writes typed, tested Python code"
+license = "Apache-2.0"
+
+[[instructions]]
+path = "instructions.md"
+
+[skills.modern-python]
+git = "https://github.com/trailofbits/skills"
+path = "plugins/modern-python/skills/modern-python"
+branch = "main"
+
+[plugins.ponytail]
+git = "https://github.com/DietrichGebert/ponytail"
+exclude-skills = ["ponytail-audit", "ponytail-debt", "ponytail-gain", "ponytail-help", "ponytail-review"]
+
+[plugins.superpowers]
+git = "https://github.com/obra/superpowers"
+exclude-skills = ["diagnosing-superpowers"]
+
+[mcp-servers.github]
+registry = "io.github.github/github-mcp-server"
+version = "2.3.0"
+method = "remote"

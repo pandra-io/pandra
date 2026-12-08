@@ -1,27 +1,34 @@
 #:schema https://pandra.io/schemas/agent-definition/v0.schema.json
+# A code reviewer for the repository you run it in: it reports what is wrong with the changes, most severe first, and never changes your files.
 name = "reviewer"
 version = "0.1.0"
 description = "Reviews the changes in your workspace for correctness and safety first, then needless complexity"
 license = "Apache-2.0"
 
-# Karpathy's guidelines come first, so that the agent's own instructions below can override them.
+# Karpathy's guidelines against common LLM coding mistakes, from GitHub at a full commit.
+# They come first, so that the agent's own instructions below can override them.
 [[instructions]]
 git = "https://github.com/forrestchang/andrej-karpathy-skills"
 path = "CLAUDE.md"
 rev = "2c606141936f1eeef17fa3043a72095b4765b9c2"
 
+# What to review and the form of the review.
 [[instructions]]
 path = "instructions.md"
 
+# The message the agent starts with; `pandra run --prompt` replaces it, such as to review another range.
 [prompt]
 path = "prompts/initial.md"
 
+# A review in order of importance, from the ponytail repository on GitHub at a tag; pandra.lock pins the tag's commit.
 [skills.ponytail-review]
 git = "https://github.com/DietrichGebert/ponytail"
 path = "skills/ponytail-review"
 tag = "v5.3.3"
 
+# Current documentation of the libraries a change uses, from Context7's entry in the MCP Registry.
+# The remote method connects to Context7's hosted server, so nothing runs on your machine.
 [mcp-servers.context7]
 registry = "io.github.upstash/context7"
-version = "4.7.0"
+version = "4.9.7"
 method = "remote"
