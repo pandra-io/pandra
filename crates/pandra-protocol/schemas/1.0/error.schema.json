@@ -1,0 +1,1585 @@
+{
+  "$defs": {
+    "ErrorCode": {
+      "description": "Stable identifiers of errors.",
+      "oneOf": [
+        {
+          "const": "usage_error",
+          "description": "The command line is not valid.",
+          "type": "string"
+        },
+        {
+          "const": "project_not_found",
+          "description": "The directory has no `pandra.toml`.",
+          "type": "string"
+        },
+        {
+          "const": "project_exists",
+          "description": "`pandra init` found a `pandra.toml` already.",
+          "type": "string"
+        },
+        {
+          "const": "project_invalid",
+          "description": "`pandra.toml` is not a valid agent definition.",
+          "type": "string"
+        },
+        {
+          "const": "name_required",
+          "description": "No valid agent name can be derived, so one has to be given.",
+          "type": "string"
+        },
+        {
+          "const": "lockfile_invalid",
+          "description": "`pandra.lock` or `pandra-guild.lock` cannot be read.",
+          "type": "string"
+        },
+        {
+          "const": "lockfile_stale",
+          "description": "`pandra.lock` does not match the definition, or `pandra-guild.lock` the guild file.",
+          "type": "string"
+        },
+        {
+          "const": "source_invalid",
+          "description": "A source of the definition cannot be read or is not allowed.",
+          "type": "string"
+        },
+        {
+          "const": "plugin_invalid",
+          "description": "A source cannot be taken as a plugin.",
+          "type": "string"
+        },
+        {
+          "const": "base_cycle",
+          "description": "A chain of bases comes back to a project it started from.",
+          "type": "string"
+        },
+        {
+          "const": "base_chain_too_deep",
+          "description": "A chain of bases is deeper than 4.",
+          "type": "string"
+        },
+        {
+          "const": "repository_unsupported",
+          "description": "The project's Git repository has its work tree elsewhere, as `core.worktree` can set it.",
+          "type": "string"
+        },
+        {
+          "const": "package_invalid",
+          "description": "The package would break the package format.",
+          "type": "string"
+        },
+        {
+          "const": "package_too_large",
+          "description": "The package has more entries or bytes than allowed.",
+          "type": "string"
+        },
+        {
+          "const": "not_supported_yet",
+          "description": "The command needs something this version of Pandra does not support yet.",
+          "type": "string"
+        },
+        {
+          "const": "io_error",
+          "description": "Reading or writing a file failed.",
+          "type": "string"
+        },
+        {
+          "const": "interrupted",
+          "description": "The command was interrupted, or the user answered no to a question it needs or cancelled\none; nothing was changed.",
+          "type": "string"
+        },
+        {
+          "const": "configuration_not_found",
+          "description": "The configuration file named explicitly does not exist.",
+          "type": "string"
+        },
+        {
+          "const": "agent_not_found",
+          "description": "The store has no agent for the reference.",
+          "type": "string"
+        },
+        {
+          "const": "reference_without_tag",
+          "description": "An OCI reference has neither a tag nor a digest.",
+          "type": "string"
+        },
+        {
+          "const": "name_in_use",
+          "description": "The local name is in use, such as by the configuration.",
+          "type": "string"
+        },
+        {
+          "const": "name_moved",
+          "description": "A reference pins a local name to a digest, and the name refers to another package now.",
+          "type": "string"
+        },
+        {
+          "const": "ambiguous_digest",
+          "description": "A digest is recorded under several identities.",
+          "type": "string"
+        },
+        {
+          "const": "agent_ambiguous",
+          "description": "A bare name is the name of several installed agents; `details.references` names\neach installed reference.",
+          "type": "string"
+        },
+        {
+          "const": "package_in_use",
+          "description": "Sessions still use the package.",
+          "type": "string"
+        },
+        {
+          "const": "package_without_identity",
+          "description": "A stored package has no identity that refers to it.",
+          "type": "string"
+        },
+        {
+          "const": "not_a_stored_agent",
+          "description": "The reference does not name an agent in the store, such as a project directory.",
+          "type": "string"
+        },
+        {
+          "const": "package_file_invalid",
+          "description": "The package file is not a valid package.",
+          "type": "string"
+        },
+        {
+          "const": "path_invalid",
+          "description": "A path is not allowed or cannot be used.",
+          "type": "string"
+        },
+        {
+          "const": "store_corrupt",
+          "description": "A package in the store cannot be read: its files are not a valid package or no longer have\nits digest.",
+          "type": "string"
+        },
+        {
+          "const": "session_not_found",
+          "description": "No session matches the selector.",
+          "type": "string"
+        },
+        {
+          "const": "session_ambiguous",
+          "description": "The selector matches several sessions.",
+          "type": "string"
+        },
+        {
+          "const": "quest_id_not_found",
+          "description": "No quest has the ID or prefix.",
+          "type": "string"
+        },
+        {
+          "const": "quest_ambiguous",
+          "description": "The ID prefix matches several quests.",
+          "type": "string"
+        },
+        {
+          "const": "session_busy",
+          "description": "Another run is working in the session.",
+          "type": "string"
+        },
+        {
+          "const": "quest_busy",
+          "description": "The quest is running.",
+          "type": "string"
+        },
+        {
+          "const": "quest_completed",
+          "description": "The quest completed: its resume has no `--prompt` to carry it out again with, or it completed\nwhile the resume prepared.",
+          "type": "string"
+        },
+        {
+          "const": "quest_changed",
+          "description": "The quest's definition changed since it started.",
+          "type": "string"
+        },
+        {
+          "const": "session_unavailable",
+          "description": "The session cannot be used.",
+          "type": "string"
+        },
+        {
+          "const": "session_removing",
+          "description": "The session is being removed.",
+          "type": "string"
+        },
+        {
+          "const": "session_name_taken",
+          "description": "Another session has the name.",
+          "type": "string"
+        },
+        {
+          "const": "session_required",
+          "description": "The command needs a session and none was given.",
+          "type": "string"
+        },
+        {
+          "const": "workspace_protected",
+          "description": "Removing the session would delete a workspace with work in it; `--force` overrides it.",
+          "type": "string"
+        },
+        {
+          "const": "removal_incomplete",
+          "description": "Removing the session stopped part way after it changed something; running the command\nagain finishes it.",
+          "type": "string"
+        },
+        {
+          "const": "confirmation_required",
+          "description": "The command asks for a confirmation and nobody can be asked; `--yes` answers it.",
+          "type": "string"
+        },
+        {
+          "const": "protocol_unsupported",
+          "description": "The run's control protocol version is not supported by this client.",
+          "type": "string"
+        },
+        {
+          "const": "run_not_found",
+          "description": "No run matches the identifier.",
+          "type": "string"
+        },
+        {
+          "const": "log_entry_not_found",
+          "description": "A number given with `--item` is past the last entry the log read of the session;\n`details.requested` is the first such number and `details.last` the last entry read, or\n`null` when the log read none. The log reads at most the first 256 MiB of the harness's\nrecord, so past them an entry with a larger number can exist.",
+          "type": "string"
+        },
+        {
+          "const": "stop_timeout",
+          "description": "The run did not stop in time.",
+          "type": "string"
+        },
+        {
+          "const": "session_not_running",
+          "description": "`session send` found no run working on the session, or a run that is stopping or whose\nlast turn has ended; an idle session's remediation resumes it with the message.",
+          "type": "string"
+        },
+        {
+          "const": "session_not_headless",
+          "description": "`session send` reached a TUI run or an ACP endpoint, which takes no message.",
+          "type": "string"
+        },
+        {
+          "const": "send_timeout",
+          "description": "The run did not begin handing the message to its harness within 60 seconds, and dropped\nit unsent; sending it again is safe.",
+          "type": "string"
+        },
+        {
+          "const": "send_unconfirmed",
+          "description": "The message may have reached the harness, and no answer came: the harness did not answer\nwithin 60 seconds, the run ended first, or the connection to the run ended. Before the\nmessage is sent again, `pandra logs` shows whether the agent read it.",
+          "type": "string"
+        },
+        {
+          "const": "record_invalid",
+          "description": "A record cannot be used: a session, run, or quest record, or a store record (of the local\nnames, a remote agent, or an approval). A store record's error names the record's file in\n`details.record`. The error's steps, when it has any, remove what cannot be used.",
+          "type": "string"
+        },
+        {
+          "const": "workspace_missing",
+          "description": "The session's workspace no longer exists.",
+          "type": "string"
+        },
+        {
+          "const": "package_missing",
+          "description": "The session's package is no longer in the store.",
+          "type": "string"
+        },
+        {
+          "const": "preflight_failed",
+          "description": "The checks before a run found problems; `issues` lists them.",
+          "type": "string"
+        },
+        {
+          "const": "launch_failed",
+          "description": "The harness could not be started.",
+          "type": "string"
+        },
+        {
+          "const": "detach_failed",
+          "description": "`--detach` could not move the run or the quest to the background; `details` names the\nsession and the run when the run had started, or the quest (`quest_id`) once a quest has its\nID.",
+          "type": "string"
+        },
+        {
+          "const": "harness_failed",
+          "description": "The harness reported a failed turn.",
+          "type": "string"
+        },
+        {
+          "const": "harness_exited",
+          "description": "The harness exited before it ended the turn.",
+          "type": "string"
+        },
+        {
+          "const": "harness_protocol_error",
+          "description": "The harness wrote something its protocol does not allow.",
+          "type": "string"
+        },
+        {
+          "const": "harness_not_logged_in",
+          "description": "The harness has no login to use.",
+          "type": "string"
+        },
+        {
+          "const": "harness_authentication_failed",
+          "description": "The harness's credential was rejected.",
+          "type": "string"
+        },
+        {
+          "const": "harness_provider_mismatch",
+          "description": "The session's conversation was started with another model provider than the run's,\nwhich the harness does not switch; a new session continues instead.",
+          "type": "string"
+        },
+        {
+          "const": "harness_model_not_found",
+          "description": "The harness rejected the model the run asked for.",
+          "type": "string"
+        },
+        {
+          "const": "hook_trust_failed",
+          "description": "The harness did not trust a hook Pandra gave it, so the run would lose the hook; the\nmessage names the hook or the harness's reason.",
+          "type": "string"
+        },
+        {
+          "const": "permission_mode_unavailable",
+          "description": "The harness did not put the requested permission mode in effect.",
+          "type": "string"
+        },
+        {
+          "const": "output_schema_mismatch",
+          "description": "The final answer does not match the output schema; `details.answer` holds the raw answer\nand `details.errors` what failed.",
+          "type": "string"
+        },
+        {
+          "const": "lockfile_missing",
+          "description": "The definition has external sources and there is no `pandra.lock`, or the guild has a\nremote member and there is no `pandra-guild.lock`.",
+          "type": "string"
+        },
+        {
+          "const": "digest_mismatch",
+          "description": "Content does not have the digest the lockfile or the definition pins.",
+          "type": "string"
+        },
+        {
+          "const": "revision_not_found",
+          "description": "The pinned commit is no longer where the source's ref points, or the server no longer has\nit.",
+          "type": "string"
+        },
+        {
+          "const": "ref_not_found",
+          "description": "The remote has no branch or tag of the name.",
+          "type": "string"
+        },
+        {
+          "const": "ref_ambiguous",
+          "description": "A Git reference's `@ref` names both a tag and a branch; `details.candidates` lists the\nfull ref names that pick one.",
+          "type": "string"
+        },
+        {
+          "const": "source_unreachable",
+          "description": "The source's server cannot be reached, or it refused the request.",
+          "type": "string"
+        },
+        {
+          "const": "git_not_found",
+          "description": "A Git source needs the `git` command, and none is on `PATH`.",
+          "type": "string"
+        },
+        {
+          "const": "offline_unavailable",
+          "description": "The command needs the network, and network access is off.",
+          "type": "string"
+        },
+        {
+          "const": "source_too_large",
+          "description": "A download or a fetched selection is larger than allowed.",
+          "type": "string"
+        },
+        {
+          "const": "archive_invalid",
+          "description": "A downloaded archive cannot be read, or has an entry that is not allowed.",
+          "type": "string"
+        },
+        {
+          "const": "submodule_unsupported",
+          "description": "The selected part of a Git source contains a submodule.",
+          "type": "string"
+        },
+        {
+          "const": "lfs_unsupported",
+          "description": "The selected part of a Git source contains a Git LFS pointer.",
+          "type": "string"
+        },
+        {
+          "const": "skill_ambiguous",
+          "description": "The source holds several skills and none was chosen; `details.skills` lists them.",
+          "type": "string"
+        },
+        {
+          "const": "skill_not_found",
+          "description": "The source has no skill of the name or path given.",
+          "type": "string"
+        },
+        {
+          "const": "component_not_found",
+          "description": "No component of the definition matches the selector.",
+          "type": "string"
+        },
+        {
+          "const": "component_ambiguous",
+          "description": "The selector matches several components of the definition.",
+          "type": "string"
+        },
+        {
+          "const": "prompt_exists",
+          "description": "The definition has a prompt already.",
+          "type": "string"
+        },
+        {
+          "const": "trust_store_invalid",
+          "description": "The trusted certificates cannot be loaded.",
+          "type": "string"
+        },
+        {
+          "const": "proxy_invalid",
+          "description": "A proxy variable is not a valid proxy URL.",
+          "type": "string"
+        },
+        {
+          "const": "secret_missing",
+          "description": "A secret's source has no value at its reference.",
+          "type": "string"
+        },
+        {
+          "const": "secret_unreadable",
+          "description": "A secret's value exists, or should, but cannot be used.",
+          "type": "string"
+        },
+        {
+          "const": "secret_store_unavailable",
+          "description": "A secret's store cannot be used: not installed, not signed in, locked, or unreachable.",
+          "type": "string"
+        },
+        {
+          "const": "secret_proxy_failed",
+          "description": "The secret proxy could not start.",
+          "type": "string"
+        },
+        {
+          "const": "configuration_invalid",
+          "description": "The configuration file breaks a rule of the specification; `issues` lists every problem.",
+          "type": "string"
+        },
+        {
+          "const": "target_not_found",
+          "description": "The target the run selects is not in the configuration.",
+          "type": "string"
+        },
+        {
+          "const": "target_harness_mismatch",
+          "description": "The target recorded for a session now names another harness than the session's.",
+          "type": "string"
+        },
+        {
+          "const": "nested_refused",
+          "description": "A nested invocation tried something only a top-level invocation may do.",
+          "type": "string"
+        },
+        {
+          "const": "nested_mode_unsupported",
+          "description": "A nested invocation asked for a mode that only a top-level invocation can carry out, such\nas `--detach` under a TUI run or an ACP endpoint, or a quest's `--detach`.",
+          "type": "string"
+        },
+        {
+          "const": "parent_run_not_found",
+          "description": "The run that started a nested invocation is not a running run of its owner, or its owner\ncannot be reached.",
+          "type": "string"
+        },
+        {
+          "const": "detached_children_exceeded",
+          "description": "A run has 4 detached children already, the most it can have at once.",
+          "type": "string"
+        },
+        {
+          "const": "harness_sandboxed",
+          "description": "A run cannot write Pandra's data directory or use a Unix socket there, with an error a\nsandbox gives: in a nested run a read-only file system, a permission denied, or an operation\nnot permitted; in a top-level run only a read-only file system or an operation not\npermitted. Run the command again with the sandbox's escalation or outside the sandbox; a\nnested run whose calling agent runs in `read-only` is the user's to run outside the agent.",
+          "type": "string"
+        },
+        {
+          "const": "configuration_changed",
+          "description": "The configuration file changed while a copy of it was being edited, or, for a save a\nfrontend previewed, since its preview, in the file or in what an MCP server would receive.",
+          "type": "string"
+        },
+        {
+          "const": "secret_store_read_only",
+          "description": "A value was offered to a secret store Pandra does not write.",
+          "type": "string"
+        },
+        {
+          "const": "secret_value_missing",
+          "description": "No secret value was given, or it cannot be read without echoing it.",
+          "type": "string"
+        },
+        {
+          "const": "mcp_server_failed",
+          "description": "A required MCP server did not connect.",
+          "type": "string"
+        },
+        {
+          "const": "mcp_server_name_reserved",
+          "description": "An agent's MCP server has a name that starts with `pandra-answer` or `pandra_answer`, which\nare reserved for Pandra's answer tool.",
+          "type": "string"
+        },
+        {
+          "const": "mcp_registry_error",
+          "description": "The MCP Registry answered with an unexpected status or a body that does not read.",
+          "type": "string"
+        },
+        {
+          "const": "mcp_registry_entry_not_found",
+          "description": "The MCP Registry does not serve the server version.",
+          "type": "string"
+        },
+        {
+          "const": "mcp_method_required",
+          "description": "An MCP server offers several supported methods and none was chosen.",
+          "type": "string"
+        },
+        {
+          "const": "mcp_no_supported_method",
+          "description": "No execution method of the MCP server can run.",
+          "type": "string"
+        },
+        {
+          "const": "mcp_method_gone",
+          "description": "The selected execution method is not among the new version's supported methods.",
+          "type": "string"
+        },
+        {
+          "const": "mcp_name_taken",
+          "description": "The `[mcp-servers]` table name holds another server.",
+          "type": "string"
+        },
+        {
+          "const": "mcp_server_not_named",
+          "description": "A value of `pandra add --mcp` without `/` is a search term, and no server could be chosen\nfrom its matches (no terminal, `--json`, `--no-interactive`, or a nested invocation).",
+          "type": "string"
+        },
+        {
+          "const": "schema_not_found",
+          "description": "`pandra schema` embeds no schema with the given name.",
+          "type": "string"
+        },
+        {
+          "const": "mcp_configuration_in_use",
+          "description": "An MCP configuration that an agent uses, removed without --force.",
+          "type": "string"
+        },
+        {
+          "const": "mcp_server_unknown",
+          "description": "`--server` names no MCP server of the agent.",
+          "type": "string"
+        },
+        {
+          "const": "input_unknown",
+          "description": "An input the server does not declare is named, or a required one is missing.",
+          "type": "string"
+        },
+        {
+          "const": "registry_unauthorized",
+          "description": "The registry refused the credentials, or asked for some that Pandra does not have.",
+          "type": "string"
+        },
+        {
+          "const": "registry_denied",
+          "description": "The registry accepted the credentials but denies access to the repository.",
+          "type": "string"
+        },
+        {
+          "const": "registry_not_found",
+          "description": "The registry does not serve the reference, or hides a private one from the login used.",
+          "type": "string"
+        },
+        {
+          "const": "registry_unreachable",
+          "description": "The registry cannot be reached, or kept failing until the retries ran out.",
+          "type": "string"
+        },
+        {
+          "const": "registry_rejected",
+          "description": "The registry refused an upload or a manifest; `details` carries its message.",
+          "type": "string"
+        },
+        {
+          "const": "not_an_agent_package",
+          "description": "The registry serves something other than one agent package.",
+          "type": "string"
+        },
+        {
+          "const": "credential_helper_missing",
+          "description": "Docker's configuration names a credential helper that is not installed.",
+          "type": "string"
+        },
+        {
+          "const": "credential_helper_failed",
+          "description": "A credential helper failed.",
+          "type": "string"
+        },
+        {
+          "const": "several_references",
+          "description": "Several references hold the package; `details.references` lists them.",
+          "type": "string"
+        },
+        {
+          "const": "record_too_large",
+          "description": "The record of the agent's installed reference and pins would be larger than Pandra reads\nback.",
+          "type": "string"
+        },
+        {
+          "const": "approval_not_found",
+          "description": "No approval covers the reference.",
+          "type": "string"
+        },
+        {
+          "const": "harness_version_unsupported",
+          "description": "The harness version is known to be incompatible with Pandra and cannot be installed.",
+          "type": "string"
+        },
+        {
+          "const": "harness_platform_unsupported",
+          "description": "The harness has no build for this platform, or its build cannot run here.",
+          "type": "string"
+        },
+        {
+          "const": "harness_verification_failed",
+          "description": "A harness release does not match its manifest.",
+          "type": "string"
+        },
+        {
+          "const": "harness_download_failed",
+          "description": "Downloading a harness release failed; `details.status` holds the HTTP status or `null`.",
+          "type": "string"
+        },
+        {
+          "const": "harness_installation_not_found",
+          "description": "The managed version to remove is not installed.",
+          "type": "string"
+        },
+        {
+          "const": "harness_ambiguous",
+          "description": "Several harnesses are installed and none is selected; `details.candidates` lists them.",
+          "type": "string"
+        },
+        {
+          "const": "prompt_is_command",
+          "description": "The harness would read the prompt as one of its commands; `details.command` names it. The\nprompt was not sent.",
+          "type": "string"
+        },
+        {
+          "const": "workspace_skills_too_many",
+          "description": "The workspace holds more skills of other tools than a launch can disable.",
+          "type": "string"
+        },
+        {
+          "const": "mcp_value_undeliverable",
+          "description": "An MCP server's value cannot reach it as configured on this harness; `details.servers`\nnames the servers.",
+          "type": "string"
+        },
+        {
+          "const": "sync_incomplete",
+          "description": "`pandra sync` prepared what it could, and the items `issues` lists are missing, each with\nthe command that installs it; from `pandra guild sync`, `details.members` gives each\nmember's outcome, as `guild-outcome` does.",
+          "type": "string"
+        },
+        {
+          "const": "guild_not_found",
+          "description": "No `pandra-guild.toml` was found; the message names the directories searched.",
+          "type": "string"
+        },
+        {
+          "const": "guild_invalid",
+          "description": "`pandra-guild.toml` or a quest file it names is invalid, or a `path` member, a quest's\n`path`, or a step's or a check's `output-schema` leads out of its directory.",
+          "type": "string"
+        },
+        {
+          "const": "member_not_found",
+          "description": "A name given to a `pandra guild` command is not a member; the message lists the members.",
+          "type": "string"
+        },
+        {
+          "const": "member_in_use",
+          "description": "A member that a profile or a step or check of a quest names cannot be removed; the message\nnames each.",
+          "type": "string"
+        },
+        {
+          "const": "quest_not_found",
+          "description": "The name given to `pandra quest run` is not a quest; the message lists the quests.",
+          "type": "string"
+        },
+        {
+          "const": "profile_not_found",
+          "description": "The profile a pandra guild or pandra quest command was given is not a profile of the\nguild; the message says where the name came from and lists the profiles.",
+          "type": "string"
+        },
+        {
+          "const": "quest_checks_failed",
+          "description": "A check still did not approve after its step was sent back `max-retries` times; the\nmessage names the checks that did not approve and those that never started behind them.\n`details.checks` holds the whole last output of every check whose last verdict asked for\nchanges, and `details.not_started` the names of the checks that never started.",
+          "type": "string"
+        },
+        {
+          "const": "quest_field_missing",
+          "description": "A field that a quest's template or a step's `next` names is missing from a step's output, or is a\nfield of something that is not an object.",
+          "type": "string"
+        },
+        {
+          "const": "quest_failed_by_step",
+          "description": "A step's `next` failed the quest with `to = \"fail\"`; `details` holds the step's name and\noutput.",
+          "type": "string"
+        },
+        {
+          "const": "quest_command_failed",
+          "description": "A command step's script failed, or was stopped for writing too much on stdout; the message\nis the report, and `details` holds the step's name, the status, the script, and the output\nthe report shows.",
+          "type": "string"
+        },
+        {
+          "const": "not_available_in_vm",
+          "description": "A command other than `skill` and `version` ran inside a microVM guest, where a run cannot\nstart other agents.",
+          "type": "string"
+        },
+        {
+          "const": "vm_asset_missing",
+          "description": "A part a VM run needs (the kernel, the guest binary, the image, or the harness's Linux\nbuild) is missing and cannot be downloaded now, or cannot be used; an issue names each\npart, `vm_asset_missing` for one that is missing and `record_invalid` or `io_error` for one\nwhose record or file cannot be read.",
+          "type": "string"
+        },
+        {
+          "const": "vm_image_unsupported",
+          "description": "An image cannot be a VM's root disk: it is not built from Pandra's base image, has no\n`linux/arm64` image, or is past a limit or not an image Pandra can unpack.",
+          "type": "string"
+        },
+        {
+          "const": "vm_disk_clone_unsupported",
+          "description": "The volume of the data directory cannot clone files, which a VM disk needs;\n`details.path` names the data directory.",
+          "type": "string"
+        },
+        {
+          "const": "vm_disk_busy",
+          "description": "The VM disk of the session is in use by another run; `details` holds the `session_id`,\nthe `run` that holds it when known, and the session it is `shared_with`.",
+          "type": "string"
+        },
+        {
+          "const": "vm_start_failed",
+          "description": "The VM did not start, or its guest did not answer in time; `details.console` holds the\nconsole's last lines.",
+          "type": "string"
+        },
+        {
+          "const": "vm_port_in_use",
+          "description": "A host port a VM run publishes cannot be bound, in use above all; `details` holds the\n`host_port` and the `guest_port`.",
+          "type": "string"
+        },
+        {
+          "const": "vm_login_expired",
+          "description": "The host's login that a VM run uses has expired, or cannot be read or parsed; the user\nsigns in again with pandra harness login, or uses a target with an API key.",
+          "type": "string"
+        }
+      ]
+    },
+    "ErrorObject": {
+      "additionalProperties": false,
+      "description": "The failure of a command.",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/ErrorCode",
+          "description": "A stable identifier of the failure."
+        },
+        "details": {
+          "additionalProperties": true,
+          "description": "An object with data that belongs to the code, or `null`.",
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "issues": {
+          "description": "Every problem found together.",
+          "items": {
+            "$ref": "#/$defs/Issue"
+          },
+          "type": "array"
+        },
+        "message": {
+          "description": "What went wrong, for people.",
+          "type": "string"
+        },
+        "origin": {
+          "$ref": "#/$defs/Origin",
+          "description": "Who failed."
+        },
+        "remediation": {
+          "description": "The steps that fix the failure, in order.",
+          "items": {
+            "$ref": "#/$defs/RemediationStep"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "code",
+        "details",
+        "issues",
+        "message",
+        "origin",
+        "remediation"
+      ],
+      "type": "object"
+    },
+    "Issue": {
+      "additionalProperties": false,
+      "description": "A problem found while running a command, or a warning that does not stop it.",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/IssueCode",
+          "description": "A stable identifier of the problem."
+        },
+        "details": {
+          "additionalProperties": true,
+          "description": "An object with data that belongs to the code, or `null`.",
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "message": {
+          "description": "What is wrong, for people.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "details",
+        "message"
+      ],
+      "type": "object"
+    },
+    "IssueCode": {
+      "description": "Stable identifiers of issues. Variants arrive with the commands that report them.",
+      "oneOf": [
+        {
+          "const": "key_unknown",
+          "description": "A file has a key its format does not define.",
+          "type": "string"
+        },
+        {
+          "const": "key_missing",
+          "description": "A required key is missing.",
+          "type": "string"
+        },
+        {
+          "const": "value_invalid",
+          "description": "A value has the wrong type or is not allowed.",
+          "type": "string"
+        },
+        {
+          "const": "skill_duplicate",
+          "description": "Two skills have the same name.",
+          "type": "string"
+        },
+        {
+          "const": "skill_name_mismatch",
+          "description": "A skill table's key differs from the name in its `SKILL.md`; `details.rename_to` is the\ntable to write.",
+          "type": "string"
+        },
+        {
+          "const": "plugin_name_mismatch",
+          "description": "A plugin table's key differs from the plugin's own name; `details.rename_to` is the table\nto write.",
+          "type": "string"
+        },
+        {
+          "const": "excluded_not_found",
+          "description": "An `exclude-` key, or a plugin's `skills`, names something its plugin or base does not\nhave.",
+          "type": "string"
+        },
+        {
+          "const": "namespace_duplicate",
+          "description": "Two tables give one namespace, or two that differ only in ASCII case.",
+          "type": "string"
+        },
+        {
+          "const": "lockfile_entry_missing",
+          "description": "An external source of the definition has no entry in `pandra.lock`.",
+          "type": "string"
+        },
+        {
+          "const": "lockfile_entry_unused",
+          "description": "An entry of `pandra.lock` has no source in the definition.",
+          "type": "string"
+        },
+        {
+          "const": "lockfile_entry_changed",
+          "description": "An external source differs from its entry in `pandra.lock`.",
+          "type": "string"
+        },
+        {
+          "const": "lockfile_version_older",
+          "description": "`pandra.lock` is at an older version than this Pandra writes; `details.found` and\n`details.current` are the two versions.",
+          "type": "string"
+        },
+        {
+          "const": "license_file_skipped",
+          "description": "A license or notice file that the package format does not allow was left out.",
+          "type": "string"
+        },
+        {
+          "const": "provenance_omitted",
+          "description": "The package records no source repository; `details.reason` says why.",
+          "type": "string"
+        },
+        {
+          "const": "package_not_approved",
+          "description": "A stored package is not approved to run.",
+          "type": "string"
+        },
+        {
+          "const": "configuration_unreadable",
+          "description": "The configuration cannot be read, so a name decision was made without it.",
+          "type": "string"
+        },
+        {
+          "const": "session_not_found",
+          "description": "No session matches the selector.",
+          "type": "string"
+        },
+        {
+          "const": "session_ambiguous",
+          "description": "The selector matches several sessions.",
+          "type": "string"
+        },
+        {
+          "const": "session_busy",
+          "description": "Another run is working in the session.",
+          "type": "string"
+        },
+        {
+          "const": "quest_busy",
+          "description": "The quest is running; `details.quest_id` names it.",
+          "type": "string"
+        },
+        {
+          "const": "session_name_taken",
+          "description": "Another session has the name; `details.session_id` names it.",
+          "type": "string"
+        },
+        {
+          "const": "workspace_protected",
+          "description": "Removing the session would delete a workspace with work in it (a warning).",
+          "type": "string"
+        },
+        {
+          "const": "record_invalid",
+          "description": "A session, run, or quest record, or a store record (of the local names, a remote agent, or\nan approval), cannot be used (a warning).",
+          "type": "string"
+        },
+        {
+          "const": "store_corrupt",
+          "description": "A stored package cannot be read, so a run of it fails (a blocker of `agent list`).",
+          "type": "string"
+        },
+        {
+          "const": "conversation_record_missing",
+          "description": "The harness's record of the session's conversation is missing or cannot be read, so the\nlog shows the runs alone (a warning); `details.path` names the record.",
+          "type": "string"
+        },
+        {
+          "const": "log_entries_skipped",
+          "description": "Lines of the harness's record were longer than 16 MiB or not in a format the adapter reads,\nand the log left them out (a warning); `details.count` says how many.",
+          "type": "string"
+        },
+        {
+          "const": "log_tail_shortened",
+          "description": "`--tail N` showed fewer than N entries, because together they held more than 64 MiB (a\nwarning); `details.requested` and `details.shown` give the two numbers.",
+          "type": "string"
+        },
+        {
+          "const": "log_record_cut",
+          "description": "The log read the first 256 MiB of the harness's record, the most it reads, and the record\ngoes on, so the entries after them are left out (a warning); `details.bytes` gives the\nbound in bytes.",
+          "type": "string"
+        },
+        {
+          "const": "package_kept",
+          "description": "A package stays in the store because releasing it failed (a warning).",
+          "type": "string"
+        },
+        {
+          "const": "name_shared",
+          "description": "The agent's name is also another installed agent's name or a local name;\n`details.references` names them.",
+          "type": "string"
+        },
+        {
+          "const": "quest_kept",
+          "description": "A quest's record and output stay because removing them failed, or because its worktree\nholds work (a warning).",
+          "type": "string"
+        },
+        {
+          "const": "workspace_kept",
+          "description": "A quest's workspace stays for the sessions that still work in it (a warning);\n`details.path` names it and `details.session_ids` the sessions.",
+          "type": "string"
+        },
+        {
+          "const": "io_error",
+          "description": "A file could not be read; the message names it and the system's error (a warning).",
+          "type": "string"
+        },
+        {
+          "const": "quest_list_incomplete",
+          "description": "The listing reached the most quest output it reads; `details.quests` holds the IDs of the\nquests it left out (a warning).",
+          "type": "string"
+        },
+        {
+          "const": "workspace_not_found",
+          "description": "The workspace directory does not exist.",
+          "type": "string"
+        },
+        {
+          "const": "workspace_not_directory",
+          "description": "The workspace path is not a directory.",
+          "type": "string"
+        },
+        {
+          "const": "workspace_inside_data_dir",
+          "description": "The workspace is inside Pandra's data directory.",
+          "type": "string"
+        },
+        {
+          "const": "worktree_unavailable",
+          "description": "`--worktree` cannot make a worktree: no Git repository contains the current directory, it\nhas no commit yet, or the `git` command is missing.",
+          "type": "string"
+        },
+        {
+          "const": "worktree_branch_exists",
+          "description": "The branch a worktree session would start on exists already; `details.branch` names it.",
+          "type": "string"
+        },
+        {
+          "const": "parent_run_not_found",
+          "description": "The parent run named for a nested session does not exist.",
+          "type": "string"
+        },
+        {
+          "const": "harness_sandboxed",
+          "description": "A run cannot write Pandra's data directory or use a Unix socket there, with an error a\nsandbox gives: in a nested run a read-only file system, a permission denied, or an operation\nnot permitted; in a top-level run only a read-only file system or an operation not\npermitted. Run the command again with the sandbox's escalation or outside the sandbox; a\nnested run whose calling agent runs in `read-only` is the user's to run outside the agent.",
+          "type": "string"
+        },
+        {
+          "const": "nesting_depth_exceeded",
+          "description": "The nesting of sessions is deeper than allowed.",
+          "type": "string"
+        },
+        {
+          "const": "not_supported_yet",
+          "description": "The run needs something this version of Pandra does not support.",
+          "type": "string"
+        },
+        {
+          "const": "harness_not_found",
+          "description": "The selected harness has no installation: none is pinned, on `PATH`, or managed.",
+          "type": "string"
+        },
+        {
+          "const": "harness_ambiguous",
+          "description": "Several harnesses are installed and nothing selects one, so a run that cannot ask would\nfail with the error `harness_ambiguous`; `details.candidates` lists them. Listings report\nit as a blocker, and a quest's preflight reports it for each member that has no harness,\nwith the member's agent in `details.agent`.",
+          "type": "string"
+        },
+        {
+          "const": "shell_not_found",
+          "description": "A quest has a command, and `bash` is not on `PATH`.",
+          "type": "string"
+        },
+        {
+          "const": "harness_version_not_installed",
+          "description": "A pinned version is not installed and cannot be downloaded now; `details.reason` says why.",
+          "type": "string"
+        },
+        {
+          "const": "harness_path_missing",
+          "description": "A pinned `path` is not an executable file; `details.file` and `details.line` say where it\nis set.",
+          "type": "string"
+        },
+        {
+          "const": "harness_version_unsupported",
+          "description": "The harness's version is older than the oldest its adapter supports, or known not to work.",
+          "type": "string"
+        },
+        {
+          "const": "harness_version_unknown",
+          "description": "The harness's version cannot be read.",
+          "type": "string"
+        },
+        {
+          "const": "env_missing",
+          "description": "An environment variable the agent requires is not set.",
+          "type": "string"
+        },
+        {
+          "const": "env_reserved",
+          "description": "An environment variable the agent declares is one Pandra removes or sets.",
+          "type": "string"
+        },
+        {
+          "const": "bypass_requires_non_root",
+          "description": "Skipping permissions as root, which the harness refuses.",
+          "type": "string"
+        },
+        {
+          "const": "prompt_missing",
+          "description": "The run has no prompt to send, or a quest that waits for the user was resumed without an\nanswer.",
+          "type": "string"
+        },
+        {
+          "const": "prompt_invalid",
+          "description": "The package's prompt is not UTF-8.",
+          "type": "string"
+        },
+        {
+          "const": "prompt_input_invalid",
+          "description": "The prompt read from standard input is not UTF-8 or is larger than allowed, or a quest's\nmessage would be larger than allowed after expansion.",
+          "type": "string"
+        },
+        {
+          "const": "prompt_is_command",
+          "description": "The harness would read the first prompt as one of its commands; `details.command` names it.",
+          "type": "string"
+        },
+        {
+          "const": "harness_args_overlap",
+          "description": "Harness arguments repeat flags the adapter passes itself; `details.overlaps` lists them.",
+          "type": "string"
+        },
+        {
+          "const": "output_schema_invalid",
+          "description": "The output schema is not one self-contained JSON Schema draft-07 object of at most 1 MiB\nwhose root describes an object, or, for a check's own schema, does not keep `approved` and\neach finding's `priority` and `message`.",
+          "type": "string"
+        },
+        {
+          "const": "output_schema_unsupported",
+          "description": "The output schema uses keywords the harness cannot enforce; `details.keywords` lists them.",
+          "type": "string"
+        },
+        {
+          "const": "provider_unsupported",
+          "description": "The model provider is not one the harness offers; `details.providers` lists them.",
+          "type": "string"
+        },
+        {
+          "const": "permission_denied",
+          "description": "Permission requests of the harness were denied in a headless run (a warning).",
+          "type": "string"
+        },
+        {
+          "const": "background_work_stopped",
+          "description": "The agent's background work was still running at the wait's limit and was stopped; the\nanswer is what the turns gave so far (a warning).",
+          "type": "string"
+        },
+        {
+          "const": "ref_ambiguous",
+          "description": "A ref names both a branch and a tag, and the branch was taken (a warning);\n`details.tag` names the tag.",
+          "type": "string"
+        },
+        {
+          "const": "secret_proxy_connection_failed",
+          "description": "The secret proxy could not serve one connection of the harness (a warning);\n`details.origin` and `details.reason` say which and why.",
+          "type": "string"
+        },
+        {
+          "const": "secret_proxy_redirected",
+          "description": "A substitution origin redirected the harness to another origin, which received only the\nplaceholder (a warning); `details.origin` and `details.location` name both.",
+          "type": "string"
+        },
+        {
+          "const": "configuration_invalid",
+          "description": "The configuration file breaks a rule of the specification; `details.file` and\n`details.line` say where.",
+          "type": "string"
+        },
+        {
+          "const": "target_not_found",
+          "description": "The target the run selects is not in the configuration.",
+          "type": "string"
+        },
+        {
+          "const": "target_harness_mismatch",
+          "description": "The target recorded for a session now names another harness than the session's.",
+          "type": "string"
+        },
+        {
+          "const": "instructions_missing",
+          "description": "`instructions-mode` is `replace` for an agent that has no instructions.",
+          "type": "string"
+        },
+        {
+          "const": "instructions_undeliverable",
+          "description": "The harness would not take the agent's own or the Pandra-level instructions as written in\nthe run, such as a form it replaces with a file's contents; `details.file` names them.",
+          "type": "string"
+        },
+        {
+          "const": "pandra_skill_invalid",
+          "description": "A Pandra-level skill was left out of a run; `details.skill` and `details.path` name it.",
+          "type": "string"
+        },
+        {
+          "const": "instructions_file_skipped",
+          "description": "An instruction file of the `home` or `repo` source was left out of a run;\n`details.source` and `details.path` name it.",
+          "type": "string"
+        },
+        {
+          "const": "workspace_mcp_servers",
+          "description": "The workspace has an MCP configuration file the harness reads on its own (a warning);\n`details.file` names it, `details.servers` its servers, `null` when it could not be read,\nand `details.identity` the line that shows both.",
+          "type": "string"
+        },
+        {
+          "const": "workspace_scan_incomplete",
+          "description": "The scan of what the harness loads from the workspace stopped at a bound or could not read\neverything (a warning); `details.reason` says why.",
+          "type": "string"
+        },
+        {
+          "const": "workspace_name_taken",
+          "description": "A rule, a hook, or a plugin of the workspace takes a name Pandra gives a file of its own in\nthe run; `details.file` and `details.name` name it.",
+          "type": "string"
+        },
+        {
+          "const": "workspace_names_shared",
+          "description": "The workspace has plugins named like the agent's own, which the harness loads in their place\n(a warning); `details.items` names each by its `file` and its `name`, and\n`details.identity` holds a line for each.",
+          "type": "string"
+        },
+        {
+          "const": "preload_skill_not_found",
+          "description": "A skill the agent's `preload-skills` names is not one the run installs, and was skipped;\n`details.skill` names it as written.",
+          "type": "string"
+        },
+        {
+          "const": "client_cert_with_proxy",
+          "description": "A client certificate is configured while the secret proxy serves a credential.",
+          "type": "string"
+        },
+        {
+          "const": "harness_features_unsupported",
+          "description": "A `harness-features` name the harness does not have.",
+          "type": "string"
+        },
+        {
+          "const": "secret_missing",
+          "description": "A secret's source has no value at its reference (an error's issue, or a warning when a\nsecret is registered where its value is not).",
+          "type": "string"
+        },
+        {
+          "const": "secret_unreadable",
+          "description": "A secret's value exists, or should, but cannot be used.",
+          "type": "string"
+        },
+        {
+          "const": "secret_store_unavailable",
+          "description": "A secret's store cannot be used.",
+          "type": "string"
+        },
+        {
+          "const": "input_missing",
+          "description": "A required input of an MCP server has no value.",
+          "type": "string"
+        },
+        {
+          "const": "input_invalid",
+          "description": "An input's value fails its `choices` or `format`, or a header built from it has a control\ncharacter.",
+          "type": "string"
+        },
+        {
+          "const": "mcp_method_unsupported",
+          "description": "The selected execution method of an MCP server cannot run; `details.reasons` lists why.",
+          "type": "string"
+        },
+        {
+          "const": "mcp_value_unsupported",
+          "description": "An argument, environment variable's value, or header value of an MCP server contains `${`, which the\nharness would expand.",
+          "type": "string"
+        },
+        {
+          "const": "mcp_value_undeliverable",
+          "description": "An MCP server cannot reach the harness as configured, such as an SSE server on a harness\nwithout SSE or an argument the harness would rewrite; `details.servers` names the server\nand `details.place` the value.",
+          "type": "string"
+        },
+        {
+          "const": "mcp_client_server_skipped",
+          "description": "An MCP server an ACP client added was left out, because the agent, or the client before,\nhas a server of that name (a warning); `details.server` names it.",
+          "type": "string"
+        },
+        {
+          "const": "runtime_mcp_not_supported_in_vm",
+          "description": "The MCP servers an ACP client added were left out, because a session in a VM starts no\nprogram or connection of the client's computer (a warning); `details.servers` names each.",
+          "type": "string"
+        },
+        {
+          "const": "permission_mode_unavailable",
+          "description": "The harness cannot run in the requested permission mode: whatever its version, when\n`details` has `harness`, `permission_mode`, and `modes`; because of an entry in the\nsession's harness home, in a dry run of a resume, when `details` has only\n`permission_mode`.",
+          "type": "string"
+        },
+        {
+          "const": "hook_event_unsupported",
+          "description": "The run's harness cannot deliver an event that a hook of the agent uses; the message names\nthe hook (its event, its matcher, and its command) and the harness.",
+          "type": "string"
+        },
+        {
+          "const": "runner_missing",
+          "description": "The runner an MCP server's method needs is not installed or not configured.",
+          "type": "string"
+        },
+        {
+          "const": "mcp_server_failed",
+          "description": "An MCP server did not connect; `details` has `server`, `status`, `identity`, and\n`required`.",
+          "type": "string"
+        },
+        {
+          "const": "mcp_server_name_reserved",
+          "description": "An agent's MCP server has a name that starts with `pandra-answer` or `pandra_answer`, which\nare reserved for Pandra's answer tool.",
+          "type": "string"
+        },
+        {
+          "const": "mcp_registry_version_deprecated",
+          "description": "The pinned MCP Registry version is deprecated (a warning).",
+          "type": "string"
+        },
+        {
+          "const": "mcp_registry_entries_skipped",
+          "description": "A search left out MCP Registry entries whose name or version breaks the registry's rules\n(a warning); `details.count` says how many.",
+          "type": "string"
+        },
+        {
+          "const": "mcp_registry_match",
+          "description": "A server the MCP Registry matched for a value of `pandra add --mcp` that is not a full name;\n`details` holds its `name`, `version`, and `methods`.",
+          "type": "string"
+        },
+        {
+          "const": "mcp_server_not_allowed",
+          "description": "An MCP server is assigned a configuration but has no allowed-server record.",
+          "type": "string"
+        },
+        {
+          "const": "mcp_server_changed",
+          "description": "An MCP server differs from its allowed-server record; `details` has `server`, `changed`,\n`allowed`, and `current`.",
+          "type": "string"
+        },
+        {
+          "const": "mcp_method_unknown",
+          "description": "A configuration's `method` names no method of the server, or a short form names several.",
+          "type": "string"
+        },
+        {
+          "const": "mcpb_field_dropped",
+          "description": "`pandra add --mcp` dropped fields of an MCP Bundle's manifest that nothing in a run reads\n(a warning); `details.fields` lists them.",
+          "type": "string"
+        },
+        {
+          "const": "mcpb_uv_lock_missing",
+          "description": "`pandra add --mcp` converted a `uv` MCP Bundle without `uv.lock`, which `pandra build`\nneeds (a warning); `details.path` is the server's directory, and `details.remediation`\ngives the command that creates the lockfile.",
+          "type": "string"
+        },
+        {
+          "const": "input_not_secret",
+          "description": "A logical secret is assigned to an input the server does not declare secret.",
+          "type": "string"
+        },
+        {
+          "const": "package_changed",
+          "description": "A stored package changed since its source was approved; `details.changes` lists what\nneeds approval.",
+          "type": "string"
+        },
+        {
+          "const": "registry_name_differs",
+          "description": "An MCP server's registry name does not match what the registry serves (a warning).",
+          "type": "string"
+        },
+        {
+          "const": "effort_adjusted",
+          "description": "The model lacks the requested effort level, so the run goes on at the level the harness\napplied (a warning); `details` has `effort`, `applied`, and `levels`.",
+          "type": "string"
+        },
+        {
+          "const": "instructions_mode_adjusted",
+          "description": "The harness cannot run in the requested `instructions-mode`, so the run goes on in the mode\nit can (a warning); `details` has `requested` and `applied`.",
+          "type": "string"
+        },
+        {
+          "const": "cache_in_use",
+          "description": "A cache another process is using, which `pandra system prune` leaves alone.",
+          "type": "string"
+        },
+        {
+          "const": "offline_unavailable",
+          "description": "Something a command needs must be downloaded, and network access is off; `details.what`\nnames it.",
+          "type": "string"
+        },
+        {
+          "const": "agent_not_found",
+          "description": "The store lacks a guild member's pinned package; `details.step` is `pandra guild pull`.",
+          "type": "string"
+        },
+        {
+          "const": "lockfile_missing",
+          "description": "The guild has a remote member and no `pandra-guild.lock`, or a `path` member's project has\nexternal sources and no `pandra.lock`; `details.step` gives the command that writes it.",
+          "type": "string"
+        },
+        {
+          "const": "lockfile_stale",
+          "description": "`pandra-guild.lock`, or a `path` member's `pandra.lock`, does not match its file;\n`details.step` gives the command that updates it.",
+          "type": "string"
+        },
+        {
+          "const": "lockfile_invalid",
+          "description": "A `path` member's `pandra.lock` cannot be read; or a lockfile that `system prune` could not\nread or parse within its budget, whose pins it keeps.",
+          "type": "string"
+        },
+        {
+          "const": "project_not_found",
+          "description": "A `path` member's directory has no `pandra.toml`.",
+          "type": "string"
+        },
+        {
+          "const": "project_invalid",
+          "description": "A `path` member's `pandra.toml` is not a valid agent definition.",
+          "type": "string"
+        },
+        {
+          "const": "messages_not_read",
+          "description": "Messages that the run's harness had taken were not read, because the turn failed or was\ninterrupted, or the harness left them queued (a warning); `details.count` says how many.\nResuming the session with them is the remedy.",
+          "type": "string"
+        },
+        {
+          "const": "vm_asset_missing",
+          "description": "A part a VM run needs is missing and cannot be downloaded now; `details.part` is\n`kernel`, `guest`, `image`, or `harness`.",
+          "type": "string"
+        },
+        {
+          "const": "backend_unsupported",
+          "description": "The run selects the VM backend, which this machine cannot run; `details.reason` is\n`not_mac_os`, `not_apple_silicon`, `os_too_old`, or `virtualization_unavailable`.",
+          "type": "string"
+        },
+        {
+          "const": "vm_entitlement_missing",
+          "description": "The running binary is not signed with the virtualization entitlement a VM needs;\n`details.binary` names it.",
+          "type": "string"
+        },
+        {
+          "const": "vm_workspace_too_broad",
+          "description": "A directory a VM run would share with the guest is or contains one of Pandra's own\ndirectories, or, for a Git directory, lies inside one;\n`details` holds the `path` shared, the `share` (`workspace` or `git`), Pandra's directory\nit is, contains, or lies inside (`contains`), and its `kind` (`data`, `configuration`, or\n`cache`).",
+          "type": "string"
+        },
+        {
+          "const": "vm_server_unsupported",
+          "description": "An MCP server of the agent is distributed as an OCI image, which a VM cannot run;\n`details.server` names it.",
+          "type": "string"
+        },
+        {
+          "const": "destination_refused",
+          "description": "A warning: a VM run's network refused a destination; `details` is a\n`RefusedDestination`, with the `host`, the `port` (`null` for a name refused at lookup),\nand the `allow_command` that allows it for the session, or `null` when allowing it would\nnot help.",
+          "type": "string"
+        },
+        {
+          "const": "vm_quest_unsupported",
+          "description": "The configuration selects the VM backend for a quest's member, and a quest does not run\nmembers in a VM; `details.agent` is the member's identity and `details.member` its name.",
+          "type": "string"
+        },
+        {
+          "const": "placeholder_misplaced",
+          "description": "A warning: a VM run's guest sent a placeholder of the run's to a host it is not bound\nto, which got it unchanged; `details.host` names the host, never the placeholder.",
+          "type": "string"
+        },
+        {
+          "const": "vm_login_expired",
+          "description": "The host's login that a VM run uses has expired, or cannot be read or parsed;\n`details.harness` names the harness.",
+          "type": "string"
+        },
+        {
+          "const": "vm_login_unsupported",
+          "description": "The host's login cannot be used in a VM, since it cannot work with a placeholder or lies\noutside the harness's login store; `details.harness` names the harness.",
+          "type": "string"
+        },
+        {
+          "const": "harness_login_unused",
+          "description": "A login the harness keeps, such as Claude Code's Console key, that Pandra cannot hand to\nthe run (a warning); `details` has `harness` and `remediation`.",
+          "type": "string"
+        },
+        {
+          "const": "harness_login_in_session",
+          "description": "A sign-in made inside a TUI run holds only for its session (a warning); `details` has\n`harness` and `remediation`.",
+          "type": "string"
+        }
+      ]
+    },
+    "Origin": {
+      "description": "Who failed.",
+      "oneOf": [
+        {
+          "const": "pandra",
+          "description": "Pandra itself.",
+          "type": "string"
+        },
+        {
+          "const": "harness",
+          "description": "The agent harness.",
+          "type": "string"
+        }
+      ]
+    },
+    "RemediationStep": {
+      "additionalProperties": false,
+      "description": "One step that fixes a failure.",
+      "properties": {
+        "command": {
+          "description": "The command to run; `null` for a step that is not one command, such as installing a\nprogram, which `description` says how to do.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "description": "What the step does.",
+          "type": "string"
+        },
+        "needs_user": {
+          "description": "Whether an AI agent must leave this step to the user.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "command",
+        "description",
+        "needs_user"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "What a failing command prints instead of its normal document.",
+  "examples": [
+    {
+      "error": {
+        "code": "usage_error",
+        "details": null,
+        "issues": [],
+        "message": "unrecognized subcommand 'bild'",
+        "origin": "pandra",
+        "remediation": []
+      },
+      "schema_version": "1.0"
+    }
+  ],
+  "properties": {
+    "error": {
+      "$ref": "#/$defs/ErrorObject",
+      "description": "The failure."
+    },
+    "schema_version": {
+      "description": "The `MAJOR.MINOR` version of the JSON output.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "error",
+    "schema_version"
+  ],
+  "title": "ErrorDocument",
+  "type": "object"
+}

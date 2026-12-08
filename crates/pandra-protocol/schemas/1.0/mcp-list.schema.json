@@ -1,0 +1,533 @@
+{
+  "$defs": {
+    "CredentialDelivery": {
+      "description": "How a target credential reaches the harness.",
+      "oneOf": [
+        {
+          "const": "proxy",
+          "description": "A placeholder that Pandra's proxy replaces.",
+          "type": "string"
+        },
+        {
+          "const": "environment",
+          "description": "The value in the variable (`secret-proxy = false`).",
+          "type": "string"
+        }
+      ]
+    },
+    "InputSourceDocument": {
+      "additionalProperties": false,
+      "description": "Where an input's value comes from.",
+      "properties": {
+        "delivery": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CredentialDelivery"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How a secret's value reaches the server: through Pandra's proxy or in an environment variable;\n`null` for a value that is not secret, or where no run decided it."
+        },
+        "format": {
+          "default": null,
+          "description": "The whole-header template the secret's value is sent with, such as `Bearer {}`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "$ref": "#/$defs/InputSourceKind",
+          "description": "The source."
+        },
+        "origin": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ValueOrigin"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where the configuration sets a literal or a logical secret; `null` otherwise."
+        },
+        "reference": {
+          "default": null,
+          "description": "Where in that store, such as `op://Work/Slack/token`; never a value.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "secret": {
+          "default": null,
+          "description": "The logical secret of a `secret` source.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "store": {
+          "default": null,
+          "description": "The store the logical secret's value comes from, such as `1password`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "value": {
+          "description": "The value of a fixed, default, or literal value that is not secret; `null` otherwise.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "delivery",
+        "format",
+        "kind",
+        "origin",
+        "reference",
+        "secret",
+        "store",
+        "value"
+      ],
+      "type": "object"
+    },
+    "InputSourceKind": {
+      "description": "The source of an input's value.",
+      "oneOf": [
+        {
+          "const": "fixed",
+          "description": "The package fixes it.",
+          "type": "string"
+        },
+        {
+          "const": "default",
+          "description": "The input's default.",
+          "type": "string"
+        },
+        {
+          "const": "literal",
+          "description": "A literal of the agent's MCP configuration.",
+          "type": "string"
+        },
+        {
+          "const": "secret",
+          "description": "A logical secret of the agent's MCP configuration.",
+          "type": "string"
+        },
+        {
+          "const": "missing",
+          "description": "Nowhere.",
+          "type": "string"
+        }
+      ]
+    },
+    "Issue": {
+      "additionalProperties": false,
+      "description": "A problem found while running a command, or a warning that does not stop it.",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/IssueCode",
+          "description": "A stable identifier of the problem."
+        },
+        "details": {
+          "additionalProperties": true,
+          "description": "An object with data that belongs to the code, or `null`.",
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "message": {
+          "description": "What is wrong, for people.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "details",
+        "message"
+      ],
+      "type": "object"
+    },
+    "IssueCode": {
+      "description": "Stable identifiers of issues. Variants arrive with the commands that report them.",
+      "enum": [
+        "key_unknown",
+        "key_missing",
+        "value_invalid",
+        "skill_duplicate",
+        "skill_name_mismatch",
+        "plugin_name_mismatch",
+        "excluded_not_found",
+        "namespace_duplicate",
+        "lockfile_entry_missing",
+        "lockfile_entry_unused",
+        "lockfile_entry_changed",
+        "lockfile_version_older",
+        "license_file_skipped",
+        "provenance_omitted",
+        "package_not_approved",
+        "configuration_unreadable",
+        "session_not_found",
+        "session_ambiguous",
+        "session_busy",
+        "quest_busy",
+        "session_name_taken",
+        "workspace_protected",
+        "record_invalid",
+        "store_corrupt",
+        "conversation_record_missing",
+        "log_entries_skipped",
+        "log_tail_shortened",
+        "log_record_cut",
+        "package_kept",
+        "name_shared",
+        "quest_kept",
+        "workspace_kept",
+        "io_error",
+        "quest_list_incomplete",
+        "workspace_not_found",
+        "workspace_not_directory",
+        "workspace_inside_data_dir",
+        "worktree_unavailable",
+        "worktree_branch_exists",
+        "parent_run_not_found",
+        "harness_sandboxed",
+        "nesting_depth_exceeded",
+        "not_supported_yet",
+        "harness_not_found",
+        "harness_ambiguous",
+        "shell_not_found",
+        "harness_version_not_installed",
+        "harness_path_missing",
+        "harness_version_unsupported",
+        "harness_version_unknown",
+        "env_missing",
+        "env_reserved",
+        "bypass_requires_non_root",
+        "prompt_missing",
+        "prompt_invalid",
+        "prompt_input_invalid",
+        "prompt_is_command",
+        "harness_args_overlap",
+        "output_schema_invalid",
+        "output_schema_unsupported",
+        "provider_unsupported",
+        "permission_denied",
+        "background_work_stopped",
+        "ref_ambiguous",
+        "secret_proxy_connection_failed",
+        "secret_proxy_redirected",
+        "configuration_invalid",
+        "target_not_found",
+        "target_harness_mismatch",
+        "instructions_missing",
+        "instructions_undeliverable",
+        "pandra_skill_invalid",
+        "instructions_file_skipped",
+        "workspace_mcp_servers",
+        "workspace_scan_incomplete",
+        "workspace_name_taken",
+        "workspace_names_shared",
+        "preload_skill_not_found",
+        "client_cert_with_proxy",
+        "harness_features_unsupported",
+        "secret_missing",
+        "secret_unreadable",
+        "secret_store_unavailable",
+        "input_missing",
+        "input_invalid",
+        "mcp_method_unsupported",
+        "mcp_value_unsupported",
+        "mcp_value_undeliverable",
+        "mcp_client_server_skipped",
+        "runtime_mcp_not_supported_in_vm",
+        "permission_mode_unavailable",
+        "hook_event_unsupported",
+        "runner_missing",
+        "mcp_server_failed",
+        "mcp_server_name_reserved",
+        "mcp_registry_version_deprecated",
+        "mcp_registry_entries_skipped",
+        "mcp_registry_match",
+        "mcp_server_not_allowed",
+        "mcp_server_changed",
+        "mcp_method_unknown",
+        "mcpb_field_dropped",
+        "mcpb_uv_lock_missing",
+        "input_not_secret",
+        "package_changed",
+        "registry_name_differs",
+        "effort_adjusted",
+        "instructions_mode_adjusted",
+        "cache_in_use",
+        "offline_unavailable",
+        "agent_not_found",
+        "lockfile_missing",
+        "lockfile_stale",
+        "lockfile_invalid",
+        "project_not_found",
+        "project_invalid",
+        "messages_not_read",
+        "vm_asset_missing",
+        "backend_unsupported",
+        "vm_entitlement_missing",
+        "vm_workspace_too_broad",
+        "vm_server_unsupported",
+        "destination_refused",
+        "vm_quest_unsupported",
+        "placeholder_misplaced",
+        "vm_login_expired",
+        "vm_login_unsupported",
+        "harness_login_unused",
+        "harness_login_in_session"
+      ],
+      "type": "string"
+    },
+    "McpKindDocument": {
+      "description": "What an MCP configuration changes besides its input values.",
+      "oneOf": [
+        {
+          "const": "values",
+          "description": "Values only.",
+          "type": "string"
+        },
+        {
+          "const": "method",
+          "description": "Another of the server's methods.",
+          "type": "string"
+        },
+        {
+          "const": "replacement",
+          "description": "A replacement of the server.",
+          "type": "string"
+        }
+      ]
+    },
+    "ShownInput": {
+      "additionalProperties": false,
+      "description": "One input of an MCP configuration.",
+      "properties": {
+        "name": {
+          "description": "The input's name.",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/InputSourceDocument",
+          "description": "Where its value comes from; a secret shows its name and store, never a value."
+        }
+      },
+      "required": [
+        "name",
+        "source"
+      ],
+      "type": "object"
+    },
+    "ShownMcp": {
+      "additionalProperties": false,
+      "description": "One MCP configuration as `pandra config mcp set` and `list` show it.",
+      "properties": {
+        "inputs": {
+          "description": "Its inputs, by name.",
+          "items": {
+            "$ref": "#/$defs/ShownInput"
+          },
+          "type": "array"
+        },
+        "kind": {
+          "$ref": "#/$defs/McpKindDocument",
+          "description": "What it changes."
+        },
+        "line": {
+          "description": "The line of its table, from 1.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "method": {
+          "description": "The method it switches to, as written.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "The configuration's name.",
+          "type": "string"
+        },
+        "replacement": {
+          "description": "What replaces the server, such as `the npm package @acme/slack-mcp 2.1.0`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "used_by": {
+          "description": "The agents' servers that use it, each `<identity>:<server>`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "inputs",
+        "kind",
+        "line",
+        "method",
+        "name",
+        "replacement",
+        "used_by"
+      ],
+      "type": "object"
+    },
+    "ValueOrigin": {
+      "additionalProperties": false,
+      "description": "Where a value was set.",
+      "properties": {
+        "file": {
+          "description": "The file that set it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "key": {
+          "description": "The key that set it, when a key of the file did.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "$ref": "#/$defs/ValueOriginKind",
+          "description": "The kind of place."
+        },
+        "line": {
+          "description": "The line of its key, from 1.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "file",
+        "key",
+        "kind",
+        "line"
+      ],
+      "type": "object"
+    },
+    "ValueOriginKind": {
+      "description": "The kinds of place a value comes from.",
+      "oneOf": [
+        {
+          "const": "file",
+          "description": "A key of the configuration file.",
+          "type": "string"
+        },
+        {
+          "const": "default",
+          "description": "Pandra's default.",
+          "type": "string"
+        },
+        {
+          "const": "flag",
+          "description": "A command-line option.",
+          "type": "string"
+        },
+        {
+          "const": "target",
+          "description": "The selected target.",
+          "type": "string"
+        },
+        {
+          "const": "agent",
+          "description": "The agent's table.",
+          "type": "string"
+        },
+        {
+          "const": "harness",
+          "description": "The harness's table.",
+          "type": "string"
+        },
+        {
+          "const": "defaults",
+          "description": "`[defaults]`.",
+          "type": "string"
+        },
+        {
+          "const": "package",
+          "description": "The package.",
+          "type": "string"
+        },
+        {
+          "const": "session",
+          "description": "The session recorded the value when it was created; it has no key, file, or line.",
+          "type": "string"
+        },
+        {
+          "const": "harness_default",
+          "description": "The harness's default provider or model: `key` is the setting, under\n`harnesses.<kind>.settings` of the configuration when `file` is absent, or in the\nharness's own settings file `file`.",
+          "type": "string"
+        },
+        {
+          "const": "shell",
+          "description": "The shell Pandra runs in.",
+          "type": "string"
+        },
+        {
+          "const": "profile",
+          "description": "A key of a guild profile; key is the profile's dotted key and file the guild file.",
+          "type": "string"
+        },
+        {
+          "const": "member",
+          "description": "A key of a guild member's table; key is the member's dotted key and file the guild file.",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "What `pandra config mcp list --json` prints.",
+  "properties": {
+    "mcp_configurations": {
+      "description": "The configurations, by name.",
+      "items": {
+        "$ref": "#/$defs/ShownMcp"
+      },
+      "type": "array"
+    },
+    "schema_version": {
+      "description": "The `MAJOR.MINOR` version of the JSON output.",
+      "type": "string"
+    },
+    "warnings": {
+      "description": "Problems that do not stop the command.",
+      "items": {
+        "$ref": "#/$defs/Issue"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "mcp_configurations",
+    "schema_version",
+    "warnings"
+  ],
+  "title": "McpListDocument",
+  "type": "object"
+}

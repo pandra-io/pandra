@@ -1,0 +1,599 @@
+{
+  "$defs": {
+    "ComponentChange": {
+      "additionalProperties": false,
+      "description": "A component added, removed, or left unchanged, with its pin when it has one.",
+      "properties": {
+        "component": {
+          "$ref": "#/$defs/ComponentKind",
+          "description": "The kind of component."
+        },
+        "digest": {
+          "description": "The pinned digest of the content, or `null` for a local source.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "hook": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HookSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A hook's event, matcher, and file, or `null` for other kinds."
+        },
+        "index": {
+          "description": "The position among the `[[instructions]]` entries, from 0, or `null` for other kinds.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "The skill's or server's name, or `null` for instructions and the prompt.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "revision": {
+          "description": "The pinned commit of a Git source, or `null`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "description": "The source as a reference, with the path inside its repository as the human output shows\nit: a Git URL with the path after `/` on hosts where a repository is always `owner/name`,\nsuch as github.com, and after `//` on other hosts; an HTTPS URL with the path after `//`;\nan OCI reference; or a local path. For an MCP server, its name in the MCP Registry, or for\none from no registry, the package reference (`npm:NAME`, `pypi:NAME`, `oci:IMAGE`) or the\nURL `add --mcp` was given, or a bundled server's directory as `pandra.toml` names it.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The version of an MCP server, or `null` for other components.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "digest",
+        "hook",
+        "index",
+        "name",
+        "revision",
+        "source",
+        "version"
+      ],
+      "type": "object"
+    },
+    "ComponentKind": {
+      "description": "The kinds of components a definition takes from sources.",
+      "oneOf": [
+        {
+          "const": "skill",
+          "description": "A `[skills.<name>]` table.",
+          "type": "string"
+        },
+        {
+          "const": "instructions",
+          "description": "An `[[instructions]]` entry.",
+          "type": "string"
+        },
+        {
+          "const": "prompt",
+          "description": "The `[prompt]` table.",
+          "type": "string"
+        },
+        {
+          "const": "mcp_server",
+          "description": "An `[mcp-servers.*]` entry.",
+          "type": "string"
+        },
+        {
+          "const": "plugin",
+          "description": "A `[plugins.<name>]` table.",
+          "type": "string"
+        },
+        {
+          "const": "base",
+          "description": "The `[base]` table.",
+          "type": "string"
+        },
+        {
+          "const": "hook",
+          "description": "A `[[hooks]]` entry.",
+          "type": "string"
+        }
+      ]
+    },
+    "ComponentUpdate": {
+      "additionalProperties": false,
+      "description": "A component whose ref or pin moved.",
+      "properties": {
+        "component": {
+          "$ref": "#/$defs/ComponentKind",
+          "description": "The kind of component."
+        },
+        "hook": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HookSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A hook's event, matcher, and file, or `null` for other kinds."
+        },
+        "index": {
+          "description": "The position among the `[[instructions]]` entries, from 0, or `null` for other kinds.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "The skill's or server's name, or `null` for instructions and the prompt.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "new_digest": {
+          "description": "The content digest pinned now, or `null`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "new_method": {
+          "description": "The execution method now of an MCP server whose change selected another one, as its\nidentifier; `null` otherwise.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "new_ref": {
+          "description": "The tag, branch, or commit (`rev`) of a Git source now, in the form of `old_ref`, or\n`null`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "new_revision": {
+          "description": "The commit pinned now, or `null`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "new_version": {
+          "description": "The version now: an MCP server's, or the one a plugin's manifest has at the pinned\ncommit, as `pandra.lock` records it; `null` for other components.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "old_digest": {
+          "description": "The content digest pinned before, or `null`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "old_method": {
+          "description": "The execution method before of an MCP server whose change selected another one, as its\nidentifier, or, for a table without a matching pin, the method as the table declared it,\nwhich can be a short form such as `remote`; `null` otherwise.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "old_ref": {
+          "description": "The tag, branch, or commit (`rev`) of a Git source before, as `pandra.lock`'s\n`[[plugin]]` names it (`refs/tags/<name>`, `refs/heads/<name>`, or the commit), or `null`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "old_revision": {
+          "description": "The commit pinned before, or `null`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "old_source": {
+          "description": "The source before, in the same form as `source`.",
+          "type": "string"
+        },
+        "old_version": {
+          "description": "The version before: an MCP server's, or the one a plugin's manifest has at the pinned\ncommit, as `pandra.lock` records it; `null` for other components.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "description": "The source as a reference, with the path inside its repository as the human output shows\nit: a Git URL with the path after `/` on hosts where a repository is always `owner/name`,\nsuch as github.com, and after `//` on other hosts; an HTTPS URL with the path after `//`;\nan OCI reference; or a local path. For an MCP server, its name in the MCP Registry, or for\none from no registry, the package reference (`npm:NAME`, `pypi:NAME`, `oci:IMAGE`) or the\nURL `add --mcp` was given.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "component",
+        "hook",
+        "index",
+        "name",
+        "new_digest",
+        "new_method",
+        "new_ref",
+        "new_revision",
+        "new_version",
+        "old_digest",
+        "old_method",
+        "old_ref",
+        "old_revision",
+        "old_source",
+        "old_version",
+        "source"
+      ],
+      "type": "object"
+    },
+    "HookSummary": {
+      "additionalProperties": false,
+      "description": "A hook of a package, as the approval summary and `agent inspect` show it.",
+      "properties": {
+        "event": {
+          "description": "The event it runs on, such as `PreToolUse`.",
+          "type": "string"
+        },
+        "matcher": {
+          "description": "Its matcher, or `null` when it runs for every value.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "plugin": {
+          "description": "The plugin a plugin's hook comes from, or `null`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "runs": {
+          "description": "The file it runs, for an agent's own hook, or the command, for a plugin's.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "event",
+        "matcher",
+        "plugin",
+        "runs"
+      ],
+      "type": "object"
+    },
+    "Issue": {
+      "additionalProperties": false,
+      "description": "A problem found while running a command, or a warning that does not stop it.",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/IssueCode",
+          "description": "A stable identifier of the problem."
+        },
+        "details": {
+          "additionalProperties": true,
+          "description": "An object with data that belongs to the code, or `null`.",
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "message": {
+          "description": "What is wrong, for people.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "details",
+        "message"
+      ],
+      "type": "object"
+    },
+    "IssueCode": {
+      "description": "Stable identifiers of issues. Variants arrive with the commands that report them.",
+      "enum": [
+        "key_unknown",
+        "key_missing",
+        "value_invalid",
+        "skill_duplicate",
+        "skill_name_mismatch",
+        "plugin_name_mismatch",
+        "excluded_not_found",
+        "namespace_duplicate",
+        "lockfile_entry_missing",
+        "lockfile_entry_unused",
+        "lockfile_entry_changed",
+        "lockfile_version_older",
+        "license_file_skipped",
+        "provenance_omitted",
+        "package_not_approved",
+        "configuration_unreadable",
+        "session_not_found",
+        "session_ambiguous",
+        "session_busy",
+        "quest_busy",
+        "session_name_taken",
+        "workspace_protected",
+        "record_invalid",
+        "store_corrupt",
+        "conversation_record_missing",
+        "log_entries_skipped",
+        "log_tail_shortened",
+        "log_record_cut",
+        "package_kept",
+        "name_shared",
+        "quest_kept",
+        "workspace_kept",
+        "io_error",
+        "quest_list_incomplete",
+        "workspace_not_found",
+        "workspace_not_directory",
+        "workspace_inside_data_dir",
+        "worktree_unavailable",
+        "worktree_branch_exists",
+        "parent_run_not_found",
+        "harness_sandboxed",
+        "nesting_depth_exceeded",
+        "not_supported_yet",
+        "harness_not_found",
+        "harness_ambiguous",
+        "shell_not_found",
+        "harness_version_not_installed",
+        "harness_path_missing",
+        "harness_version_unsupported",
+        "harness_version_unknown",
+        "env_missing",
+        "env_reserved",
+        "bypass_requires_non_root",
+        "prompt_missing",
+        "prompt_invalid",
+        "prompt_input_invalid",
+        "prompt_is_command",
+        "harness_args_overlap",
+        "output_schema_invalid",
+        "output_schema_unsupported",
+        "provider_unsupported",
+        "permission_denied",
+        "background_work_stopped",
+        "ref_ambiguous",
+        "secret_proxy_connection_failed",
+        "secret_proxy_redirected",
+        "configuration_invalid",
+        "target_not_found",
+        "target_harness_mismatch",
+        "instructions_missing",
+        "instructions_undeliverable",
+        "pandra_skill_invalid",
+        "instructions_file_skipped",
+        "workspace_mcp_servers",
+        "workspace_scan_incomplete",
+        "workspace_name_taken",
+        "workspace_names_shared",
+        "preload_skill_not_found",
+        "client_cert_with_proxy",
+        "harness_features_unsupported",
+        "secret_missing",
+        "secret_unreadable",
+        "secret_store_unavailable",
+        "input_missing",
+        "input_invalid",
+        "mcp_method_unsupported",
+        "mcp_value_unsupported",
+        "mcp_value_undeliverable",
+        "mcp_client_server_skipped",
+        "runtime_mcp_not_supported_in_vm",
+        "permission_mode_unavailable",
+        "hook_event_unsupported",
+        "runner_missing",
+        "mcp_server_failed",
+        "mcp_server_name_reserved",
+        "mcp_registry_version_deprecated",
+        "mcp_registry_entries_skipped",
+        "mcp_registry_match",
+        "mcp_server_not_allowed",
+        "mcp_server_changed",
+        "mcp_method_unknown",
+        "mcpb_field_dropped",
+        "mcpb_uv_lock_missing",
+        "input_not_secret",
+        "package_changed",
+        "registry_name_differs",
+        "effort_adjusted",
+        "instructions_mode_adjusted",
+        "cache_in_use",
+        "offline_unavailable",
+        "agent_not_found",
+        "lockfile_missing",
+        "lockfile_stale",
+        "lockfile_invalid",
+        "project_not_found",
+        "project_invalid",
+        "messages_not_read",
+        "vm_asset_missing",
+        "backend_unsupported",
+        "vm_entitlement_missing",
+        "vm_workspace_too_broad",
+        "vm_server_unsupported",
+        "destination_refused",
+        "vm_quest_unsupported",
+        "placeholder_misplaced",
+        "vm_login_expired",
+        "vm_login_unsupported",
+        "harness_login_unused",
+        "harness_login_in_session"
+      ],
+      "type": "string"
+    },
+    "LockfileChanges": {
+      "additionalProperties": false,
+      "description": "What a command changed in `pandra.lock`.",
+      "properties": {
+        "added": {
+          "description": "Entries pinned for the first time.",
+          "items": {
+            "$ref": "#/$defs/ComponentChange"
+          },
+          "type": "array"
+        },
+        "needed": {
+          "description": "Whether the project needs `pandra.lock`: `false` when nothing in `pandra.toml` is pinned\n(only local sources) and no `pandra.lock` exists, so none was written.",
+          "type": "boolean"
+        },
+        "removed": {
+          "description": "Entries removed.",
+          "items": {
+            "$ref": "#/$defs/ComponentChange"
+          },
+          "type": "array"
+        },
+        "repinned": {
+          "description": "Entries pinned again to other content.",
+          "items": {
+            "$ref": "#/$defs/ComponentUpdate"
+          },
+          "type": "array"
+        },
+        "version_rewritten": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LockfileVersions"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The versions of a `pandra.lock` that an older Pandra wrote and this command rewrote, or\n`null`."
+        },
+        "written": {
+          "description": "Whether `pandra.lock` was written.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "added",
+        "needed",
+        "removed",
+        "repinned",
+        "version_rewritten",
+        "written"
+      ],
+      "type": "object"
+    },
+    "LockfileVersions": {
+      "additionalProperties": false,
+      "description": "The versions of a `pandra.lock` rewritten in the version this Pandra writes.",
+      "properties": {
+        "current": {
+          "description": "The version it was rewritten in.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "found": {
+          "description": "The version `pandra.lock` was in.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "current",
+        "found"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "What `pandra remove --json` prints.",
+  "examples": [
+    {
+      "lockfile": {
+        "added": [],
+        "needed": true,
+        "removed": [
+          {
+            "component": "skill",
+            "digest": "sha256:4f2a9c1e7b3d5a6f8e0c1b2a3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f67",
+            "hook": null,
+            "index": null,
+            "name": "test-driven-development",
+            "revision": "0123456789abcdef0123456789abcdef01234567",
+            "source": "https://github.com/acme/skills",
+            "version": null
+          }
+        ],
+        "repinned": [],
+        "version_rewritten": null,
+        "written": true
+      },
+      "removed": [
+        {
+          "component": "skill",
+          "digest": "sha256:4f2a9c1e7b3d5a6f8e0c1b2a3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f67",
+          "hook": null,
+          "index": null,
+          "name": "test-driven-development",
+          "revision": "0123456789abcdef0123456789abcdef01234567",
+          "source": "https://github.com/acme/skills",
+          "version": null
+        }
+      ],
+      "schema_version": "1.0",
+      "warnings": []
+    }
+  ],
+  "properties": {
+    "lockfile": {
+      "$ref": "#/$defs/LockfileChanges",
+      "description": "What changed in `pandra.lock`."
+    },
+    "removed": {
+      "description": "The components removed from `pandra.toml`.",
+      "items": {
+        "$ref": "#/$defs/ComponentChange"
+      },
+      "type": "array"
+    },
+    "schema_version": {
+      "description": "The `MAJOR.MINOR` version of the JSON output.",
+      "type": "string"
+    },
+    "warnings": {
+      "description": "Problems that do not stop the command.",
+      "items": {
+        "$ref": "#/$defs/Issue"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "lockfile",
+    "removed",
+    "schema_version",
+    "warnings"
+  ],
+  "title": "RemoveComponentsDocument",
+  "type": "object"
+}

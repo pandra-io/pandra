@@ -1,0 +1,1460 @@
+{
+  "$defs": {
+    "ApprovalChange": {
+      "additionalProperties": false,
+      "description": "One change since the approved revision that needs approval.",
+      "properties": {
+        "arguments": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ArgumentChange"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A local server's arguments before and after, when only they changed, or `null`."
+        },
+        "detail": {
+          "description": "The change in words.",
+          "type": "string"
+        },
+        "directory": {
+          "description": "The directory of `hooks/` whose files changed, such as `hooks/agents/reviewer`, or `null`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "entry": {
+          "description": "The `allowed-tools` entry, or `null`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "hook": {
+          "description": "The added hook, as `<event> <matcher> runs <file or command>`, or `null`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "$ref": "#/$defs/ChangeKind",
+          "description": "What changed."
+        },
+        "server": {
+          "description": "The MCP server, or `null`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "skill": {
+          "description": "The skill, or `null`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "arguments",
+        "detail",
+        "directory",
+        "entry",
+        "hook",
+        "kind",
+        "server",
+        "skill"
+      ],
+      "type": "object"
+    },
+    "ApprovalDetail": {
+      "additionalProperties": false,
+      "description": "The approval of a stored package.",
+      "properties": {
+        "approved_at": {
+          "description": "When it was approved, or `null`.",
+          "format": "date-time",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "approved_digest": {
+          "description": "The digest that was approved, or `null`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "changes": {
+          "description": "What needs approval since then; empty unless `state` is `needs_approval`.",
+          "items": {
+            "$ref": "#/$defs/ApprovalChange"
+          },
+          "type": "array"
+        },
+        "state": {
+          "$ref": "#/$defs/ApprovalState",
+          "description": "Whether the package may run without a question."
+        }
+      },
+      "required": [
+        "approved_at",
+        "approved_digest",
+        "changes",
+        "state"
+      ],
+      "type": "object"
+    },
+    "ApprovalState": {
+      "description": "Whether a stored package may run without a question.",
+      "oneOf": [
+        {
+          "const": "approved",
+          "description": "This revision was approved.",
+          "type": "string"
+        },
+        {
+          "const": "covered",
+          "description": "An earlier revision of the same source was approved, and this one adds nothing that\nneeds approval.",
+          "type": "string"
+        },
+        {
+          "const": "needs_approval",
+          "description": "An earlier revision of the same source was approved, and this one needs approval.",
+          "type": "string"
+        },
+        {
+          "const": "not_approved",
+          "description": "Nothing was approved.",
+          "type": "string"
+        },
+        {
+          "const": "not_applicable",
+          "description": "The package was built from a local project and needs no approval.",
+          "type": "string"
+        }
+      ]
+    },
+    "ArgumentChange": {
+      "additionalProperties": false,
+      "description": "A local server's arguments before and after, when only they changed.",
+      "properties": {
+        "after": {
+          "description": "The arguments of this revision.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "before": {
+          "description": "The arguments of the approved revision.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "after",
+        "before"
+      ],
+      "type": "object"
+    },
+    "BasePart": {
+      "additionalProperties": false,
+      "description": "One part of a base.",
+      "properties": {
+        "cause": {
+          "description": "The table that replaces it, or the key that leaves it out.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fate": {
+          "$ref": "#/$defs/PartFate",
+          "description": "What becomes of it."
+        },
+        "hook": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HookSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A hook's event, matcher, and what it runs; absent for the other kinds."
+        },
+        "kind": {
+          "$ref": "#/$defs/BasePartKind",
+          "description": "What kind of part it is."
+        },
+        "line": {
+          "description": "The line of `pandra.toml` of that table or key.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Its name; absent for the instructions, the prompt, and a hook.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "namespace": {
+          "description": "A skill's namespace.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "cause",
+        "fate",
+        "hook",
+        "kind",
+        "line",
+        "name",
+        "namespace"
+      ],
+      "type": "object"
+    },
+    "BasePartKind": {
+      "description": "The kinds of parts a base has.",
+      "oneOf": [
+        {
+          "const": "instructions",
+          "description": "The base's instructions.",
+          "type": "string"
+        },
+        {
+          "const": "prompt",
+          "description": "The base's prompt.",
+          "type": "string"
+        },
+        {
+          "const": "skill",
+          "description": "A skill.",
+          "type": "string"
+        },
+        {
+          "const": "mcp_server",
+          "description": "An MCP server.",
+          "type": "string"
+        },
+        {
+          "const": "env",
+          "description": "An environment variable declaration.",
+          "type": "string"
+        },
+        {
+          "const": "hook",
+          "description": "A hook, the base's own or one of its plugins'.",
+          "type": "string"
+        }
+      ]
+    },
+    "BaseReportDocument": {
+      "additionalProperties": false,
+      "description": "What a base contributes to a project.",
+      "properties": {
+        "digest": {
+          "description": "The digest of its package.",
+          "type": "string"
+        },
+        "hook_files_changed": {
+          "description": "The directories of the kept hooks whose files changed since the previous pin, such as\n`hooks/agents/core`; filled by `add` and `lock`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "hooks": {
+          "description": "The kept hooks, each marked when it is new since the previous pin; filled by `add` and\n`lock`.",
+          "items": {
+            "$ref": "#/$defs/MarkedHook"
+          },
+          "type": "array"
+        },
+        "name": {
+          "description": "The base's name.",
+          "type": "string"
+        },
+        "own_instructions": {
+          "description": "How many `[[instructions]]` entries of the project follow the base's instructions.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "parts": {
+          "description": "Each part of the base and what becomes of it.",
+          "items": {
+            "$ref": "#/$defs/BasePart"
+          },
+          "type": "array"
+        },
+        "previous_digest": {
+          "description": "The digest at the previous pin, when `add` or `lock` pinned it again.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "revision": {
+          "description": "The commit a Git base was built from.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "servers": {
+          "description": "The kept MCP servers with what each runs or connects to; filled by `add` and `lock`.",
+          "items": {
+            "$ref": "#/$defs/InheritedServer"
+          },
+          "type": "array"
+        },
+        "source": {
+          "description": "The base as `pandra.toml` writes it.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "digest",
+        "hook_files_changed",
+        "hooks",
+        "name",
+        "own_instructions",
+        "parts",
+        "previous_digest",
+        "revision",
+        "servers",
+        "source"
+      ],
+      "type": "object"
+    },
+    "ChangeKind": {
+      "description": "What kind of change needs approval.",
+      "oneOf": [
+        {
+          "const": "server_added",
+          "description": "An MCP server was added.",
+          "type": "string"
+        },
+        {
+          "const": "server_changed",
+          "description": "An MCP server runs something else or connects elsewhere.",
+          "type": "string"
+        },
+        {
+          "const": "tool_added",
+          "description": "A skill pre-approves a new tool.",
+          "type": "string"
+        },
+        {
+          "const": "tools_unknown",
+          "description": "A skill's `allowed-tools` cannot be read.",
+          "type": "string"
+        },
+        {
+          "const": "hook_added",
+          "description": "A hook was added, or one changed its event, matcher, file or command, or timeout.",
+          "type": "string"
+        },
+        {
+          "const": "hook_files_changed",
+          "description": "A directory of the package's `hooks/` holds other files.",
+          "type": "string"
+        }
+      ]
+    },
+    "HookSummary": {
+      "additionalProperties": false,
+      "description": "A hook of a package, as the approval summary and `agent inspect` show it.",
+      "properties": {
+        "event": {
+          "description": "The event it runs on, such as `PreToolUse`.",
+          "type": "string"
+        },
+        "matcher": {
+          "description": "Its matcher, or `null` when it runs for every value.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "plugin": {
+          "description": "The plugin a plugin's hook comes from, or `null`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "runs": {
+          "description": "The file it runs, for an agent's own hook, or the command, for a plugin's.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "event",
+        "matcher",
+        "plugin",
+        "runs"
+      ],
+      "type": "object"
+    },
+    "InheritedServer": {
+      "additionalProperties": false,
+      "description": "An MCP server the base brings.",
+      "properties": {
+        "destination": {
+          "$ref": "#/$defs/McpDestination",
+          "description": "Where the author's default method runs or connects, as the approval summary shows it: a\nURL the package's values cannot expand is its template followed by the values its\nplaceholders have, such as `https://{host}.example/mcp{suffix} (host=acme)`."
+        },
+        "identity": {
+          "$ref": "#/$defs/McpIdentityDocument",
+          "description": "What the server is, for its default method, as `agent inspect` and the dry run show it."
+        },
+        "method": {
+          "description": "The identifier of the author's default method.",
+          "type": "string"
+        },
+        "name": {
+          "description": "The agent's name for the server.",
+          "type": "string"
+        },
+        "new": {
+          "description": "Whether the previous pin lacked it or showed other rows for it.",
+          "type": "boolean"
+        },
+        "registry": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RegistryClaim"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The MCP Registry entry the package claims, or `null`."
+        },
+        "supported": {
+          "description": "Whether Pandra supports the author's default method; a URL that the package's values\ncannot expand does not make it unsupported.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "destination",
+        "identity",
+        "method",
+        "name",
+        "new",
+        "registry",
+        "supported"
+      ],
+      "type": "object"
+    },
+    "InspectedAgent": {
+      "additionalProperties": false,
+      "description": "A package `pandra agent inspect` shows.",
+      "properties": {
+        "approval": {
+          "$ref": "#/$defs/ApprovalDetail",
+          "description": "Whether the package may run without a question."
+        },
+        "identities": {
+          "description": "The identities the store records for the package.",
+          "items": {
+            "$ref": "#/$defs/InspectedIdentity"
+          },
+          "type": "array"
+        },
+        "manifest": {
+          "description": "The package's manifest as the package format defines it."
+        },
+        "package_digest": {
+          "description": "The digest of the package.",
+          "type": "string"
+        },
+        "reference": {
+          "description": "A reference that runs exactly this package.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "approval",
+        "identities",
+        "manifest",
+        "package_digest",
+        "reference"
+      ],
+      "type": "object"
+    },
+    "InspectedIdentity": {
+      "additionalProperties": false,
+      "description": "An identity the store records for a package.",
+      "properties": {
+        "agent": {
+          "description": "The identity text.",
+          "type": "string"
+        },
+        "approval": {
+          "$ref": "#/$defs/ApprovalDetail",
+          "description": "Whether a run of this identity may start without a question, as its own approval finds\nit; `not_applicable` for a package built from a local project."
+        },
+        "origin": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OriginKind"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How the package entered the store, or `null` for a remote source."
+        },
+        "path": {
+          "description": "The project directory or package file it came from, or `null`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "registry_names": {
+          "additionalProperties": {
+            "$ref": "#/$defs/RegistryNameState"
+          },
+          "description": "For a remote identity, whether each MCP server's registry name was checked when the\npackage was fetched, by server name; `null` for a local name.",
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "stored_at": {
+          "description": "When it was stored, or `null`.",
+          "format": "date-time",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "agent",
+        "approval",
+        "origin",
+        "path",
+        "registry_names",
+        "stored_at"
+      ],
+      "type": "object"
+    },
+    "InspectedInput": {
+      "additionalProperties": false,
+      "description": "An input or environment variable a package declares, as `pandra agent inspect` shows it. No\nvalue is shown, only what the author tells the user about it.",
+      "properties": {
+        "description": {
+          "description": "What it is for, or `null` when the author gave no description.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Its name, as the author wrote it or the registry entry gives it.",
+          "type": "string"
+        },
+        "required": {
+          "description": "Whether a value is required.",
+          "type": "boolean"
+        },
+        "secret": {
+          "description": "Whether the value is a secret.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "description",
+        "name",
+        "required",
+        "secret"
+      ],
+      "type": "object"
+    },
+    "InspectedMcpServer": {
+      "additionalProperties": false,
+      "description": "An MCP server `pandra agent inspect` shows.",
+      "properties": {
+        "identity": {
+          "$ref": "#/$defs/McpIdentityDocument",
+          "description": "What the server is, which the human layout shows as its `Server:` and `Registry:` rows; no\nfield claims the registry name was checked."
+        },
+        "inputs": {
+          "description": "The inputs the server's default method declares, in name order; empty when it has no\nsupported default method.",
+          "items": {
+            "$ref": "#/$defs/InspectedInput"
+          },
+          "type": "array"
+        },
+        "methods": {
+          "description": "Its execution methods, in the author's order.",
+          "items": {
+            "$ref": "#/$defs/InspectedMethod"
+          },
+          "type": "array"
+        },
+        "name": {
+          "description": "The agent's name for the server.",
+          "type": "string"
+        },
+        "required": {
+          "description": "Whether the agent cannot do its job without it.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "identity",
+        "inputs",
+        "methods",
+        "name",
+        "required"
+      ],
+      "type": "object"
+    },
+    "InspectedMethod": {
+      "additionalProperties": false,
+      "description": "An execution method of an MCP server, and whether it can run.",
+      "properties": {
+        "default": {
+          "description": "Whether it is the author's default.",
+          "type": "boolean"
+        },
+        "id": {
+          "description": "The method's identifier.",
+          "type": "string"
+        },
+        "reasons": {
+          "description": "Why it cannot run; empty when it can.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "supported": {
+          "description": "Whether it can run.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "default",
+        "id",
+        "reasons",
+        "supported"
+      ],
+      "type": "object"
+    },
+    "Issue": {
+      "additionalProperties": false,
+      "description": "A problem found while running a command, or a warning that does not stop it.",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/IssueCode",
+          "description": "A stable identifier of the problem."
+        },
+        "details": {
+          "additionalProperties": true,
+          "description": "An object with data that belongs to the code, or `null`.",
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "message": {
+          "description": "What is wrong, for people.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "details",
+        "message"
+      ],
+      "type": "object"
+    },
+    "IssueCode": {
+      "description": "Stable identifiers of issues. Variants arrive with the commands that report them.",
+      "enum": [
+        "key_unknown",
+        "key_missing",
+        "value_invalid",
+        "skill_duplicate",
+        "skill_name_mismatch",
+        "plugin_name_mismatch",
+        "excluded_not_found",
+        "namespace_duplicate",
+        "lockfile_entry_missing",
+        "lockfile_entry_unused",
+        "lockfile_entry_changed",
+        "lockfile_version_older",
+        "license_file_skipped",
+        "provenance_omitted",
+        "package_not_approved",
+        "configuration_unreadable",
+        "session_not_found",
+        "session_ambiguous",
+        "session_busy",
+        "quest_busy",
+        "session_name_taken",
+        "workspace_protected",
+        "record_invalid",
+        "store_corrupt",
+        "conversation_record_missing",
+        "log_entries_skipped",
+        "log_tail_shortened",
+        "log_record_cut",
+        "package_kept",
+        "name_shared",
+        "quest_kept",
+        "workspace_kept",
+        "io_error",
+        "quest_list_incomplete",
+        "workspace_not_found",
+        "workspace_not_directory",
+        "workspace_inside_data_dir",
+        "worktree_unavailable",
+        "worktree_branch_exists",
+        "parent_run_not_found",
+        "harness_sandboxed",
+        "nesting_depth_exceeded",
+        "not_supported_yet",
+        "harness_not_found",
+        "harness_ambiguous",
+        "shell_not_found",
+        "harness_version_not_installed",
+        "harness_path_missing",
+        "harness_version_unsupported",
+        "harness_version_unknown",
+        "env_missing",
+        "env_reserved",
+        "bypass_requires_non_root",
+        "prompt_missing",
+        "prompt_invalid",
+        "prompt_input_invalid",
+        "prompt_is_command",
+        "harness_args_overlap",
+        "output_schema_invalid",
+        "output_schema_unsupported",
+        "provider_unsupported",
+        "permission_denied",
+        "background_work_stopped",
+        "ref_ambiguous",
+        "secret_proxy_connection_failed",
+        "secret_proxy_redirected",
+        "configuration_invalid",
+        "target_not_found",
+        "target_harness_mismatch",
+        "instructions_missing",
+        "instructions_undeliverable",
+        "pandra_skill_invalid",
+        "instructions_file_skipped",
+        "workspace_mcp_servers",
+        "workspace_scan_incomplete",
+        "workspace_name_taken",
+        "workspace_names_shared",
+        "preload_skill_not_found",
+        "client_cert_with_proxy",
+        "harness_features_unsupported",
+        "secret_missing",
+        "secret_unreadable",
+        "secret_store_unavailable",
+        "input_missing",
+        "input_invalid",
+        "mcp_method_unsupported",
+        "mcp_value_unsupported",
+        "mcp_value_undeliverable",
+        "mcp_client_server_skipped",
+        "runtime_mcp_not_supported_in_vm",
+        "permission_mode_unavailable",
+        "hook_event_unsupported",
+        "runner_missing",
+        "mcp_server_failed",
+        "mcp_server_name_reserved",
+        "mcp_registry_version_deprecated",
+        "mcp_registry_entries_skipped",
+        "mcp_registry_match",
+        "mcp_server_not_allowed",
+        "mcp_server_changed",
+        "mcp_method_unknown",
+        "mcpb_field_dropped",
+        "mcpb_uv_lock_missing",
+        "input_not_secret",
+        "package_changed",
+        "registry_name_differs",
+        "effort_adjusted",
+        "instructions_mode_adjusted",
+        "cache_in_use",
+        "offline_unavailable",
+        "agent_not_found",
+        "lockfile_missing",
+        "lockfile_stale",
+        "lockfile_invalid",
+        "project_not_found",
+        "project_invalid",
+        "messages_not_read",
+        "vm_asset_missing",
+        "backend_unsupported",
+        "vm_entitlement_missing",
+        "vm_workspace_too_broad",
+        "vm_server_unsupported",
+        "destination_refused",
+        "vm_quest_unsupported",
+        "placeholder_misplaced",
+        "vm_login_expired",
+        "vm_login_unsupported",
+        "harness_login_unused",
+        "harness_login_in_session"
+      ],
+      "type": "string"
+    },
+    "MarkedHook": {
+      "additionalProperties": false,
+      "description": "A hook that the agent takes, marked when it is new since the previous pin.",
+      "properties": {
+        "event": {
+          "description": "The event it runs on, such as `PreToolUse`.",
+          "type": "string"
+        },
+        "matcher": {
+          "description": "Its matcher, or `null` when it runs for every value.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "new": {
+          "description": "Whether it is new since the previous pin.",
+          "type": "boolean"
+        },
+        "plugin": {
+          "description": "The plugin a plugin's hook comes from, or `null`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "runs": {
+          "description": "The file it runs, for an agent's own hook, or the command, for a plugin's.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "event",
+        "matcher",
+        "new",
+        "plugin",
+        "runs"
+      ],
+      "type": "object"
+    },
+    "McpDestination": {
+      "additionalProperties": false,
+      "description": "Where an MCP server runs or connects.",
+      "properties": {
+        "command": {
+          "description": "The command line of a local program, its runner first; `null` for a remote and for a\nlocal method Pandra cannot run.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "kind": {
+          "$ref": "#/$defs/McpDestinationKind",
+          "description": "Whether it is a remote endpoint or a local program."
+        },
+        "origin": {
+          "description": "The scheme, host, and port of a remote; `null` for a local program and for a URL that has\nnone, such as one with placeholders left.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "url": {
+          "description": "The URL of a remote, expanded with the values Pandra has; a URL they cannot expand keeps\nits placeholders. `null` for a local program.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "command",
+        "kind",
+        "origin",
+        "url"
+      ],
+      "type": "object"
+    },
+    "McpDestinationKind": {
+      "description": "Whether an MCP server is a remote endpoint or a local program.",
+      "oneOf": [
+        {
+          "const": "remote",
+          "description": "A remote endpoint the harness connects to.",
+          "type": "string"
+        },
+        {
+          "const": "local",
+          "description": "A local program the harness starts.",
+          "type": "string"
+        }
+      ]
+    },
+    "McpIdentityDocument": {
+      "additionalProperties": false,
+      "description": "What an MCP server is: an MCP Registry entry, or a package, remote, or bundled server the\nagent's package defines.",
+      "properties": {
+        "digest": {
+          "description": "The digest of a bundled server's code; `null` unless `kind` is `bundle`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "$ref": "#/$defs/McpIdentityKind",
+          "description": "Where the server comes from."
+        },
+        "name": {
+          "description": "The registry name or the package name; `null` for a remote and a bundled server.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "registry": {
+          "description": "The registry's base URL; `null` unless `kind` is `registry`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "runtime": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/McpRuntime"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The runtime a bundled server's code runs on; `null` unless `kind` is `bundle`."
+        },
+        "version": {
+          "description": "The registry or package version; `null` for a remote and a bundled server.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "digest",
+        "kind",
+        "name",
+        "registry",
+        "runtime",
+        "version"
+      ],
+      "type": "object"
+    },
+    "McpIdentityKind": {
+      "description": "Where an MCP server comes from.",
+      "oneOf": [
+        {
+          "const": "registry",
+          "description": "An MCP Registry entry.",
+          "type": "string"
+        },
+        {
+          "const": "npm",
+          "description": "An npm package the agent's package defines.",
+          "type": "string"
+        },
+        {
+          "const": "pypi",
+          "description": "A `PyPI` package the agent's package defines.",
+          "type": "string"
+        },
+        {
+          "const": "oci",
+          "description": "An OCI image the agent's package defines.",
+          "type": "string"
+        },
+        {
+          "const": "remote",
+          "description": "A remote endpoint the agent's package defines.",
+          "type": "string"
+        },
+        {
+          "const": "command",
+          "description": "A command the user's MCP configuration runs in the server's place.",
+          "type": "string"
+        },
+        {
+          "const": "bundle",
+          "description": "A server whose code the agent's package carries.",
+          "type": "string"
+        }
+      ]
+    },
+    "McpRuntime": {
+      "description": "The runtime a bundled MCP server's code runs on.",
+      "oneOf": [
+        {
+          "const": "node",
+          "description": "Node.js runs the entry point.",
+          "type": "string"
+        },
+        {
+          "const": "uv",
+          "description": "uv runs the entry point in the project's locked environment.",
+          "type": "string"
+        },
+        {
+          "const": "binary",
+          "description": "The entry point is the program.",
+          "type": "string"
+        }
+      ]
+    },
+    "NotVerifiedReason": {
+      "description": "Why a registry name was not checked.",
+      "oneOf": [
+        {
+          "const": "unreachable",
+          "description": "The check gave no usable result, for another reason than credentials (`authentication`) or\na missing entry (`differs`): the registry could not be reached, answered with a status\nother than 200, 401, 403, or 404, or gave an answer that could not be read; the registry\nURL is not one Pandra sends requests to; or the name or version cannot be requested.",
+          "type": "string"
+        },
+        {
+          "const": "authentication",
+          "description": "The registry asked for credentials.",
+          "type": "string"
+        }
+      ]
+    },
+    "OriginKind": {
+      "description": "How a package with a local name entered the store.",
+      "oneOf": [
+        {
+          "const": "build",
+          "description": "`pandra build`.",
+          "type": "string"
+        },
+        {
+          "const": "load",
+          "description": "`pandra agent load`.",
+          "type": "string"
+        }
+      ]
+    },
+    "PartFate": {
+      "description": "What becomes of a part of a base.",
+      "oneOf": [
+        {
+          "const": "inherited",
+          "description": "The agent inherits it as the base has it.",
+          "type": "string"
+        },
+        {
+          "const": "replaced",
+          "description": "A table of the project takes its place.",
+          "type": "string"
+        },
+        {
+          "const": "left_out",
+          "description": "An `exclude-` key of `[base]` leaves it out.",
+          "type": "string"
+        }
+      ]
+    },
+    "RegistryClaim": {
+      "additionalProperties": false,
+      "description": "An MCP Registry entry a package claims for a server, and whether it was checked.",
+      "properties": {
+        "name": {
+          "description": "The registry name.",
+          "type": "string"
+        },
+        "state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RegistryNameState"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the fetch's check of the entry found, or `null` when no fetch checked it, as for a\npackage file."
+        },
+        "url": {
+          "description": "The registry's URL.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The registry version.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "state",
+        "url",
+        "version"
+      ],
+      "type": "object"
+    },
+    "RegistryNameState": {
+      "description": "Whether an MCP server's registry name was checked against the registry when its package was\nfetched.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The registry serves the same entry the package carries.",
+          "properties": {
+            "state": {
+              "const": "verified",
+              "type": "string"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The registry serves another entry, or none, for the claimed name and version.",
+          "properties": {
+            "state": {
+              "const": "differs",
+              "type": "string"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The registry could not be asked.",
+          "properties": {
+            "reason": {
+              "$ref": "#/$defs/NotVerifiedReason",
+              "description": "Why it could not be asked."
+            },
+            "state": {
+              "const": "not_verified",
+              "type": "string"
+            }
+          },
+          "required": [
+            "reason",
+            "state"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "RemovedItem": {
+      "description": "Something Pandra removes from a skill before a run.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The `hooks` of the skill's front matter.",
+          "properties": {
+            "skill": {
+              "description": "The skill.",
+              "type": "string"
+            },
+            "what": {
+              "const": "hooks",
+              "type": "string"
+            }
+          },
+          "required": [
+            "skill",
+            "what"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The skill's `agents/openai.yaml`.",
+          "properties": {
+            "skill": {
+              "description": "The skill.",
+              "type": "string"
+            },
+            "what": {
+              "const": "open_ai_yaml",
+              "type": "string"
+            }
+          },
+          "required": [
+            "skill",
+            "what"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The skill's plugin manifest directories (`.claude-plugin`, `.codex-plugin`,\n`.cursor-plugin`).",
+          "properties": {
+            "skill": {
+              "description": "The skill.",
+              "type": "string"
+            },
+            "what": {
+              "const": "plugin_manifest",
+              "type": "string"
+            }
+          },
+          "required": [
+            "skill",
+            "what"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "SkillSummary": {
+      "additionalProperties": false,
+      "description": "A skill of a package and the tools it pre-approves.",
+      "properties": {
+        "allowed_tools": {
+          "description": "Its `allowed-tools` entries, or `null` when its front matter cannot be read.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "The skill's name.",
+          "type": "string"
+        },
+        "namespace": {
+          "description": "The namespace the skill is shown under, or `null`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "allowed_tools",
+        "name",
+        "namespace"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "What `pandra agent inspect --json` prints.",
+  "examples": [
+    {
+      "agent": {
+        "approval": {
+          "approved_at": null,
+          "approved_digest": null,
+          "changes": [],
+          "state": "not_applicable"
+        },
+        "identities": [
+          {
+            "agent": "reviewer",
+            "approval": {
+              "approved_at": null,
+              "approved_digest": null,
+              "changes": [],
+              "state": "not_applicable"
+            },
+            "origin": "build",
+            "path": "/home/me/reviewer",
+            "registry_names": null,
+            "stored_at": "2026-11-09T06:12:03Z"
+          }
+        ],
+        "manifest": {
+          "name": "reviewer",
+          "version": "1.2.0"
+        },
+        "package_digest": "sha256:4f2a9c1e7b3d5a6f8e0c1b2a3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f67",
+        "reference": "reviewer@sha256:4f2a9c1e7b3d5a6f8e0c1b2a3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f67"
+      },
+      "base": null,
+      "environment": [
+        {
+          "description": "The channel to post to",
+          "name": "SLACK_CHANNEL",
+          "required": false,
+          "secret": false
+        }
+      ],
+      "hooks": [
+        {
+          "event": "PreToolUse",
+          "matcher": "Bash",
+          "plugin": null,
+          "runs": "hooks/agents/reviewer/deny-force-push.sh"
+        }
+      ],
+      "hooks_off": false,
+      "mcp_servers": [
+        {
+          "identity": {
+            "digest": null,
+            "kind": "registry",
+            "name": "io.github.github/github-mcp-server",
+            "registry": "https://registry.modelcontextprotocol.io",
+            "runtime": null,
+            "version": "1.4.0"
+          },
+          "inputs": [
+            {
+              "description": "Authorization header with authentication token (PAT or App token)",
+              "name": "Authorization",
+              "required": true,
+              "secret": true
+            }
+          ],
+          "methods": [
+            {
+              "default": true,
+              "id": "remote:https://api.githubcopilot.com/mcp/",
+              "reasons": [],
+              "supported": true
+            }
+          ],
+          "name": "github",
+          "required": false
+        }
+      ],
+      "removed": [
+        {
+          "skill": "review",
+          "what": "hooks"
+        }
+      ],
+      "schema_version": "1.0",
+      "skills": [
+        {
+          "allowed_tools": [
+            "Bash(git diff:*)"
+          ],
+          "name": "review",
+          "namespace": null
+        }
+      ],
+      "warnings": []
+    }
+  ],
+  "properties": {
+    "agent": {
+      "$ref": "#/$defs/InspectedAgent",
+      "description": "The package that was inspected."
+    },
+    "base": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/BaseReportDocument"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What the base contributes, for a project that has one."
+    },
+    "environment": {
+      "description": "The environment variables the package declares, in name order.",
+      "items": {
+        "$ref": "#/$defs/InspectedInput"
+      },
+      "type": "array"
+    },
+    "hooks": {
+      "description": "The package's hooks, in the manifest's order, as the approval summary lists them.",
+      "items": {
+        "$ref": "#/$defs/HookSummary"
+      },
+      "type": "array"
+    },
+    "hooks_off": {
+      "description": "Whether the configuration turns the agent's hooks off, so that none of them runs.",
+      "type": "boolean"
+    },
+    "mcp_servers": {
+      "description": "The package's MCP servers, in name order.",
+      "items": {
+        "$ref": "#/$defs/InspectedMcpServer"
+      },
+      "type": "array"
+    },
+    "removed": {
+      "description": "What Pandra removes from the skills before a run.",
+      "items": {
+        "$ref": "#/$defs/RemovedItem"
+      },
+      "type": "array"
+    },
+    "schema_version": {
+      "description": "The `MAJOR.MINOR` version of the JSON output.",
+      "type": "string"
+    },
+    "skills": {
+      "description": "The package's skills with the tools each pre-approves, as the approval summary lists them.",
+      "items": {
+        "$ref": "#/$defs/SkillSummary"
+      },
+      "type": "array"
+    },
+    "warnings": {
+      "description": "Problems that do not stop the command.",
+      "items": {
+        "$ref": "#/$defs/Issue"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "agent",
+    "base",
+    "environment",
+    "hooks",
+    "hooks_off",
+    "mcp_servers",
+    "removed",
+    "schema_version",
+    "skills",
+    "warnings"
+  ],
+  "title": "InspectDocument",
+  "type": "object"
+}

@@ -1,0 +1,1781 @@
+{
+  "$defs": {
+    "AddedRun": {
+      "additionalProperties": false,
+      "description": "The instructions and skills that Pandra added to a run, and the sources that chose them.",
+      "properties": {
+        "first_launch_instructions": {
+          "description": "On a resume whose harness keeps its first launch's instructions until it compacts the\nconversation, the sources and digests of that first launch's added instructions, without\ntheir paths, which the session's record keeps; otherwise empty.",
+          "items": {
+            "$ref": "#/$defs/RecordedInstructions"
+          },
+          "type": "array"
+        },
+        "instruction_sources": {
+          "description": "The sources of the added instructions.",
+          "items": {
+            "$ref": "#/$defs/AddedSource"
+          },
+          "type": "array"
+        },
+        "instructions": {
+          "description": "The added instructions this launch passed, one entry per source that gave text, in the\norder the run joined them.",
+          "items": {
+            "$ref": "#/$defs/RecordedInstructions"
+          },
+          "type": "array"
+        },
+        "skill_sources": {
+          "description": "The sources of the added skills.",
+          "items": {
+            "$ref": "#/$defs/AddedSource"
+          },
+          "type": "array"
+        },
+        "skills": {
+          "description": "The names of the Pandra-level skills the run got, in order.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "first_launch_instructions",
+        "instruction_sources",
+        "instructions",
+        "skill_sources",
+        "skills"
+      ],
+      "type": "object"
+    },
+    "AddedSource": {
+      "description": "A source of the instructions or skills Pandra adds to an agent's runs.",
+      "oneOf": [
+        {
+          "const": "pandra",
+          "description": "The `AGENTS.md` and `skills/` beside the configuration file.",
+          "type": "string"
+        },
+        {
+          "const": "home",
+          "description": "The harness's own files in the user's home: its user-level instructions or skills.",
+          "type": "string"
+        },
+        {
+          "const": "repo",
+          "description": "The instruction files of the repository the workspace is in.",
+          "type": "string"
+        },
+        {
+          "const": "skill-guide",
+          "description": "Pandra's built-in text on when to load skills; an instruction source only.",
+          "type": "string"
+        }
+      ]
+    },
+    "AncestryDetail": {
+      "additionalProperties": false,
+      "description": "The run and session of a nested invocation that created a session.",
+      "properties": {
+        "parent_run": {
+          "description": "The run whose agent ran Pandra.",
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "parent_session": {
+          "description": "The session that run had active then, or `null`.",
+          "pattern": "^[0-9a-f]{32}$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "root_run": {
+          "description": "The run at the root of the tree.",
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "parent_run",
+        "parent_session",
+        "root_run"
+      ],
+      "type": "object"
+    },
+    "Backend": {
+      "description": "Where a run's harness runs: on the host as the user, or in a microVM of the run's own.",
+      "oneOf": [
+        {
+          "const": "host",
+          "description": "On the host, as the user.",
+          "type": "string"
+        },
+        {
+          "const": "vm",
+          "description": "In a Linux microVM.",
+          "type": "string"
+        }
+      ]
+    },
+    "ChildDetail": {
+      "additionalProperties": false,
+      "description": "A session that a nested invocation started from the inspected one.",
+      "properties": {
+        "agent": {
+          "description": "Its agent's identity.",
+          "type": "string"
+        },
+        "created_at": {
+          "description": "When it was created.",
+          "format": "date-time",
+          "type": "string"
+        },
+        "name": {
+          "description": "Its name, or `null`.",
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_.-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "parent_run": {
+          "description": "The run of the inspected session that started it.",
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "session_id": {
+          "description": "The child session's full ID.",
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/SessionState",
+          "description": "Where it is in its life."
+        }
+      },
+      "required": [
+        "agent",
+        "created_at",
+        "name",
+        "parent_run",
+        "session_id",
+        "state"
+      ],
+      "type": "object"
+    },
+    "EffectiveDetail": {
+      "additionalProperties": false,
+      "description": "The configuration a run used, limited to fields that cannot hold a secret, an argument's value,\nor prompt text.",
+      "properties": {
+        "effort": {
+          "description": "The reasoning effort, or `null`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "environment": {
+          "description": "The agent environment's identity, or `null`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "generation": {
+          "description": "The generation of the agent environment the run launched from, or `null`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "harness": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HarnessKind"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The harness, or `null`."
+        },
+        "harness_args": {
+          "description": "How many arguments were passed to the harness after `--`; their values are never recorded.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "harness_path": {
+          "description": "The harness executable's path, or `null`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "harness_version": {
+          "description": "The harness's version, or `null`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "model": {
+          "description": "The model, or `null`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "output_schema_sha256": {
+          "description": "The SHA-256 of the output schema, never the schema itself, or `null`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "permission_mode": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PermissionMode"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The permission mode in effect, or `null`."
+        },
+        "provider": {
+          "description": "The model provider, or `null`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "effort",
+        "environment",
+        "generation",
+        "harness",
+        "harness_args",
+        "harness_path",
+        "harness_version",
+        "model",
+        "output_schema_sha256",
+        "permission_mode",
+        "provider"
+      ],
+      "type": "object"
+    },
+    "GuildLabel": {
+      "additionalProperties": false,
+      "description": "The guild that created a session: the guild file, the member, and the quest.",
+      "properties": {
+        "file": {
+          "description": "The absolute path of the guild file.",
+          "type": "string"
+        },
+        "identity": {
+          "description": "The guild file's identity: its path in the repository's main worktree when it lies in a\nlinked worktree, otherwise the same as file.",
+          "type": "string"
+        },
+        "member": {
+          "description": "The member the session or the run runs.",
+          "type": "string"
+        },
+        "profile": {
+          "description": "The guild profile the run applied, or null.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "quest": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QuestLabel"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The quest whose step the session works on, or `null` for a session of `guild run`."
+        }
+      },
+      "required": [
+        "file",
+        "identity",
+        "member",
+        "profile",
+        "quest"
+      ],
+      "type": "object"
+    },
+    "HarnessKind": {
+      "description": "The harnesses Pandra can run.",
+      "oneOf": [
+        {
+          "const": "claude-code",
+          "description": "Claude Code.",
+          "type": "string"
+        },
+        {
+          "const": "codex",
+          "description": "Codex.",
+          "type": "string"
+        },
+        {
+          "const": "pi",
+          "description": "Pi.",
+          "type": "string"
+        },
+        {
+          "const": "antigravity",
+          "description": "Antigravity CLI.",
+          "type": "string"
+        }
+      ]
+    },
+    "IdentityDetail": {
+      "additionalProperties": false,
+      "description": "An agent identity with its kind.",
+      "properties": {
+        "key": {
+          "description": "The identity's text.",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/IdentityKind",
+          "description": "How the agent was referenced."
+        }
+      },
+      "required": [
+        "key",
+        "kind"
+      ],
+      "type": "object"
+    },
+    "IdentityKind": {
+      "description": "How an agent was referenced, which decides what its identity's text means.",
+      "oneOf": [
+        {
+          "const": "local_name",
+          "description": "By a local name of the store.",
+          "type": "string"
+        },
+        {
+          "const": "local_path",
+          "description": "By the canonical path of a project directory or a package file.",
+          "type": "string"
+        },
+        {
+          "const": "oci",
+          "description": "By an OCI repository.",
+          "type": "string"
+        },
+        {
+          "const": "git",
+          "description": "By a Git repository and subdirectory.",
+          "type": "string"
+        }
+      ]
+    },
+    "InstructionsMode": {
+      "description": "How an agent's instructions reach the harness.",
+      "oneOf": [
+        {
+          "const": "append",
+          "description": "Added to the harness's built-in instructions.",
+          "type": "string"
+        },
+        {
+          "const": "replace",
+          "description": "In place of the harness's built-in instructions.",
+          "type": "string"
+        }
+      ]
+    },
+    "InteractionMode": {
+      "description": "How a person or agent talks to the harness.",
+      "oneOf": [
+        {
+          "const": "headless",
+          "description": "Without the harness's interface: the run sends its prompt and ends with the answer.",
+          "type": "string"
+        },
+        {
+          "const": "tui",
+          "description": "The harness's terminal interface.",
+          "type": "string"
+        },
+        {
+          "const": "acp",
+          "description": "The Agent Client Protocol.",
+          "type": "string"
+        }
+      ]
+    },
+    "Issue": {
+      "additionalProperties": false,
+      "description": "A problem found while running a command, or a warning that does not stop it.",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/IssueCode",
+          "description": "A stable identifier of the problem."
+        },
+        "details": {
+          "additionalProperties": true,
+          "description": "An object with data that belongs to the code, or `null`.",
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "message": {
+          "description": "What is wrong, for people.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "details",
+        "message"
+      ],
+      "type": "object"
+    },
+    "IssueCode": {
+      "description": "Stable identifiers of issues. Variants arrive with the commands that report them.",
+      "enum": [
+        "key_unknown",
+        "key_missing",
+        "value_invalid",
+        "skill_duplicate",
+        "skill_name_mismatch",
+        "plugin_name_mismatch",
+        "excluded_not_found",
+        "namespace_duplicate",
+        "lockfile_entry_missing",
+        "lockfile_entry_unused",
+        "lockfile_entry_changed",
+        "lockfile_version_older",
+        "license_file_skipped",
+        "provenance_omitted",
+        "package_not_approved",
+        "configuration_unreadable",
+        "session_not_found",
+        "session_ambiguous",
+        "session_busy",
+        "quest_busy",
+        "session_name_taken",
+        "workspace_protected",
+        "record_invalid",
+        "store_corrupt",
+        "conversation_record_missing",
+        "log_entries_skipped",
+        "log_tail_shortened",
+        "log_record_cut",
+        "package_kept",
+        "name_shared",
+        "quest_kept",
+        "workspace_kept",
+        "io_error",
+        "quest_list_incomplete",
+        "workspace_not_found",
+        "workspace_not_directory",
+        "workspace_inside_data_dir",
+        "worktree_unavailable",
+        "worktree_branch_exists",
+        "parent_run_not_found",
+        "harness_sandboxed",
+        "nesting_depth_exceeded",
+        "not_supported_yet",
+        "harness_not_found",
+        "harness_ambiguous",
+        "shell_not_found",
+        "harness_version_not_installed",
+        "harness_path_missing",
+        "harness_version_unsupported",
+        "harness_version_unknown",
+        "env_missing",
+        "env_reserved",
+        "bypass_requires_non_root",
+        "prompt_missing",
+        "prompt_invalid",
+        "prompt_input_invalid",
+        "prompt_is_command",
+        "harness_args_overlap",
+        "output_schema_invalid",
+        "output_schema_unsupported",
+        "provider_unsupported",
+        "permission_denied",
+        "background_work_stopped",
+        "ref_ambiguous",
+        "secret_proxy_connection_failed",
+        "secret_proxy_redirected",
+        "configuration_invalid",
+        "target_not_found",
+        "target_harness_mismatch",
+        "instructions_missing",
+        "instructions_undeliverable",
+        "pandra_skill_invalid",
+        "instructions_file_skipped",
+        "workspace_mcp_servers",
+        "workspace_scan_incomplete",
+        "workspace_name_taken",
+        "workspace_names_shared",
+        "preload_skill_not_found",
+        "client_cert_with_proxy",
+        "harness_features_unsupported",
+        "secret_missing",
+        "secret_unreadable",
+        "secret_store_unavailable",
+        "input_missing",
+        "input_invalid",
+        "mcp_method_unsupported",
+        "mcp_value_unsupported",
+        "mcp_value_undeliverable",
+        "mcp_client_server_skipped",
+        "runtime_mcp_not_supported_in_vm",
+        "permission_mode_unavailable",
+        "hook_event_unsupported",
+        "runner_missing",
+        "mcp_server_failed",
+        "mcp_server_name_reserved",
+        "mcp_registry_version_deprecated",
+        "mcp_registry_entries_skipped",
+        "mcp_registry_match",
+        "mcp_server_not_allowed",
+        "mcp_server_changed",
+        "mcp_method_unknown",
+        "mcpb_field_dropped",
+        "mcpb_uv_lock_missing",
+        "input_not_secret",
+        "package_changed",
+        "registry_name_differs",
+        "effort_adjusted",
+        "instructions_mode_adjusted",
+        "cache_in_use",
+        "offline_unavailable",
+        "agent_not_found",
+        "lockfile_missing",
+        "lockfile_stale",
+        "lockfile_invalid",
+        "project_not_found",
+        "project_invalid",
+        "messages_not_read",
+        "vm_asset_missing",
+        "backend_unsupported",
+        "vm_entitlement_missing",
+        "vm_workspace_too_broad",
+        "vm_server_unsupported",
+        "destination_refused",
+        "vm_quest_unsupported",
+        "placeholder_misplaced",
+        "vm_login_expired",
+        "vm_login_unsupported",
+        "harness_login_unused",
+        "harness_login_in_session"
+      ],
+      "type": "string"
+    },
+    "LineageDetail": {
+      "additionalProperties": false,
+      "description": "The session a session continues or was forked from.",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/LineageRelation",
+          "description": "How the two are related."
+        },
+        "session": {
+          "description": "The other session.",
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "session"
+      ],
+      "type": "object"
+    },
+    "LineageRelation": {
+      "description": "How a session relates to the one in its lineage.",
+      "oneOf": [
+        {
+          "const": "successor",
+          "description": "It continues the other session's conversation.",
+          "type": "string"
+        },
+        {
+          "const": "fork",
+          "description": "It branched from the other session's conversation.",
+          "type": "string"
+        }
+      ]
+    },
+    "McpUse": {
+      "additionalProperties": false,
+      "description": "How one MCP server of a run was configured: names only, never a value.",
+      "properties": {
+        "configuration": {
+          "description": "The MCP configuration assigned to the server, or `null` when it ran as packaged.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "method": {
+          "description": "The execution method that ran, such as `remote:https://mcp.slack.com/mcp`.",
+          "type": "string"
+        },
+        "replaced": {
+          "description": "Whether the configuration replaced the packaged server.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "configuration",
+        "method",
+        "replaced"
+      ],
+      "type": "object"
+    },
+    "MemorySize": {
+      "description": "A size of memory: a whole number of MiB or GiB, such as 512MiB or 8GiB",
+      "pattern": "^[1-9][0-9]*(MiB|GiB)$",
+      "type": "string"
+    },
+    "NetworkPreset": {
+      "description": "The destinations a VM run's rules start from, from the narrowest preset to the widest.",
+      "oneOf": [
+        {
+          "const": "strict",
+          "description": "The model's origin and the login's endpoints.",
+          "type": "string"
+        },
+        {
+          "const": "minimal",
+          "description": "What the agent's own parts need: the model, and its MCP servers and their runners.",
+          "type": "string"
+        },
+        {
+          "const": "balanced",
+          "description": "`minimal` and the common package registries, Debian's mirrors, and code hosts.",
+          "type": "string"
+        },
+        {
+          "const": "open",
+          "description": "Every destination that is not local.",
+          "type": "string"
+        }
+      ]
+    },
+    "Outcome": {
+      "description": "How a run ended.",
+      "oneOf": [
+        {
+          "const": "completed",
+          "description": "The harness finished the work.",
+          "type": "string"
+        },
+        {
+          "const": "failed",
+          "description": "The harness or Pandra failed.",
+          "type": "string"
+        },
+        {
+          "const": "interrupted",
+          "description": "The run was interrupted.",
+          "type": "string"
+        }
+      ]
+    },
+    "PermissionMode": {
+      "description": "How much the harness may do without asking.",
+      "oneOf": [
+        {
+          "const": "auto",
+          "description": "The harness's own automatic mode.",
+          "type": "string"
+        },
+        {
+          "const": "bypass",
+          "description": "Every permission check is skipped.",
+          "type": "string"
+        },
+        {
+          "const": "read-only",
+          "description": "Only what the harness counts as changing nothing runs; anything else is denied without\nasking.",
+          "type": "string"
+        }
+      ]
+    },
+    "PlannedPreload": {
+      "additionalProperties": false,
+      "description": "A skill a run preloads, or an entry of `preload-skills` it does not install.",
+      "properties": {
+        "bytes": {
+          "description": "The size of the `SKILL.md` the run passes, or `null` for an entry the run does not\ninstall.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "The skill, with its namespace, or the entry as written.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "bytes",
+        "name"
+      ],
+      "type": "object"
+    },
+    "QuestLabel": {
+      "additionalProperties": false,
+      "description": "The quest, its attempt, and the step or check a session works on.",
+      "properties": {
+        "attempt": {
+          "description": "The attempt of that ID, from 1.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "check_of": {
+          "description": "For a check, the step it checks; `null` for a step.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "The ID of the quest's carrying-out.",
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "name": {
+          "description": "The quest's name in the guild file.",
+          "type": "string"
+        },
+        "step": {
+          "description": "The step's name, or for a check the check's name.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "attempt",
+        "check_of",
+        "id",
+        "name",
+        "step"
+      ],
+      "type": "object"
+    },
+    "RecordedInstructions": {
+      "additionalProperties": false,
+      "description": "The instructions one source added: the files it read and the digest of their text.",
+      "properties": {
+        "paths": {
+          "description": "The files that gave text, in the order they were joined; none for the skill guide, which\nis built in, and for a first launch's instructions in a run's record.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "sha256": {
+          "description": "The hex SHA-256 of the source's text, its files' texts joined.",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/AddedSource",
+          "description": "The source."
+        }
+      },
+      "required": [
+        "paths",
+        "sha256",
+        "source"
+      ],
+      "type": "object"
+    },
+    "RecordedPreload": {
+      "additionalProperties": false,
+      "description": "The skills a session preloads, whose text Pandra keeps with the session and passes at every\nlaunch of it.",
+      "properties": {
+        "bytes": {
+          "description": "The length of the whole text.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "sha256": {
+          "description": "The hex SHA-256 of the whole text.",
+          "type": "string"
+        },
+        "skills": {
+          "description": "Each preloaded skill, with its namespace, and the size of its `SKILL.md`, in the order of\ntheir names.",
+          "items": {
+            "$ref": "#/$defs/PlannedPreload"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "bytes",
+        "sha256",
+        "skills"
+      ],
+      "type": "object"
+    },
+    "RemovalDetail": {
+      "additionalProperties": false,
+      "description": "A removal that started and did not finish.",
+      "properties": {
+        "force": {
+          "description": "Whether it was forced, which finishing it repeats.",
+          "type": "boolean"
+        },
+        "started_at": {
+          "description": "When it started.",
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "force",
+        "started_at"
+      ],
+      "type": "object"
+    },
+    "RunDetail": {
+      "additionalProperties": false,
+      "description": "A run a session took part in, with the facts of its run record.",
+      "properties": {
+        "added": {
+          "$ref": "#/$defs/AddedRun",
+          "description": "The instructions and skills that Pandra added to the run."
+        },
+        "depth": {
+          "description": "How many runs are above it in a tree of nested invocations: 0 at the root.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "effective": {
+          "$ref": "#/$defs/EffectiveDetail",
+          "description": "The configuration the run used, as far as it is recorded."
+        },
+        "ended_at": {
+          "description": "When it ended, or `null` while it runs.",
+          "format": "date-time",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "exit_code": {
+          "description": "The harness's exit code, or `null` while it runs or when the harness was never seen to exit.",
+          "format": "int32",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "guild": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RunGuildLabel"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The guild file, the member, and the quest with the turn the run was started for; `null`\nfor a run no guild started."
+        },
+        "mcp_servers": {
+          "additionalProperties": {
+            "$ref": "#/$defs/McpUse"
+          },
+          "description": "How each MCP server of the agent was configured, by server name.",
+          "type": "object"
+        },
+        "mode": {
+          "$ref": "#/$defs/InteractionMode",
+          "description": "How the harness was driven, under the name the run plan gives it."
+        },
+        "outcome": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Outcome"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How it ended, or `null` while it runs."
+        },
+        "pandra_skill": {
+          "description": "Whether Pandra's own skill was added to the harness home.",
+          "type": "boolean"
+        },
+        "run_id": {
+          "description": "The run's full ID.",
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "runtime_mcp_servers": {
+          "description": "The MCP servers an ACP client added to the run, in order.",
+          "items": {
+            "$ref": "#/$defs/RuntimeMcpServer"
+          },
+          "type": "array"
+        },
+        "skills": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RunSkills"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The skills of the inspected session's conversation as of the run's end, or `null` when\nthey are unknown or the run still runs."
+        },
+        "started_at": {
+          "description": "When the run started.",
+          "format": "date-time",
+          "type": "string"
+        },
+        "usage": {
+          "$ref": "#/$defs/Usage",
+          "description": "What the run used, with `null` for what the harness does not report."
+        },
+        "vm": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RunVm"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The VM the run started, or `null` for a run on the host."
+        }
+      },
+      "required": [
+        "added",
+        "depth",
+        "effective",
+        "ended_at",
+        "exit_code",
+        "guild",
+        "mcp_servers",
+        "mode",
+        "outcome",
+        "pandra_skill",
+        "run_id",
+        "runtime_mcp_servers",
+        "skills",
+        "started_at",
+        "usage",
+        "vm"
+      ],
+      "type": "object"
+    },
+    "RunGuildLabel": {
+      "additionalProperties": false,
+      "description": "The guild that started a run: a [`GuildLabel`] whose quest also has the turn.",
+      "properties": {
+        "file": {
+          "description": "The absolute path of the guild file.",
+          "type": "string"
+        },
+        "identity": {
+          "description": "The guild file's identity: its path in the repository's main worktree when it lies in a\nlinked worktree, otherwise the same as file.",
+          "type": "string"
+        },
+        "member": {
+          "description": "The member the session or the run runs.",
+          "type": "string"
+        },
+        "profile": {
+          "description": "The guild profile the run applied, or null.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "quest": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RunQuestLabel"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The quest whose step the run works on, or `null` for a run of `guild run`."
+        }
+      },
+      "required": [
+        "file",
+        "identity",
+        "member",
+        "profile",
+        "quest"
+      ],
+      "type": "object"
+    },
+    "RunQuestLabel": {
+      "additionalProperties": false,
+      "description": "A [`QuestLabel`] with the run's turn.",
+      "properties": {
+        "attempt": {
+          "description": "The attempt of that ID, from 1.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "check_of": {
+          "description": "For a check, the step it checks; `null` for a step.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "The ID of the quest's carrying-out.",
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "name": {
+          "description": "The quest's name in the guild file.",
+          "type": "string"
+        },
+        "step": {
+          "description": "The step's name, or for a check the check's name.",
+          "type": "string"
+        },
+        "turn": {
+          "description": "The turn of the step or check in the attempt: 1, then 2 and up each time the step is sent\nback or the check runs again.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "attempt",
+        "check_of",
+        "id",
+        "name",
+        "step",
+        "turn"
+      ],
+      "type": "object"
+    },
+    "RunSkills": {
+      "additionalProperties": false,
+      "description": "The skills a session's conversation loaded by the end of a run, and those it did not.",
+      "properties": {
+        "loaded": {
+          "description": "The skills the conversation loaded by the end of the run, each once, in the order of its\nfirst load.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "loaded_in_run": {
+          "description": "The skills the run itself loaded, each once, in the order of its first load in the run.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "not_loaded": {
+          "description": "The skills installed for the run that are in neither `loaded` nor `preloaded`, in the\norder of their names.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "preloaded": {
+          "description": "The session's preloaded skills, in the order of their names.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "loaded",
+        "loaded_in_run",
+        "not_loaded",
+        "preloaded"
+      ],
+      "type": "object"
+    },
+    "RunVm": {
+      "additionalProperties": false,
+      "description": "The VM a run on the VM backend started: what its run record and `session inspect` show.",
+      "properties": {
+        "allow_hosts": {
+          "description": "The destinations the configuration and `--allow-host` added, as `HOST:PORT`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "cpus": {
+          "description": "The virtual CPUs.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "image": {
+          "description": "The image the session's disk was made from, as the run named it.",
+          "type": "string"
+        },
+        "image_digest": {
+          "description": "The image's manifest digest.",
+          "type": "string"
+        },
+        "kernel": {
+          "description": "The version of the kernel the build pins; `null` with `[vm] kernel`, a local file.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "memory": {
+          "$ref": "#/$defs/MemorySize",
+          "description": "The memory."
+        },
+        "network": {
+          "$ref": "#/$defs/NetworkPreset",
+          "description": "The network's preset."
+        },
+        "publish": {
+          "description": "The published ports, `HOST:GUEST`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "allow_hosts",
+        "cpus",
+        "image",
+        "image_digest",
+        "kernel",
+        "memory",
+        "network",
+        "publish"
+      ],
+      "type": "object"
+    },
+    "RuntimeMcpServer": {
+      "additionalProperties": false,
+      "description": "An MCP server an ACP client added to a run: what identifies it, never an argument, a header,\nor a value.",
+      "properties": {
+        "name": {
+          "description": "The server's name.",
+          "type": "string"
+        },
+        "program_or_origin": {
+          "description": "The name of its program, for a stdio server, or its URL's origin.",
+          "type": "string"
+        },
+        "transport": {
+          "$ref": "#/$defs/RuntimeTransport",
+          "description": "How the harness reached it."
+        }
+      },
+      "required": [
+        "name",
+        "program_or_origin",
+        "transport"
+      ],
+      "type": "object"
+    },
+    "RuntimeTransport": {
+      "description": "How the harness reached a [`RuntimeMcpServer`].",
+      "oneOf": [
+        {
+          "const": "stdio",
+          "description": "A program the harness started.",
+          "type": "string"
+        },
+        {
+          "const": "http",
+          "description": "Streamable HTTP.",
+          "type": "string"
+        }
+      ]
+    },
+    "SessionBackendDetail": {
+      "additionalProperties": false,
+      "description": "Where a session's harness runs.",
+      "properties": {
+        "approved_hosts": {
+          "description": "The destinations approved for the VM disk, which every session on it shares, as\n`HOST:PORT`; empty on the host.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "disk": {
+          "description": "The VM disk's ID, or `null` on the host.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "image": {
+          "description": "The image the disk was made from, as the run named it, or `null` on the host.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "image_digest": {
+          "description": "The image's manifest digest, or `null` on the host.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "$ref": "#/$defs/Backend",
+          "description": "`host`, or `vm`."
+        },
+        "recorded_network": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NetworkPreset"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The preset `pandra policy network-preset` recorded for the VM disk, or `null`."
+        }
+      },
+      "required": [
+        "approved_hosts",
+        "disk",
+        "image",
+        "image_digest",
+        "kind",
+        "recorded_network"
+      ],
+      "type": "object"
+    },
+    "SessionDetail": {
+      "additionalProperties": false,
+      "description": "Every recorded fact of a session that a record may hold.",
+      "properties": {
+        "agent": {
+          "description": "The agent's identity.",
+          "type": "string"
+        },
+        "ancestry": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AncestryDetail"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For a session a nested invocation created, the run and session that started it, or `null`."
+        },
+        "backend": {
+          "$ref": "#/$defs/SessionBackendDetail",
+          "description": "Where the session's harness runs, and the VM's disk on the VM backend."
+        },
+        "children": {
+          "description": "The sessions that nested invocations started from this one, newest first.",
+          "items": {
+            "$ref": "#/$defs/ChildDetail"
+          },
+          "type": "array"
+        },
+        "created_at": {
+          "description": "When the session was created.",
+          "format": "date-time",
+          "type": "string"
+        },
+        "environment": {
+          "description": "The identity of the agent environment the session launches from, or `null`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "guild": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GuildLabel"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The guild file, the member, and the quest the session was created for, as the run that\ncreated it recorded them, without the turn; `null` for a session no guild started."
+        },
+        "harness": {
+          "$ref": "#/$defs/HarnessKind",
+          "description": "The harness."
+        },
+        "harness_home": {
+          "description": "The absolute path of the session's harness home.",
+          "type": "string"
+        },
+        "identity": {
+          "$ref": "#/$defs/IdentityDetail",
+          "description": "The agent's identity with its kind, which the text alone does not always tell."
+        },
+        "instructions_mode": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InstructionsMode"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`replace` when the session's instructions replace the harness's, as the session recorded\nwhen it was created, which its resumes keep; `null` otherwise. A resume's dry run shows\nthis value, with its origin, under the same name."
+        },
+        "last_run_outcome": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Outcome"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How the session's last run ended, or `null` while it runs or when it never ended."
+        },
+        "lineage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LineageDetail"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The session this one continues or was forked from, or `null`."
+        },
+        "name": {
+          "description": "The name given with `--name`, or `null`.",
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_.-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "native_conversation_id": {
+          "description": "The harness's own ID for the conversation, or `null` before the harness reported it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "package_digest": {
+          "description": "The digest of the package the session runs.",
+          "type": "string"
+        },
+        "preload": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RecordedPreload"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The skills the session preloads, with the size of each one's `SKILL.md` and the digest of\ntheir text, as the session recorded them when it was created, which its resumes keep;\n`null` when it preloads none. A resume's dry run shows these skills in `added.preload_skills`."
+        },
+        "provenance": {
+          "description": "The package's build provenance as the package format defines it (`source`, `base`, and\n`dependencies`), the same object as the `provenance` of `pandra agent inspect`'s\n`agent.manifest`; `null` when the package has none or is no longer in the store."
+        },
+        "removal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RemovalDetail"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The removal that started and did not finish, or `null`."
+        },
+        "runs": {
+          "description": "The runs the session took part in, in order.",
+          "items": {
+            "$ref": "#/$defs/RunDetail"
+          },
+          "type": "array"
+        },
+        "session_id": {
+          "description": "The session's full ID.",
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/SessionState",
+          "description": "Where the session is in its life."
+        },
+        "target": {
+          "description": "The name of the target selected when the session was created, or `null` when none was.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "updated_at": {
+          "description": "When it was last active.",
+          "format": "date-time",
+          "type": "string"
+        },
+        "workspace": {
+          "description": "The absolute path of the workspace.",
+          "type": "string"
+        },
+        "workspace_kind": {
+          "$ref": "#/$defs/SessionWorkspaceKind",
+          "description": "What the workspace is, which decides whether removing the session removes it."
+        },
+        "worktree": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WorktreeDetail"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The worktree's facts for a `worktree` workspace, otherwise `null`."
+        }
+      },
+      "required": [
+        "agent",
+        "ancestry",
+        "backend",
+        "children",
+        "created_at",
+        "environment",
+        "guild",
+        "harness",
+        "harness_home",
+        "identity",
+        "instructions_mode",
+        "last_run_outcome",
+        "lineage",
+        "name",
+        "native_conversation_id",
+        "package_digest",
+        "preload",
+        "provenance",
+        "removal",
+        "runs",
+        "session_id",
+        "state",
+        "target",
+        "updated_at",
+        "workspace",
+        "workspace_kind",
+        "worktree"
+      ],
+      "type": "object"
+    },
+    "SessionState": {
+      "description": "Where a session is in its life.",
+      "oneOf": [
+        {
+          "const": "creating",
+          "description": "The record exists and the first run is starting.",
+          "type": "string"
+        },
+        {
+          "const": "active",
+          "description": "A run is working on a prompt.",
+          "type": "string"
+        },
+        {
+          "const": "idle",
+          "description": "No run is working; the session can be resumed.",
+          "type": "string"
+        },
+        {
+          "const": "unavailable",
+          "description": "The session cannot be used, such as when its owner died without a trace.",
+          "type": "string"
+        },
+        {
+          "const": "removing",
+          "description": "The session is being removed.",
+          "type": "string"
+        }
+      ]
+    },
+    "SessionWorkspaceKind": {
+      "description": "What a session's workspace is.",
+      "oneOf": [
+        {
+          "const": "generated",
+          "description": "An empty directory Pandra created for the session, removed with it.",
+          "type": "string"
+        },
+        {
+          "const": "external",
+          "description": "A directory the user named, never removed.",
+          "type": "string"
+        },
+        {
+          "const": "worktree",
+          "description": "A Git worktree Pandra created for the session, removed with it unless it holds work.",
+          "type": "string"
+        }
+      ]
+    },
+    "Usage": {
+      "additionalProperties": false,
+      "description": "What a run used. A figure the harness did not report is `null`, never zero.",
+      "properties": {
+        "cached_input_tokens": {
+          "description": "Input tokens served from the model's cache.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "cost_usd": {
+          "description": "The cost in US dollars.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "input_tokens": {
+          "description": "Tokens sent to the model.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "output_tokens": {
+          "description": "Tokens the model wrote.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "cached_input_tokens",
+        "cost_usd",
+        "input_tokens",
+        "output_tokens"
+      ],
+      "type": "object"
+    },
+    "WorktreeDetail": {
+      "additionalProperties": false,
+      "description": "The facts of a session's worktree.",
+      "properties": {
+        "branch": {
+          "description": "The branch created for the worktree.",
+          "type": "string"
+        },
+        "repository": {
+          "description": "The repository's common Git directory.",
+          "type": "string"
+        },
+        "start_commit": {
+          "description": "The commit the branch started at.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "branch",
+        "repository",
+        "start_commit"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "What `pandra session inspect --json` prints.",
+  "examples": [
+    {
+      "schema_version": "1.0",
+      "sessions": [
+        {
+          "agent": "ghcr.io/acme/reviewer",
+          "ancestry": null,
+          "backend": {
+            "approved_hosts": [],
+            "disk": null,
+            "image": null,
+            "image_digest": null,
+            "kind": "host",
+            "recorded_network": null
+          },
+          "children": [],
+          "created_at": "2026-11-07T06:12:03Z",
+          "environment": null,
+          "guild": null,
+          "harness": "claude-code",
+          "harness_home": "/home/me/.local/share/pandra/environments/homes/9f2c4e1a7b3d5c6e8f90a1b2c3d4e5f6",
+          "identity": {
+            "key": "ghcr.io/acme/reviewer",
+            "kind": "oci"
+          },
+          "instructions_mode": null,
+          "last_run_outcome": "completed",
+          "lineage": null,
+          "name": null,
+          "native_conversation_id": "9f2c4e1a-7b3d-5c6e-8f90-a1b2c3d4e5f6",
+          "package_digest": "sha256:4f2a9c1e7b3d5a6f8e0c1b2a3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f67",
+          "preload": null,
+          "provenance": {
+            "source": {
+              "path": "reviewer",
+              "revision": "8d2e5f0c1b4a7d9e3f6a2c5b8e1d4f7a0c3b6e9d",
+              "uri": "git+https://github.com/acme/agents"
+            }
+          },
+          "removal": null,
+          "runs": [
+            {
+              "added": {
+                "first_launch_instructions": [],
+                "instruction_sources": [
+                  "pandra"
+                ],
+                "instructions": [
+                  {
+                    "paths": [
+                      "/home/me/.config/pandra/AGENTS.md"
+                    ],
+                    "sha256": "3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a",
+                    "source": "pandra"
+                  }
+                ],
+                "skill_sources": [
+                  "pandra"
+                ],
+                "skills": [
+                  "notes"
+                ]
+              },
+              "depth": 0,
+              "effective": {
+                "effort": null,
+                "environment": null,
+                "generation": null,
+                "harness": "claude-code",
+                "harness_args": 0,
+                "harness_path": "/usr/local/bin/claude",
+                "harness_version": "2.1.285",
+                "model": null,
+                "output_schema_sha256": null,
+                "permission_mode": "auto",
+                "provider": null
+              },
+              "ended_at": "2026-11-07T06:14:41Z",
+              "exit_code": 0,
+              "guild": null,
+              "mcp_servers": {
+                "slack": {
+                  "configuration": "slack-work",
+                  "method": "remote:https://mcp.slack.com/mcp",
+                  "replaced": false
+                }
+              },
+              "mode": "headless",
+              "outcome": "completed",
+              "pandra_skill": true,
+              "run_id": "4b1d0e9a2c7f5b6e8d3c1a0f9e8d7c6b",
+              "runtime_mcp_servers": [],
+              "skills": {
+                "loaded": [
+                  "review"
+                ],
+                "loaded_in_run": [
+                  "review"
+                ],
+                "not_loaded": [
+                  "simplify"
+                ],
+                "preloaded": []
+              },
+              "started_at": "2026-11-07T06:12:03Z",
+              "usage": {
+                "cached_input_tokens": 15360,
+                "cost_usd": 0.0421,
+                "input_tokens": 18432,
+                "output_tokens": 912
+              },
+              "vm": null
+            }
+          ],
+          "session_id": "9f2c4e1a7b3d5c6e8f90a1b2c3d4e5f6",
+          "state": "idle",
+          "target": null,
+          "updated_at": "2026-11-07T06:14:41Z",
+          "workspace": "/home/me/project",
+          "workspace_kind": "external",
+          "worktree": null
+        }
+      ],
+      "warnings": []
+    }
+  ],
+  "properties": {
+    "schema_version": {
+      "description": "The `MAJOR.MINOR` version of the JSON output.",
+      "type": "string"
+    },
+    "sessions": {
+      "description": "The sessions, in the order given.",
+      "items": {
+        "$ref": "#/$defs/SessionDetail"
+      },
+      "type": "array"
+    },
+    "warnings": {
+      "description": "Problems that do not stop the command.",
+      "items": {
+        "$ref": "#/$defs/Issue"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "sessions",
+    "warnings"
+  ],
+  "title": "SessionInspectDocument",
+  "type": "object"
+}

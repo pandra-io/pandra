@@ -1,0 +1,314 @@
+{
+  "$defs": {
+    "Issue": {
+      "additionalProperties": false,
+      "description": "A problem found while running a command, or a warning that does not stop it.",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/IssueCode",
+          "description": "A stable identifier of the problem."
+        },
+        "details": {
+          "additionalProperties": true,
+          "description": "An object with data that belongs to the code, or `null`.",
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "message": {
+          "description": "What is wrong, for people.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "details",
+        "message"
+      ],
+      "type": "object"
+    },
+    "IssueCode": {
+      "description": "Stable identifiers of issues. Variants arrive with the commands that report them.",
+      "enum": [
+        "key_unknown",
+        "key_missing",
+        "value_invalid",
+        "skill_duplicate",
+        "skill_name_mismatch",
+        "plugin_name_mismatch",
+        "excluded_not_found",
+        "namespace_duplicate",
+        "lockfile_entry_missing",
+        "lockfile_entry_unused",
+        "lockfile_entry_changed",
+        "lockfile_version_older",
+        "license_file_skipped",
+        "provenance_omitted",
+        "package_not_approved",
+        "configuration_unreadable",
+        "session_not_found",
+        "session_ambiguous",
+        "session_busy",
+        "quest_busy",
+        "session_name_taken",
+        "workspace_protected",
+        "record_invalid",
+        "store_corrupt",
+        "conversation_record_missing",
+        "log_entries_skipped",
+        "log_tail_shortened",
+        "log_record_cut",
+        "package_kept",
+        "name_shared",
+        "quest_kept",
+        "workspace_kept",
+        "io_error",
+        "quest_list_incomplete",
+        "workspace_not_found",
+        "workspace_not_directory",
+        "workspace_inside_data_dir",
+        "worktree_unavailable",
+        "worktree_branch_exists",
+        "parent_run_not_found",
+        "harness_sandboxed",
+        "nesting_depth_exceeded",
+        "not_supported_yet",
+        "harness_not_found",
+        "harness_ambiguous",
+        "shell_not_found",
+        "harness_version_not_installed",
+        "harness_path_missing",
+        "harness_version_unsupported",
+        "harness_version_unknown",
+        "env_missing",
+        "env_reserved",
+        "bypass_requires_non_root",
+        "prompt_missing",
+        "prompt_invalid",
+        "prompt_input_invalid",
+        "prompt_is_command",
+        "harness_args_overlap",
+        "output_schema_invalid",
+        "output_schema_unsupported",
+        "provider_unsupported",
+        "permission_denied",
+        "background_work_stopped",
+        "ref_ambiguous",
+        "secret_proxy_connection_failed",
+        "secret_proxy_redirected",
+        "configuration_invalid",
+        "target_not_found",
+        "target_harness_mismatch",
+        "instructions_missing",
+        "instructions_undeliverable",
+        "pandra_skill_invalid",
+        "instructions_file_skipped",
+        "workspace_mcp_servers",
+        "workspace_scan_incomplete",
+        "workspace_name_taken",
+        "workspace_names_shared",
+        "preload_skill_not_found",
+        "client_cert_with_proxy",
+        "harness_features_unsupported",
+        "secret_missing",
+        "secret_unreadable",
+        "secret_store_unavailable",
+        "input_missing",
+        "input_invalid",
+        "mcp_method_unsupported",
+        "mcp_value_unsupported",
+        "mcp_value_undeliverable",
+        "mcp_client_server_skipped",
+        "runtime_mcp_not_supported_in_vm",
+        "permission_mode_unavailable",
+        "hook_event_unsupported",
+        "runner_missing",
+        "mcp_server_failed",
+        "mcp_server_name_reserved",
+        "mcp_registry_version_deprecated",
+        "mcp_registry_entries_skipped",
+        "mcp_registry_match",
+        "mcp_server_not_allowed",
+        "mcp_server_changed",
+        "mcp_method_unknown",
+        "mcpb_field_dropped",
+        "mcpb_uv_lock_missing",
+        "input_not_secret",
+        "package_changed",
+        "registry_name_differs",
+        "effort_adjusted",
+        "instructions_mode_adjusted",
+        "cache_in_use",
+        "offline_unavailable",
+        "agent_not_found",
+        "lockfile_missing",
+        "lockfile_stale",
+        "lockfile_invalid",
+        "project_not_found",
+        "project_invalid",
+        "messages_not_read",
+        "vm_asset_missing",
+        "backend_unsupported",
+        "vm_entitlement_missing",
+        "vm_workspace_too_broad",
+        "vm_server_unsupported",
+        "destination_refused",
+        "vm_quest_unsupported",
+        "placeholder_misplaced",
+        "vm_login_expired",
+        "vm_login_unsupported",
+        "harness_login_unused",
+        "harness_login_in_session"
+      ],
+      "type": "string"
+    },
+    "QuestListEntry": {
+      "additionalProperties": false,
+      "description": "A quest `pandra quest list` lists.",
+      "properties": {
+        "exit_code": {
+          "description": "The quest's exit code, as its `result` event gives it, or `null` while it runs and for a\nquest whose owner died.",
+          "format": "int32",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "guild": {
+          "description": "The absolute path of the guild file the quest was carried out from, as recorded.",
+          "type": "string"
+        },
+        "name": {
+          "description": "The quest's name.",
+          "type": "string"
+        },
+        "outcome": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QuestOutcome"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How the quest ended, as its `result` event gives it, `interrupted` without one,\n`input_required` while it waits for the user, or `null` while it runs."
+        },
+        "profile": {
+          "description": "The guild profile the quest ran with, as recorded, or null.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "quest_id": {
+          "description": "The quest's full ID.",
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "running": {
+          "description": "Whether the process that carries the quest out still runs it.",
+          "type": "boolean"
+        },
+        "started_at": {
+          "description": "When the quest got its ID.",
+          "format": "date-time",
+          "type": "string"
+        },
+        "step": {
+          "description": "The step of the last turn that started, the step a check checks for a check's turn, or\n`null` before the first step starts.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "exit_code",
+        "guild",
+        "name",
+        "outcome",
+        "profile",
+        "quest_id",
+        "running",
+        "started_at",
+        "step"
+      ],
+      "type": "object"
+    },
+    "QuestOutcome": {
+      "description": "How a quest ended: a run's outcome, or `input_required` for a quest that stopped to ask the\nuser, which no run ends with.",
+      "oneOf": [
+        {
+          "const": "completed",
+          "description": "Every step that ran finished the work.",
+          "type": "string"
+        },
+        {
+          "const": "failed",
+          "description": "A step, a check, or Pandra failed.",
+          "type": "string"
+        },
+        {
+          "const": "interrupted",
+          "description": "The quest was interrupted.",
+          "type": "string"
+        },
+        {
+          "const": "input_required",
+          "description": "A step's `ask-user` matched, and the quest waits for the user's answer.",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "What `pandra quest list --json` prints.",
+  "examples": [
+    {
+      "quests": [
+        {
+          "exit_code": null,
+          "guild": "/home/me/app/pandra-guild.toml",
+          "name": "change",
+          "outcome": null,
+          "profile": null,
+          "quest_id": "7d3e01a2b3c4d5e6f708192a3b4c5d6e",
+          "running": true,
+          "started_at": "2026-11-17T06:12:03Z",
+          "step": "implement"
+        }
+      ],
+      "schema_version": "1.0",
+      "warnings": []
+    }
+  ],
+  "properties": {
+    "quests": {
+      "description": "The quests, newest first.",
+      "items": {
+        "$ref": "#/$defs/QuestListEntry"
+      },
+      "type": "array"
+    },
+    "schema_version": {
+      "description": "The `MAJOR.MINOR` version of the JSON output.",
+      "type": "string"
+    },
+    "warnings": {
+      "description": "Problems that do not stop the command.",
+      "items": {
+        "$ref": "#/$defs/Issue"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "quests",
+    "schema_version",
+    "warnings"
+  ],
+  "title": "QuestListDocument",
+  "type": "object"
+}

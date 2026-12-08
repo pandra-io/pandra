@@ -1,0 +1,401 @@
+{
+  "$defs": {
+    "HarnessEntry": {
+      "additionalProperties": false,
+      "description": "One installation of a harness.",
+      "properties": {
+        "harness": {
+          "$ref": "#/$defs/HarnessKind",
+          "description": "The harness."
+        },
+        "in_use": {
+          "$ref": "#/$defs/InUse",
+          "description": "Whether runs use this installation now."
+        },
+        "path": {
+          "description": "The program a run starts.",
+          "type": "string"
+        },
+        "platform": {
+          "description": "`linux-arm64` for an installation for the VM backend's guest, `null` for this machine's.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "remediation": {
+          "description": "The steps that leave an installation runs cannot use, such as a pinned file this Pandra\ndoes not support; empty otherwise.",
+          "items": {
+            "$ref": "#/$defs/RemediationStep"
+          },
+          "type": "array"
+        },
+        "source": {
+          "$ref": "#/$defs/InstallationSource",
+          "description": "Where the installation comes from."
+        },
+        "support": {
+          "$ref": "#/$defs/SupportStatus",
+          "description": "Whether this Pandra supports the version."
+        },
+        "version": {
+          "description": "The version, or `null` when it cannot be read.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "harness",
+        "in_use",
+        "path",
+        "platform",
+        "remediation",
+        "source",
+        "support",
+        "version"
+      ],
+      "type": "object"
+    },
+    "HarnessKind": {
+      "description": "The harnesses Pandra can run.",
+      "oneOf": [
+        {
+          "const": "claude-code",
+          "description": "Claude Code.",
+          "type": "string"
+        },
+        {
+          "const": "codex",
+          "description": "Codex.",
+          "type": "string"
+        },
+        {
+          "const": "pi",
+          "description": "Pi.",
+          "type": "string"
+        },
+        {
+          "const": "antigravity",
+          "description": "Antigravity CLI.",
+          "type": "string"
+        }
+      ]
+    },
+    "InUse": {
+      "description": "Whether runs use an installation now.",
+      "oneOf": [
+        {
+          "const": "yes",
+          "description": "Runs use it.",
+          "type": "string"
+        },
+        {
+          "const": "pinned",
+          "description": "Runs use it because a version pin selects it.",
+          "type": "string"
+        },
+        {
+          "const": "no",
+          "description": "Runs use another installation.",
+          "type": "string"
+        }
+      ]
+    },
+    "InstallationSource": {
+      "description": "Where an installation of a harness comes from.",
+      "oneOf": [
+        {
+          "const": "managed",
+          "description": "A version Pandra downloaded and verified.",
+          "type": "string"
+        },
+        {
+          "const": "search_path",
+          "description": "The program of the harness's name on `PATH`.",
+          "type": "string"
+        },
+        {
+          "const": "pinned_path",
+          "description": "The program a `path` setting names.",
+          "type": "string"
+        }
+      ]
+    },
+    "Issue": {
+      "additionalProperties": false,
+      "description": "A problem found while running a command, or a warning that does not stop it.",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/IssueCode",
+          "description": "A stable identifier of the problem."
+        },
+        "details": {
+          "additionalProperties": true,
+          "description": "An object with data that belongs to the code, or `null`.",
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "message": {
+          "description": "What is wrong, for people.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "details",
+        "message"
+      ],
+      "type": "object"
+    },
+    "IssueCode": {
+      "description": "Stable identifiers of issues. Variants arrive with the commands that report them.",
+      "enum": [
+        "key_unknown",
+        "key_missing",
+        "value_invalid",
+        "skill_duplicate",
+        "skill_name_mismatch",
+        "plugin_name_mismatch",
+        "excluded_not_found",
+        "namespace_duplicate",
+        "lockfile_entry_missing",
+        "lockfile_entry_unused",
+        "lockfile_entry_changed",
+        "lockfile_version_older",
+        "license_file_skipped",
+        "provenance_omitted",
+        "package_not_approved",
+        "configuration_unreadable",
+        "session_not_found",
+        "session_ambiguous",
+        "session_busy",
+        "quest_busy",
+        "session_name_taken",
+        "workspace_protected",
+        "record_invalid",
+        "store_corrupt",
+        "conversation_record_missing",
+        "log_entries_skipped",
+        "log_tail_shortened",
+        "log_record_cut",
+        "package_kept",
+        "name_shared",
+        "quest_kept",
+        "workspace_kept",
+        "io_error",
+        "quest_list_incomplete",
+        "workspace_not_found",
+        "workspace_not_directory",
+        "workspace_inside_data_dir",
+        "worktree_unavailable",
+        "worktree_branch_exists",
+        "parent_run_not_found",
+        "harness_sandboxed",
+        "nesting_depth_exceeded",
+        "not_supported_yet",
+        "harness_not_found",
+        "harness_ambiguous",
+        "shell_not_found",
+        "harness_version_not_installed",
+        "harness_path_missing",
+        "harness_version_unsupported",
+        "harness_version_unknown",
+        "env_missing",
+        "env_reserved",
+        "bypass_requires_non_root",
+        "prompt_missing",
+        "prompt_invalid",
+        "prompt_input_invalid",
+        "prompt_is_command",
+        "harness_args_overlap",
+        "output_schema_invalid",
+        "output_schema_unsupported",
+        "provider_unsupported",
+        "permission_denied",
+        "background_work_stopped",
+        "ref_ambiguous",
+        "secret_proxy_connection_failed",
+        "secret_proxy_redirected",
+        "configuration_invalid",
+        "target_not_found",
+        "target_harness_mismatch",
+        "instructions_missing",
+        "instructions_undeliverable",
+        "pandra_skill_invalid",
+        "instructions_file_skipped",
+        "workspace_mcp_servers",
+        "workspace_scan_incomplete",
+        "workspace_name_taken",
+        "workspace_names_shared",
+        "preload_skill_not_found",
+        "client_cert_with_proxy",
+        "harness_features_unsupported",
+        "secret_missing",
+        "secret_unreadable",
+        "secret_store_unavailable",
+        "input_missing",
+        "input_invalid",
+        "mcp_method_unsupported",
+        "mcp_value_unsupported",
+        "mcp_value_undeliverable",
+        "mcp_client_server_skipped",
+        "runtime_mcp_not_supported_in_vm",
+        "permission_mode_unavailable",
+        "hook_event_unsupported",
+        "runner_missing",
+        "mcp_server_failed",
+        "mcp_server_name_reserved",
+        "mcp_registry_version_deprecated",
+        "mcp_registry_entries_skipped",
+        "mcp_registry_match",
+        "mcp_server_not_allowed",
+        "mcp_server_changed",
+        "mcp_method_unknown",
+        "mcpb_field_dropped",
+        "mcpb_uv_lock_missing",
+        "input_not_secret",
+        "package_changed",
+        "registry_name_differs",
+        "effort_adjusted",
+        "instructions_mode_adjusted",
+        "cache_in_use",
+        "offline_unavailable",
+        "agent_not_found",
+        "lockfile_missing",
+        "lockfile_stale",
+        "lockfile_invalid",
+        "project_not_found",
+        "project_invalid",
+        "messages_not_read",
+        "vm_asset_missing",
+        "backend_unsupported",
+        "vm_entitlement_missing",
+        "vm_workspace_too_broad",
+        "vm_server_unsupported",
+        "destination_refused",
+        "vm_quest_unsupported",
+        "placeholder_misplaced",
+        "vm_login_expired",
+        "vm_login_unsupported",
+        "harness_login_unused",
+        "harness_login_in_session"
+      ],
+      "type": "string"
+    },
+    "RemediationStep": {
+      "additionalProperties": false,
+      "description": "One step that fixes a failure.",
+      "properties": {
+        "command": {
+          "description": "The command to run; `null` for a step that is not one command, such as installing a\nprogram, which `description` says how to do.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "description": "What the step does.",
+          "type": "string"
+        },
+        "needs_user": {
+          "description": "Whether an AI agent must leave this step to the user.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "command",
+        "description",
+        "needs_user"
+      ],
+      "type": "object"
+    },
+    "SupportReason": {
+      "description": "Why a version is not supported.",
+      "oneOf": [
+        {
+          "const": "too_old",
+          "description": "Older than the oldest version the adapter supports.",
+          "type": "string"
+        },
+        {
+          "const": "known_broken",
+          "description": "Known not to work with Pandra.",
+          "type": "string"
+        },
+        {
+          "const": "version_unknown",
+          "description": "The version cannot be read.",
+          "type": "string"
+        }
+      ]
+    },
+    "SupportStatus": {
+      "additionalProperties": false,
+      "description": "Whether this Pandra supports an installation's version.",
+      "properties": {
+        "needs": {
+          "description": "The versions that would be supported, such as `2.1.285+`, or `null`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SupportReason"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why not, or `null` when it is supported."
+        },
+        "supported": {
+          "description": "Whether runs accept the version.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "needs",
+        "reason",
+        "supported"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "What `pandra harness list --json` prints: one entry per installation.",
+  "properties": {
+    "harnesses": {
+      "description": "The installations, by harness, then version from the newest, then source.",
+      "items": {
+        "$ref": "#/$defs/HarnessEntry"
+      },
+      "type": "array"
+    },
+    "schema_version": {
+      "description": "The `MAJOR.MINOR` version of the JSON output.",
+      "type": "string"
+    },
+    "warnings": {
+      "description": "Problems that do not stop the command.",
+      "items": {
+        "$ref": "#/$defs/Issue"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "harnesses",
+    "schema_version",
+    "warnings"
+  ],
+  "title": "HarnessListDocument",
+  "type": "object"
+}

@@ -1,0 +1,1397 @@
+{
+  "$defs": {
+    "ActivityKind": {
+      "description": "The kinds of step an [`ActivityEvent`] reports.",
+      "oneOf": [
+        {
+          "const": "user_message",
+          "description": "A prompt a run sent, or a message the user typed; only a session's log has it.",
+          "type": "string"
+        },
+        {
+          "const": "agent_message",
+          "description": "A complete message of the agent.",
+          "type": "string"
+        },
+        {
+          "const": "tool_call",
+          "description": "The agent started a tool call.",
+          "type": "string"
+        },
+        {
+          "const": "tool_call_update",
+          "description": "A tool call progressed or ended.",
+          "type": "string"
+        },
+        {
+          "const": "plan",
+          "description": "The agent's plan changed.",
+          "type": "string"
+        },
+        {
+          "const": "output",
+          "description": "A quest's command wrote a line.",
+          "type": "string"
+        }
+      ]
+    },
+    "Backend": {
+      "description": "Where a run's harness runs: on the host as the user, or in a microVM of the run's own.",
+      "oneOf": [
+        {
+          "const": "host",
+          "description": "On the host, as the user.",
+          "type": "string"
+        },
+        {
+          "const": "vm",
+          "description": "In a Linux microVM.",
+          "type": "string"
+        }
+      ]
+    },
+    "ErrorCode": {
+      "description": "Stable identifiers of errors.",
+      "enum": [
+        "usage_error",
+        "project_not_found",
+        "project_exists",
+        "project_invalid",
+        "name_required",
+        "lockfile_invalid",
+        "lockfile_stale",
+        "source_invalid",
+        "plugin_invalid",
+        "base_cycle",
+        "base_chain_too_deep",
+        "repository_unsupported",
+        "package_invalid",
+        "package_too_large",
+        "not_supported_yet",
+        "io_error",
+        "interrupted",
+        "configuration_not_found",
+        "agent_not_found",
+        "reference_without_tag",
+        "name_in_use",
+        "name_moved",
+        "ambiguous_digest",
+        "agent_ambiguous",
+        "package_in_use",
+        "package_without_identity",
+        "not_a_stored_agent",
+        "package_file_invalid",
+        "path_invalid",
+        "store_corrupt",
+        "session_not_found",
+        "session_ambiguous",
+        "quest_id_not_found",
+        "quest_ambiguous",
+        "session_busy",
+        "quest_busy",
+        "quest_completed",
+        "quest_changed",
+        "session_unavailable",
+        "session_removing",
+        "session_name_taken",
+        "session_required",
+        "workspace_protected",
+        "removal_incomplete",
+        "confirmation_required",
+        "protocol_unsupported",
+        "run_not_found",
+        "log_entry_not_found",
+        "stop_timeout",
+        "session_not_running",
+        "session_not_headless",
+        "send_timeout",
+        "send_unconfirmed",
+        "record_invalid",
+        "workspace_missing",
+        "package_missing",
+        "preflight_failed",
+        "launch_failed",
+        "detach_failed",
+        "harness_failed",
+        "harness_exited",
+        "harness_protocol_error",
+        "harness_not_logged_in",
+        "harness_authentication_failed",
+        "harness_provider_mismatch",
+        "harness_model_not_found",
+        "hook_trust_failed",
+        "permission_mode_unavailable",
+        "output_schema_mismatch",
+        "lockfile_missing",
+        "digest_mismatch",
+        "revision_not_found",
+        "ref_not_found",
+        "ref_ambiguous",
+        "source_unreachable",
+        "git_not_found",
+        "offline_unavailable",
+        "source_too_large",
+        "archive_invalid",
+        "submodule_unsupported",
+        "lfs_unsupported",
+        "skill_ambiguous",
+        "skill_not_found",
+        "component_not_found",
+        "component_ambiguous",
+        "prompt_exists",
+        "trust_store_invalid",
+        "proxy_invalid",
+        "secret_missing",
+        "secret_unreadable",
+        "secret_store_unavailable",
+        "secret_proxy_failed",
+        "configuration_invalid",
+        "target_not_found",
+        "target_harness_mismatch",
+        "nested_refused",
+        "nested_mode_unsupported",
+        "parent_run_not_found",
+        "detached_children_exceeded",
+        "harness_sandboxed",
+        "configuration_changed",
+        "secret_store_read_only",
+        "secret_value_missing",
+        "mcp_server_failed",
+        "mcp_server_name_reserved",
+        "mcp_registry_error",
+        "mcp_registry_entry_not_found",
+        "mcp_method_required",
+        "mcp_no_supported_method",
+        "mcp_method_gone",
+        "mcp_name_taken",
+        "mcp_server_not_named",
+        "schema_not_found",
+        "mcp_configuration_in_use",
+        "mcp_server_unknown",
+        "input_unknown",
+        "registry_unauthorized",
+        "registry_denied",
+        "registry_not_found",
+        "registry_unreachable",
+        "registry_rejected",
+        "not_an_agent_package",
+        "credential_helper_missing",
+        "credential_helper_failed",
+        "several_references",
+        "record_too_large",
+        "approval_not_found",
+        "harness_version_unsupported",
+        "harness_platform_unsupported",
+        "harness_verification_failed",
+        "harness_download_failed",
+        "harness_installation_not_found",
+        "harness_ambiguous",
+        "prompt_is_command",
+        "workspace_skills_too_many",
+        "mcp_value_undeliverable",
+        "sync_incomplete",
+        "guild_not_found",
+        "guild_invalid",
+        "member_not_found",
+        "member_in_use",
+        "quest_not_found",
+        "profile_not_found",
+        "quest_checks_failed",
+        "quest_field_missing",
+        "quest_failed_by_step",
+        "quest_command_failed",
+        "not_available_in_vm",
+        "vm_asset_missing",
+        "vm_image_unsupported",
+        "vm_disk_clone_unsupported",
+        "vm_disk_busy",
+        "vm_start_failed",
+        "vm_port_in_use",
+        "vm_login_expired"
+      ],
+      "type": "string"
+    },
+    "HarnessKind": {
+      "description": "The harnesses Pandra can run.",
+      "oneOf": [
+        {
+          "const": "claude-code",
+          "description": "Claude Code.",
+          "type": "string"
+        },
+        {
+          "const": "codex",
+          "description": "Codex.",
+          "type": "string"
+        },
+        {
+          "const": "pi",
+          "description": "Pi.",
+          "type": "string"
+        },
+        {
+          "const": "antigravity",
+          "description": "Antigravity CLI.",
+          "type": "string"
+        }
+      ]
+    },
+    "Issue": {
+      "additionalProperties": false,
+      "description": "A problem found while running a command, or a warning that does not stop it.",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/IssueCode",
+          "description": "A stable identifier of the problem."
+        },
+        "details": {
+          "additionalProperties": true,
+          "description": "An object with data that belongs to the code, or `null`.",
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "message": {
+          "description": "What is wrong, for people.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "details",
+        "message"
+      ],
+      "type": "object"
+    },
+    "IssueCode": {
+      "description": "Stable identifiers of issues. Variants arrive with the commands that report them.",
+      "enum": [
+        "key_unknown",
+        "key_missing",
+        "value_invalid",
+        "skill_duplicate",
+        "skill_name_mismatch",
+        "plugin_name_mismatch",
+        "excluded_not_found",
+        "namespace_duplicate",
+        "lockfile_entry_missing",
+        "lockfile_entry_unused",
+        "lockfile_entry_changed",
+        "lockfile_version_older",
+        "license_file_skipped",
+        "provenance_omitted",
+        "package_not_approved",
+        "configuration_unreadable",
+        "session_not_found",
+        "session_ambiguous",
+        "session_busy",
+        "quest_busy",
+        "session_name_taken",
+        "workspace_protected",
+        "record_invalid",
+        "store_corrupt",
+        "conversation_record_missing",
+        "log_entries_skipped",
+        "log_tail_shortened",
+        "log_record_cut",
+        "package_kept",
+        "name_shared",
+        "quest_kept",
+        "workspace_kept",
+        "io_error",
+        "quest_list_incomplete",
+        "workspace_not_found",
+        "workspace_not_directory",
+        "workspace_inside_data_dir",
+        "worktree_unavailable",
+        "worktree_branch_exists",
+        "parent_run_not_found",
+        "harness_sandboxed",
+        "nesting_depth_exceeded",
+        "not_supported_yet",
+        "harness_not_found",
+        "harness_ambiguous",
+        "shell_not_found",
+        "harness_version_not_installed",
+        "harness_path_missing",
+        "harness_version_unsupported",
+        "harness_version_unknown",
+        "env_missing",
+        "env_reserved",
+        "bypass_requires_non_root",
+        "prompt_missing",
+        "prompt_invalid",
+        "prompt_input_invalid",
+        "prompt_is_command",
+        "harness_args_overlap",
+        "output_schema_invalid",
+        "output_schema_unsupported",
+        "provider_unsupported",
+        "permission_denied",
+        "background_work_stopped",
+        "ref_ambiguous",
+        "secret_proxy_connection_failed",
+        "secret_proxy_redirected",
+        "configuration_invalid",
+        "target_not_found",
+        "target_harness_mismatch",
+        "instructions_missing",
+        "instructions_undeliverable",
+        "pandra_skill_invalid",
+        "instructions_file_skipped",
+        "workspace_mcp_servers",
+        "workspace_scan_incomplete",
+        "workspace_name_taken",
+        "workspace_names_shared",
+        "preload_skill_not_found",
+        "client_cert_with_proxy",
+        "harness_features_unsupported",
+        "secret_missing",
+        "secret_unreadable",
+        "secret_store_unavailable",
+        "input_missing",
+        "input_invalid",
+        "mcp_method_unsupported",
+        "mcp_value_unsupported",
+        "mcp_value_undeliverable",
+        "mcp_client_server_skipped",
+        "runtime_mcp_not_supported_in_vm",
+        "permission_mode_unavailable",
+        "hook_event_unsupported",
+        "runner_missing",
+        "mcp_server_failed",
+        "mcp_server_name_reserved",
+        "mcp_registry_version_deprecated",
+        "mcp_registry_entries_skipped",
+        "mcp_registry_match",
+        "mcp_server_not_allowed",
+        "mcp_server_changed",
+        "mcp_method_unknown",
+        "mcpb_field_dropped",
+        "mcpb_uv_lock_missing",
+        "input_not_secret",
+        "package_changed",
+        "registry_name_differs",
+        "effort_adjusted",
+        "instructions_mode_adjusted",
+        "cache_in_use",
+        "offline_unavailable",
+        "agent_not_found",
+        "lockfile_missing",
+        "lockfile_stale",
+        "lockfile_invalid",
+        "project_not_found",
+        "project_invalid",
+        "messages_not_read",
+        "vm_asset_missing",
+        "backend_unsupported",
+        "vm_entitlement_missing",
+        "vm_workspace_too_broad",
+        "vm_server_unsupported",
+        "destination_refused",
+        "vm_quest_unsupported",
+        "placeholder_misplaced",
+        "vm_login_expired",
+        "vm_login_unsupported",
+        "harness_login_unused",
+        "harness_login_in_session"
+      ],
+      "type": "string"
+    },
+    "NetworkPreset": {
+      "description": "The destinations a VM run's rules start from, from the narrowest preset to the widest.",
+      "oneOf": [
+        {
+          "const": "strict",
+          "description": "The model's origin and the login's endpoints.",
+          "type": "string"
+        },
+        {
+          "const": "minimal",
+          "description": "What the agent's own parts need: the model, and its MCP servers and their runners.",
+          "type": "string"
+        },
+        {
+          "const": "balanced",
+          "description": "`minimal` and the common package registries, Debian's mirrors, and code hosts.",
+          "type": "string"
+        },
+        {
+          "const": "open",
+          "description": "Every destination that is not local.",
+          "type": "string"
+        }
+      ]
+    },
+    "Origin": {
+      "description": "Who failed.",
+      "oneOf": [
+        {
+          "const": "pandra",
+          "description": "Pandra itself.",
+          "type": "string"
+        },
+        {
+          "const": "harness",
+          "description": "The agent harness.",
+          "type": "string"
+        }
+      ]
+    },
+    "Outcome": {
+      "description": "How a run ended.",
+      "oneOf": [
+        {
+          "const": "completed",
+          "description": "The harness finished the work.",
+          "type": "string"
+        },
+        {
+          "const": "failed",
+          "description": "The harness or Pandra failed.",
+          "type": "string"
+        },
+        {
+          "const": "interrupted",
+          "description": "The run was interrupted.",
+          "type": "string"
+        }
+      ]
+    },
+    "Phase": {
+      "description": "The coarse phases of a command, which the `progress` event of the CLI names.",
+      "oneOf": [
+        {
+          "const": "fetching",
+          "description": "Fetching what the command needs from elsewhere.",
+          "type": "string"
+        },
+        {
+          "const": "building",
+          "description": "Building a package.",
+          "type": "string"
+        },
+        {
+          "const": "preparing",
+          "description": "Preparing the harness to run the agent.",
+          "type": "string"
+        },
+        {
+          "const": "starting",
+          "description": "Starting the harness.",
+          "type": "string"
+        },
+        {
+          "const": "running",
+          "description": "The harness is running the agent.",
+          "type": "string"
+        }
+      ]
+    },
+    "PlanEntry": {
+      "additionalProperties": false,
+      "description": "One entry of an agent's plan.",
+      "properties": {
+        "content": {
+          "description": "What the entry is about; it comes from the model.",
+          "type": "string"
+        },
+        "priority": {
+          "$ref": "#/$defs/PlanPriority",
+          "description": "How important it is."
+        },
+        "status": {
+          "$ref": "#/$defs/PlanStatus",
+          "description": "How far it got."
+        }
+      },
+      "required": [
+        "content",
+        "priority",
+        "status"
+      ],
+      "type": "object"
+    },
+    "PlanPriority": {
+      "description": "How important a plan entry is, as the Agent Client Protocol names it.",
+      "oneOf": [
+        {
+          "const": "high",
+          "description": "High.",
+          "type": "string"
+        },
+        {
+          "const": "medium",
+          "description": "Medium.",
+          "type": "string"
+        },
+        {
+          "const": "low",
+          "description": "Low.",
+          "type": "string"
+        }
+      ]
+    },
+    "PlanStatus": {
+      "description": "How far a plan entry got, as the Agent Client Protocol names it.",
+      "oneOf": [
+        {
+          "const": "pending",
+          "description": "Not started.",
+          "type": "string"
+        },
+        {
+          "const": "in_progress",
+          "description": "Being worked on.",
+          "type": "string"
+        },
+        {
+          "const": "completed",
+          "description": "Done.",
+          "type": "string"
+        }
+      ]
+    },
+    "QuestOutcome": {
+      "description": "How a quest ended: a run's outcome, or `input_required` for a quest that stopped to ask the\nuser, which no run ends with.",
+      "oneOf": [
+        {
+          "const": "completed",
+          "description": "Every step that ran finished the work.",
+          "type": "string"
+        },
+        {
+          "const": "failed",
+          "description": "A step, a check, or Pandra failed.",
+          "type": "string"
+        },
+        {
+          "const": "interrupted",
+          "description": "The quest was interrupted.",
+          "type": "string"
+        },
+        {
+          "const": "input_required",
+          "description": "A step's `ask-user` matched, and the quest waits for the user's answer.",
+          "type": "string"
+        }
+      ]
+    },
+    "RemediationStep": {
+      "additionalProperties": false,
+      "description": "One step that fixes a failure.",
+      "properties": {
+        "command": {
+          "description": "The command to run; `null` for a step that is not one command, such as installing a\nprogram, which `description` says how to do.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "description": "What the step does.",
+          "type": "string"
+        },
+        "needs_user": {
+          "description": "Whether an AI agent must leave this step to the user.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "command",
+        "description",
+        "needs_user"
+      ],
+      "type": "object"
+    },
+    "RunSkills": {
+      "additionalProperties": false,
+      "description": "The skills a session's conversation loaded by the end of a run, and those it did not.",
+      "properties": {
+        "loaded": {
+          "description": "The skills the conversation loaded by the end of the run, each once, in the order of its\nfirst load.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "loaded_in_run": {
+          "description": "The skills the run itself loaded, each once, in the order of its first load in the run.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "not_loaded": {
+          "description": "The skills installed for the run that are in neither `loaded` nor `preloaded`, in the\norder of their names.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "preloaded": {
+          "description": "The session's preloaded skills, in the order of their names.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "loaded",
+        "loaded_in_run",
+        "not_loaded",
+        "preloaded"
+      ],
+      "type": "object"
+    },
+    "SessionNetwork": {
+      "additionalProperties": false,
+      "description": "The network of a VM run as its start reports it: the preset and how many destinations its\nrules list.",
+      "properties": {
+        "destinations": {
+          "description": "How many destinations the rules list.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "preset": {
+          "$ref": "#/$defs/NetworkPreset",
+          "description": "The preset the rules start from."
+        }
+      },
+      "required": [
+        "destinations",
+        "preset"
+      ],
+      "type": "object"
+    },
+    "ToolKind": {
+      "description": "The kinds of tool, as the Agent Client Protocol names them.",
+      "oneOf": [
+        {
+          "const": "read",
+          "description": "Reading files or data.",
+          "type": "string"
+        },
+        {
+          "const": "edit",
+          "description": "Changing files or content.",
+          "type": "string"
+        },
+        {
+          "const": "delete",
+          "description": "Deleting files or data.",
+          "type": "string"
+        },
+        {
+          "const": "move",
+          "description": "Moving or renaming files.",
+          "type": "string"
+        },
+        {
+          "const": "search",
+          "description": "Searching for information.",
+          "type": "string"
+        },
+        {
+          "const": "execute",
+          "description": "Running a command or code.",
+          "type": "string"
+        },
+        {
+          "const": "think",
+          "description": "Internal reasoning.",
+          "type": "string"
+        },
+        {
+          "const": "fetch",
+          "description": "Fetching data from the network.",
+          "type": "string"
+        },
+        {
+          "const": "other",
+          "description": "Anything else.",
+          "type": "string"
+        }
+      ]
+    },
+    "ToolStatus": {
+      "description": "Where a tool call is, as the Agent Client Protocol names it.",
+      "oneOf": [
+        {
+          "const": "pending",
+          "description": "Not started, such as while it waits for input or approval.",
+          "type": "string"
+        },
+        {
+          "const": "in_progress",
+          "description": "Running.",
+          "type": "string"
+        },
+        {
+          "const": "completed",
+          "description": "Finished.",
+          "type": "string"
+        },
+        {
+          "const": "failed",
+          "description": "Failed.",
+          "type": "string"
+        }
+      ]
+    },
+    "Usage": {
+      "additionalProperties": false,
+      "description": "What a run used. A figure the harness did not report is `null`, never zero.",
+      "properties": {
+        "cached_input_tokens": {
+          "description": "Input tokens served from the model's cache.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "cost_usd": {
+          "description": "The cost in US dollars.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "input_tokens": {
+          "description": "Tokens sent to the model.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "output_tokens": {
+          "description": "Tokens the model wrote.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "cached_input_tokens",
+        "cost_usd",
+        "input_tokens",
+        "output_tokens"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "One line of the event stream of `pandra quest run`, told apart by its `type`.",
+  "examples": [
+    {
+      "check_of": "implement",
+      "member": "code-reviewer",
+      "run": null,
+      "step": "code",
+      "turn": 2,
+      "type": "step"
+    }
+  ],
+  "oneOf": [
+    {
+      "additionalProperties": false,
+      "description": "Always first.",
+      "properties": {
+        "schema_version": {
+          "description": "The `MAJOR.MINOR` version of the JSON output.",
+          "type": "string"
+        },
+        "type": {
+          "const": "version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "type"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "description": "The quest got its ID, once the preflight has passed and before the first `step`.",
+      "properties": {
+        "attempt": {
+          "description": "The attempt of that ID, from 1.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "id": {
+          "description": "The ID of this carrying-out of the quest.",
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "name": {
+          "description": "The quest's name.",
+          "type": "string"
+        },
+        "type": {
+          "const": "quest",
+          "type": "string"
+        },
+        "workspace": {
+          "description": "The full path of the directory every step works in.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "attempt",
+        "id",
+        "name",
+        "type",
+        "workspace"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "description": "A step or check starts a turn.",
+      "properties": {
+        "check_of": {
+          "description": "The step a check checks, or `null` for a step.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "member": {
+          "description": "The member that runs it, or `null` for a command.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "run": {
+          "description": "A command's script, or `null` for a member.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "step": {
+          "description": "The name of the step or check.",
+          "type": "string"
+        },
+        "turn": {
+          "description": "1, then 2 and up each time the step is sent back or the check runs again.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "type": {
+          "const": "step",
+          "type": "string"
+        }
+      },
+      "required": [
+        "check_of",
+        "member",
+        "run",
+        "step",
+        "turn",
+        "type"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "description": "A run's session exists, before its harness starts.",
+      "properties": {
+        "agent": {
+          "description": "The agent's identity, as `pandra ps` shows it.",
+          "type": "string"
+        },
+        "backend": {
+          "$ref": "#/$defs/Backend",
+          "default": "host",
+          "description": "Where the harness runs: `host`, or `vm` in a VM of the run's own."
+        },
+        "harness": {
+          "$ref": "#/$defs/HarnessKind",
+          "description": "The harness."
+        },
+        "name": {
+          "description": "The name given with `--name`, or `null`.",
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_.-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "network": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SessionNetwork"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The network of a VM run; `null` on the host."
+        },
+        "package_digest": {
+          "description": "The digest of the package the session runs.",
+          "type": "string"
+        },
+        "run_id": {
+          "default": null,
+          "description": "The ID of the run that emits the event, which `pandra session inspect --run` takes; `null`\nonly in a quest's `session` line that an earlier Pandra kept.",
+          "pattern": "^[0-9a-f]{32}$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "session_id": {
+          "description": "The session's full ID.",
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "step": {
+          "description": "The name of the step or check, or `null` for the quest's own.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "type": {
+          "const": "session",
+          "type": "string"
+        },
+        "workspace": {
+          "description": "The absolute path of the workspace.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "agent",
+        "backend",
+        "harness",
+        "name",
+        "network",
+        "package_digest",
+        "run_id",
+        "session_id",
+        "step",
+        "type",
+        "workspace"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "description": "A coarse phase started.",
+      "properties": {
+        "phase": {
+          "$ref": "#/$defs/Phase",
+          "description": "The phase."
+        },
+        "step": {
+          "description": "The step or check the phase belongs to, or `null` for the quest's own.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "type": {
+          "const": "progress",
+          "type": "string"
+        }
+      },
+      "required": [
+        "phase",
+        "step",
+        "type"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "description": "Something needs attention, and the quest continues.",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/IssueCode",
+          "description": "A stable identifier of the problem."
+        },
+        "details": {
+          "additionalProperties": true,
+          "description": "An object with data that belongs to the code, or `null`.",
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "message": {
+          "description": "What is wrong, for people.",
+          "type": "string"
+        },
+        "step": {
+          "description": "The name of the step or check, or `null` for the quest's own.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "type": {
+          "const": "warning",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "details",
+        "message",
+        "step",
+        "type"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "description": "A step of a harness's work, only with `--events activity`.",
+      "properties": {
+        "entries": {
+          "description": "Every entry of the plan, for `plan`.",
+          "items": {
+            "$ref": "#/$defs/PlanEntry"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ToolKind"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The kind of tool, for `tool_call`."
+        },
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ToolStatus"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where the tool call is, for `tool_call` and `tool_call_update`."
+        },
+        "step": {
+          "description": "The name of the step or check, or `null` for the quest's own.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text": {
+          "description": "The message, for `agent_message` and `user_message`, or a command's line, for `output`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "description": "What the tool call does, for `tool_call`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tool_call_id": {
+          "description": "The harness's ID for the tool call, for `tool_call` and `tool_call_update`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "type": {
+          "const": "activity",
+          "type": "string"
+        },
+        "update": {
+          "$ref": "#/$defs/ActivityKind",
+          "description": "What kind of step it is."
+        }
+      },
+      "required": [
+        "entries",
+        "kind",
+        "status",
+        "step",
+        "text",
+        "title",
+        "tool_call_id",
+        "type",
+        "update"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "description": "A run's final answer, or the quest's output with `step: null`.",
+      "properties": {
+        "data": {
+          "description": "The parsed value with `--output-schema`, otherwise `null`."
+        },
+        "step": {
+          "description": "The name of the step or check, or `null` for the quest's own.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text": {
+          "description": "The answer as the harness returned it, or `null` with `--output-schema`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "type": {
+          "const": "answer",
+          "type": "string"
+        }
+      },
+      "required": [
+        "data",
+        "step",
+        "text",
+        "type"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "description": "A run or the quest failed.",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/ErrorCode",
+          "description": "A stable identifier of the failure."
+        },
+        "details": {
+          "additionalProperties": true,
+          "description": "An object with data that belongs to the code, or `null`.",
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "issues": {
+          "description": "Every problem found together.",
+          "items": {
+            "$ref": "#/$defs/Issue"
+          },
+          "type": "array"
+        },
+        "message": {
+          "description": "What went wrong, for people.",
+          "type": "string"
+        },
+        "origin": {
+          "$ref": "#/$defs/Origin",
+          "description": "Who failed."
+        },
+        "remediation": {
+          "description": "The steps that fix the failure, in order.",
+          "items": {
+            "$ref": "#/$defs/RemediationStep"
+          },
+          "type": "array"
+        },
+        "step": {
+          "description": "The name of the step or check, or `null` for the quest's own.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "type": {
+          "const": "error",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "details",
+        "issues",
+        "message",
+        "origin",
+        "remediation",
+        "step",
+        "type"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "description": "A step's or check's turn ended.",
+      "properties": {
+        "exit_code": {
+          "description": "The exit code of the `pandra` process.",
+          "format": "int32",
+          "type": "integer"
+        },
+        "outcome": {
+          "$ref": "#/$defs/Outcome",
+          "description": "How the run ended."
+        },
+        "refused_beyond_limit": {
+          "default": 0,
+          "description": "How many refusals of a VM run were of destinations past the 1,000 its record keeps; 0 on\nthe host.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "session_id": {
+          "description": "The session created or resumed, or `null` when none was.",
+          "pattern": "^[0-9a-f]{32}$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "skills": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RunSkills"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The skills of the conversation active at the run's end, or `null` when they are unknown."
+        },
+        "step": {
+          "description": "The name of the step or check.",
+          "type": "string"
+        },
+        "type": {
+          "const": "step_result",
+          "type": "string"
+        },
+        "usage": {
+          "$ref": "#/$defs/Usage",
+          "description": "What the run used, with `null` for what the harness does not report."
+        }
+      },
+      "required": [
+        "exit_code",
+        "outcome",
+        "refused_beyond_limit",
+        "session_id",
+        "skills",
+        "step",
+        "type",
+        "usage"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "description": "A case of a step's `next` matched.",
+      "properties": {
+        "step": {
+          "description": "The step.",
+          "type": "string"
+        },
+        "to": {
+          "description": "The later step's name, `end`, or `fail`.",
+          "type": "string"
+        },
+        "type": {
+          "const": "next",
+          "type": "string"
+        }
+      },
+      "required": [
+        "step",
+        "to",
+        "type"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "description": "A case of a step's `ask-user` matched: the quest stops to ask the user.",
+      "properties": {
+        "step": {
+          "description": "The step.",
+          "type": "string"
+        },
+        "type": {
+          "const": "ask_user",
+          "type": "string"
+        }
+      },
+      "required": [
+        "step",
+        "type"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "description": "How the quest ended; always last.",
+      "properties": {
+        "exit_code": {
+          "description": "The exit code of the `pandra` process.",
+          "format": "int32",
+          "type": "integer"
+        },
+        "outcome": {
+          "$ref": "#/$defs/QuestOutcome",
+          "description": "How the quest ended."
+        },
+        "quest_id": {
+          "description": "The quest's ID, or `null` when it failed before it got one.",
+          "pattern": "^[0-9a-f]{32}$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "type": {
+          "const": "result",
+          "type": "string"
+        },
+        "usage": {
+          "$ref": "#/$defs/Usage",
+          "description": "The sum over every run of each field, `null` when a run did not report it."
+        }
+      },
+      "required": [
+        "exit_code",
+        "outcome",
+        "quest_id",
+        "type",
+        "usage"
+      ],
+      "type": "object"
+    }
+  ],
+  "title": "QuestEvent"
+}

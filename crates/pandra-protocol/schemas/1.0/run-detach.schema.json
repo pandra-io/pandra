@@ -1,0 +1,198 @@
+{
+  "$defs": {
+    "Backend": {
+      "description": "Where a run's harness runs: on the host as the user, or in a microVM of the run's own.",
+      "oneOf": [
+        {
+          "const": "host",
+          "description": "On the host, as the user.",
+          "type": "string"
+        },
+        {
+          "const": "vm",
+          "description": "In a Linux microVM.",
+          "type": "string"
+        }
+      ]
+    },
+    "HarnessKind": {
+      "description": "The harnesses Pandra can run.",
+      "oneOf": [
+        {
+          "const": "claude-code",
+          "description": "Claude Code.",
+          "type": "string"
+        },
+        {
+          "const": "codex",
+          "description": "Codex.",
+          "type": "string"
+        },
+        {
+          "const": "pi",
+          "description": "Pi.",
+          "type": "string"
+        },
+        {
+          "const": "antigravity",
+          "description": "Antigravity CLI.",
+          "type": "string"
+        }
+      ]
+    },
+    "NetworkPreset": {
+      "description": "The destinations a VM run's rules start from, from the narrowest preset to the widest.",
+      "oneOf": [
+        {
+          "const": "strict",
+          "description": "The model's origin and the login's endpoints.",
+          "type": "string"
+        },
+        {
+          "const": "minimal",
+          "description": "What the agent's own parts need: the model, and its MCP servers and their runners.",
+          "type": "string"
+        },
+        {
+          "const": "balanced",
+          "description": "`minimal` and the common package registries, Debian's mirrors, and code hosts.",
+          "type": "string"
+        },
+        {
+          "const": "open",
+          "description": "Every destination that is not local.",
+          "type": "string"
+        }
+      ]
+    },
+    "SessionNetwork": {
+      "additionalProperties": false,
+      "description": "The network of a VM run as its start reports it: the preset and how many destinations its\nrules list.",
+      "properties": {
+        "destinations": {
+          "description": "How many destinations the rules list.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "preset": {
+          "$ref": "#/$defs/NetworkPreset",
+          "description": "The preset the rules start from."
+        }
+      },
+      "required": [
+        "destinations",
+        "preset"
+      ],
+      "type": "object"
+    },
+    "SessionStarted": {
+      "additionalProperties": false,
+      "description": "The session a run works on, reported once it exists and before the harness starts.",
+      "properties": {
+        "agent": {
+          "description": "The agent's identity, as `pandra ps` shows it.",
+          "type": "string"
+        },
+        "backend": {
+          "$ref": "#/$defs/Backend",
+          "default": "host",
+          "description": "Where the harness runs: `host`, or `vm` in a VM of the run's own."
+        },
+        "harness": {
+          "$ref": "#/$defs/HarnessKind",
+          "description": "The harness."
+        },
+        "name": {
+          "description": "The name given with `--name`, or `null`.",
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_.-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "network": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SessionNetwork"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The network of a VM run; `null` on the host."
+        },
+        "package_digest": {
+          "description": "The digest of the package the session runs.",
+          "type": "string"
+        },
+        "run_id": {
+          "default": null,
+          "description": "The ID of the run that emits the event, which `pandra session inspect --run` takes; `null`\nonly in a quest's `session` line that an earlier Pandra kept.",
+          "pattern": "^[0-9a-f]{32}$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "session_id": {
+          "description": "The session's full ID.",
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "workspace": {
+          "description": "The absolute path of the workspace.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "agent",
+        "backend",
+        "harness",
+        "name",
+        "network",
+        "package_digest",
+        "run_id",
+        "session_id",
+        "workspace"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "What `pandra run`, `pandra resume`, and `pandra guild run` print with `--detach --json` once\nthe run has detached.",
+  "examples": [
+    {
+      "schema_version": "1.0",
+      "session": {
+        "agent": "ghcr.io/acme/reviewer",
+        "backend": "host",
+        "harness": "claude-code",
+        "name": null,
+        "network": null,
+        "package_digest": "sha256:4f2a9c1e7b3d5a6f8e0c1b2a3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f67",
+        "run_id": "4b1d0e9a2c7f5b6e8d3c1a0f9e8d7c6b",
+        "session_id": "9f2c4e1a7b3d5c6e8f90a1b2c3d4e5f6",
+        "workspace": "/home/me/project"
+      }
+    }
+  ],
+  "properties": {
+    "schema_version": {
+      "description": "The `MAJOR.MINOR` version of the JSON output.",
+      "type": "string"
+    },
+    "session": {
+      "$ref": "#/$defs/SessionStarted",
+      "description": "The session the detached run works on, with the fields of the `session` event."
+    }
+  },
+  "required": [
+    "schema_version",
+    "session"
+  ],
+  "title": "DetachedRunDocument",
+  "type": "object"
+}

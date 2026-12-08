@@ -1,0 +1,66 @@
+{
+  "$defs": {
+    "QuestStarted": {
+      "additionalProperties": false,
+      "description": "A quest that has its ID: the fields of its `quest` event.",
+      "properties": {
+        "attempt": {
+          "description": "The attempt of that ID, from 1.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "id": {
+          "description": "The ID of this carrying-out of the quest.",
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "name": {
+          "description": "The quest's name.",
+          "type": "string"
+        },
+        "workspace": {
+          "description": "The full path of the directory every step works in.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "attempt",
+        "id",
+        "name",
+        "workspace"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "What `pandra quest run --detach --json` prints once the quest has detached.",
+  "examples": [
+    {
+      "quest": {
+        "attempt": 1,
+        "id": "7d3e01a2b3c4d5e6f708192a3b4c5d6e",
+        "name": "change",
+        "workspace": "/home/me/.local/share/pandra/workspaces/7d3e01a2b3c4"
+      },
+      "schema_version": "1.0"
+    }
+  ],
+  "properties": {
+    "quest": {
+      "$ref": "#/$defs/QuestStarted",
+      "description": "The detached quest, with the fields of the `quest` event."
+    },
+    "schema_version": {
+      "description": "The `MAJOR.MINOR` version of the JSON output.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "quest",
+    "schema_version"
+  ],
+  "title": "DetachedQuestDocument",
+  "type": "object"
+}

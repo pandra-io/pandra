@@ -1,0 +1,437 @@
+{
+  "$defs": {
+    "GuildSessionEntry": {
+      "additionalProperties": false,
+      "description": "A session of the guild: the fields of a `pandra ps --json` entry, with the member and the\nquest the session recorded.",
+      "properties": {
+        "agent": {
+          "description": "The agent's identity.",
+          "type": "string"
+        },
+        "created_at": {
+          "description": "When the session was created.",
+          "format": "date-time",
+          "type": "string"
+        },
+        "harness": {
+          "$ref": "#/$defs/HarnessKind",
+          "description": "The harness."
+        },
+        "last_run_outcome": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Outcome"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How the session's last run ended, or `null` while it runs or when it never ended."
+        },
+        "member": {
+          "description": "The member whose run created the session.",
+          "type": "string"
+        },
+        "name": {
+          "description": "The name given with `--name`, or `null`.",
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_.-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "package_digest": {
+          "description": "The digest of the package the session runs.",
+          "type": "string"
+        },
+        "quest": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QuestLabel"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The quest and step the session carried out; `null` for a session of `guild run`."
+        },
+        "session_id": {
+          "description": "The session's full ID.",
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/SessionState",
+          "description": "Where the session is in its life."
+        },
+        "updated_at": {
+          "description": "When it was last active.",
+          "format": "date-time",
+          "type": "string"
+        },
+        "workspace": {
+          "description": "The absolute path of the workspace.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "agent",
+        "created_at",
+        "harness",
+        "last_run_outcome",
+        "member",
+        "name",
+        "package_digest",
+        "quest",
+        "session_id",
+        "state",
+        "updated_at",
+        "workspace"
+      ],
+      "type": "object"
+    },
+    "HarnessKind": {
+      "description": "The harnesses Pandra can run.",
+      "oneOf": [
+        {
+          "const": "claude-code",
+          "description": "Claude Code.",
+          "type": "string"
+        },
+        {
+          "const": "codex",
+          "description": "Codex.",
+          "type": "string"
+        },
+        {
+          "const": "pi",
+          "description": "Pi.",
+          "type": "string"
+        },
+        {
+          "const": "antigravity",
+          "description": "Antigravity CLI.",
+          "type": "string"
+        }
+      ]
+    },
+    "Issue": {
+      "additionalProperties": false,
+      "description": "A problem found while running a command, or a warning that does not stop it.",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/IssueCode",
+          "description": "A stable identifier of the problem."
+        },
+        "details": {
+          "additionalProperties": true,
+          "description": "An object with data that belongs to the code, or `null`.",
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "message": {
+          "description": "What is wrong, for people.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "details",
+        "message"
+      ],
+      "type": "object"
+    },
+    "IssueCode": {
+      "description": "Stable identifiers of issues. Variants arrive with the commands that report them.",
+      "enum": [
+        "key_unknown",
+        "key_missing",
+        "value_invalid",
+        "skill_duplicate",
+        "skill_name_mismatch",
+        "plugin_name_mismatch",
+        "excluded_not_found",
+        "namespace_duplicate",
+        "lockfile_entry_missing",
+        "lockfile_entry_unused",
+        "lockfile_entry_changed",
+        "lockfile_version_older",
+        "license_file_skipped",
+        "provenance_omitted",
+        "package_not_approved",
+        "configuration_unreadable",
+        "session_not_found",
+        "session_ambiguous",
+        "session_busy",
+        "quest_busy",
+        "session_name_taken",
+        "workspace_protected",
+        "record_invalid",
+        "store_corrupt",
+        "conversation_record_missing",
+        "log_entries_skipped",
+        "log_tail_shortened",
+        "log_record_cut",
+        "package_kept",
+        "name_shared",
+        "quest_kept",
+        "workspace_kept",
+        "io_error",
+        "quest_list_incomplete",
+        "workspace_not_found",
+        "workspace_not_directory",
+        "workspace_inside_data_dir",
+        "worktree_unavailable",
+        "worktree_branch_exists",
+        "parent_run_not_found",
+        "harness_sandboxed",
+        "nesting_depth_exceeded",
+        "not_supported_yet",
+        "harness_not_found",
+        "harness_ambiguous",
+        "shell_not_found",
+        "harness_version_not_installed",
+        "harness_path_missing",
+        "harness_version_unsupported",
+        "harness_version_unknown",
+        "env_missing",
+        "env_reserved",
+        "bypass_requires_non_root",
+        "prompt_missing",
+        "prompt_invalid",
+        "prompt_input_invalid",
+        "prompt_is_command",
+        "harness_args_overlap",
+        "output_schema_invalid",
+        "output_schema_unsupported",
+        "provider_unsupported",
+        "permission_denied",
+        "background_work_stopped",
+        "ref_ambiguous",
+        "secret_proxy_connection_failed",
+        "secret_proxy_redirected",
+        "configuration_invalid",
+        "target_not_found",
+        "target_harness_mismatch",
+        "instructions_missing",
+        "instructions_undeliverable",
+        "pandra_skill_invalid",
+        "instructions_file_skipped",
+        "workspace_mcp_servers",
+        "workspace_scan_incomplete",
+        "workspace_name_taken",
+        "workspace_names_shared",
+        "preload_skill_not_found",
+        "client_cert_with_proxy",
+        "harness_features_unsupported",
+        "secret_missing",
+        "secret_unreadable",
+        "secret_store_unavailable",
+        "input_missing",
+        "input_invalid",
+        "mcp_method_unsupported",
+        "mcp_value_unsupported",
+        "mcp_value_undeliverable",
+        "mcp_client_server_skipped",
+        "runtime_mcp_not_supported_in_vm",
+        "permission_mode_unavailable",
+        "hook_event_unsupported",
+        "runner_missing",
+        "mcp_server_failed",
+        "mcp_server_name_reserved",
+        "mcp_registry_version_deprecated",
+        "mcp_registry_entries_skipped",
+        "mcp_registry_match",
+        "mcp_server_not_allowed",
+        "mcp_server_changed",
+        "mcp_method_unknown",
+        "mcpb_field_dropped",
+        "mcpb_uv_lock_missing",
+        "input_not_secret",
+        "package_changed",
+        "registry_name_differs",
+        "effort_adjusted",
+        "instructions_mode_adjusted",
+        "cache_in_use",
+        "offline_unavailable",
+        "agent_not_found",
+        "lockfile_missing",
+        "lockfile_stale",
+        "lockfile_invalid",
+        "project_not_found",
+        "project_invalid",
+        "messages_not_read",
+        "vm_asset_missing",
+        "backend_unsupported",
+        "vm_entitlement_missing",
+        "vm_workspace_too_broad",
+        "vm_server_unsupported",
+        "destination_refused",
+        "vm_quest_unsupported",
+        "placeholder_misplaced",
+        "vm_login_expired",
+        "vm_login_unsupported",
+        "harness_login_unused",
+        "harness_login_in_session"
+      ],
+      "type": "string"
+    },
+    "Outcome": {
+      "description": "How a run ended.",
+      "oneOf": [
+        {
+          "const": "completed",
+          "description": "The harness finished the work.",
+          "type": "string"
+        },
+        {
+          "const": "failed",
+          "description": "The harness or Pandra failed.",
+          "type": "string"
+        },
+        {
+          "const": "interrupted",
+          "description": "The run was interrupted.",
+          "type": "string"
+        }
+      ]
+    },
+    "QuestLabel": {
+      "additionalProperties": false,
+      "description": "The quest, its attempt, and the step or check a session works on.",
+      "properties": {
+        "attempt": {
+          "description": "The attempt of that ID, from 1.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "check_of": {
+          "description": "For a check, the step it checks; `null` for a step.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "The ID of the quest's carrying-out.",
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "name": {
+          "description": "The quest's name in the guild file.",
+          "type": "string"
+        },
+        "step": {
+          "description": "The step's name, or for a check the check's name.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "attempt",
+        "check_of",
+        "id",
+        "name",
+        "step"
+      ],
+      "type": "object"
+    },
+    "SessionState": {
+      "description": "Where a session is in its life.",
+      "oneOf": [
+        {
+          "const": "creating",
+          "description": "The record exists and the first run is starting.",
+          "type": "string"
+        },
+        {
+          "const": "active",
+          "description": "A run is working on a prompt.",
+          "type": "string"
+        },
+        {
+          "const": "idle",
+          "description": "No run is working; the session can be resumed.",
+          "type": "string"
+        },
+        {
+          "const": "unavailable",
+          "description": "The session cannot be used, such as when its owner died without a trace.",
+          "type": "string"
+        },
+        {
+          "const": "removing",
+          "description": "The session is being removed.",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "What `pandra guild ps --json` prints.",
+  "examples": [
+    {
+      "guild": "/home/me/app/pandra-guild.toml",
+      "schema_version": "1.0",
+      "sessions": [
+        {
+          "agent": "ghcr.io/acme/reviewer",
+          "created_at": "2026-11-07T06:12:03Z",
+          "harness": "claude-code",
+          "last_run_outcome": "completed",
+          "member": "checker",
+          "name": null,
+          "package_digest": "sha256:4f2a9c1e7b3d5a6f8e0c1b2a3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f67",
+          "quest": {
+            "attempt": 1,
+            "check_of": "implement",
+            "id": "7d3e01a2b3c4d5e6f708192a3b4c5d6e",
+            "name": "change",
+            "step": "style"
+          },
+          "session_id": "9f2c4e1a7b3d5c6e8f90a1b2c3d4e5f6",
+          "state": "idle",
+          "updated_at": "2026-11-07T06:14:41Z",
+          "workspace": "/home/me/project"
+        }
+      ],
+      "warnings": []
+    }
+  ],
+  "properties": {
+    "guild": {
+      "description": "The absolute path of the guild file.",
+      "type": "string"
+    },
+    "schema_version": {
+      "description": "The `MAJOR.MINOR` version of the JSON output.",
+      "type": "string"
+    },
+    "sessions": {
+      "description": "The sessions runs of the guild created, the most recently active first.",
+      "items": {
+        "$ref": "#/$defs/GuildSessionEntry"
+      },
+      "type": "array"
+    },
+    "warnings": {
+      "description": "Problems that do not stop the command.",
+      "items": {
+        "$ref": "#/$defs/Issue"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "guild",
+    "schema_version",
+    "sessions",
+    "warnings"
+  ],
+  "title": "GuildPsDocument",
+  "type": "object"
+}
