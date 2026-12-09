@@ -8,7 +8,7 @@ Supported platforms:
 - Linux (x86_64 and arm64), including Alpine and distroless containers
 - Windows under WSL2 using the Linux binary
 
-Pandra is a single binary. Git 2.17 or later is needed only to fetch Git sources, build inside a Git repository, or run with `--worktree`.
+Pandra is a single binary. Git 2.17 or later is needed to fetch Git sources, build inside a Git repository, or run with `--worktree`.
 
 The optional microVM backend requires macOS 13 or later on Apple Silicon.
 
@@ -18,9 +18,7 @@ The optional microVM backend requires macOS 13 or later on Apple Silicon.
 curl -fsSL https://pandra.io/install.sh | sh
 ```
 
-The install script downloads the binary for your platform, verifies its SHA-256 checksum, and installs `pandra` into `~/.local/bin` without `sudo`.
-
-To install elsewhere, set `PANDRA_INSTALL_DIR` to the desired path.
+Pandra will be installed into `~/.local/bin`. To install elsewhere, set `PANDRA_INSTALL_DIR` to the desired path.
 
 To pin a specific release in CI, add the version in the path: `https://pandra.io/$VERSION/install.sh`, with `$VERSION` replaced by the version you want to pin.
 
@@ -41,9 +39,7 @@ On macOS or Linux with [Homebrew](https://brew.sh):
 brew install pandra-io/tap/pandra
 ```
 
-The Homebrew cask installs the same binary as the install script, checked against the release's SHA-256 checksum.
-
-## Install in your coding agent
+## Agent setup
 
 Pandra ships with a skill that helps your coding agent use it:
 
