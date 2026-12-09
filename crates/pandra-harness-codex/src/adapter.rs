@@ -13,11 +13,11 @@ use pandra_harness::{
     Adapter, ArgValue, Capabilities, Codec, ConversationStart, FileRole, FileSet, ForeignSkillDirs,
     GuestLogin, GuestLoginInput, GuestLoginUnsupported, HarnessVersion, HomeEntry, HomeFiles,
     HomeUpdate, HostFile, INSTRUCTIONS_MD, InstructionFiles, Launch, LaunchArg, LaunchDescription,
-    LaunchError, LaunchInput, LaunchPlace, LinkTarget, OwnedArg, PandraOption, PandraSetting,
-    Preparation, PrepareError, PrepareInput, RecordEntry, RoleRef, RootRule, SignIn, SignInMethod,
-    SignInProvider, SkillDirs, StructuredAnswers, Unreadable, VersionError, VersionPolicy,
-    delivered_hooks, environment_identity, generation_link, insert_instructions,
-    non_empty_host_value, plugin_links, prepare_hooks,
+    LaunchError, LaunchInput, LaunchPlace, LinkTarget, ModelList, ModelQuery, OwnedArg,
+    PandraOption, PandraSetting, Preparation, PrepareError, PrepareInput, RecordEntry, RoleRef,
+    RootRule, SignIn, SignInMethod, SignInProvider, SkillDirs, StructuredAnswers, Unreadable,
+    VersionError, VersionPolicy, delivered_hooks, environment_identity, generation_link,
+    insert_instructions, non_empty_host_value, plugin_links, prepare_hooks,
 };
 use pandra_package::HookEvent;
 use pandra_protocol::{
@@ -31,6 +31,7 @@ use crate::config::{self, ACCOUNT_CONNECTORS, ACCOUNT_PLUGINS, LOGIN_SHELL, PROV
 use crate::guest_login;
 use crate::hooks;
 use crate::mcp;
+use crate::protocol;
 use crate::relay::CodexRelay;
 use crate::schema;
 
@@ -613,6 +614,17 @@ impl Adapter for Codex {
             settings: identity,
             generation,
             home,
+        })
+    }
+
+    /// `codex app-server` in `home`, asked `model/list` once.
+    fn models(&self, home: &Path) -> ModelList {
+        ModelList::Query(ModelQuery {
+            args: vec!["app-server".into()],
+            env: vec![(CODEX_HOME.to_owned(), home.as_os_str().to_owned())],
+            input: protocol::model_list_input(),
+            answered: protocol::model_list_answered,
+            parse: protocol::parse_model_list,
         })
     }
 

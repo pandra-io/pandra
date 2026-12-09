@@ -5,7 +5,7 @@
 #[cfg(test)]
 mod tests;
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::str::FromStr as _;
 use std::sync::Arc;
 
@@ -71,6 +71,8 @@ struct Listing {
     proposed: Vec<(HarnessKind, String)>,
     /// The warnings of the listings, such as a pin that names no installation, each its lines.
     warnings: Vec<ErrorView>,
+    /// This machine's platform, such as `darwin-arm64`, or `unknown` where Pandra cannot tell it.
+    platform: String,
 }
 
 /// The Harnesses section.
@@ -105,7 +107,7 @@ impl Harnesses {
         let mut tones = Vec::new();
         let mut kept_starts = Vec::new();
         for row in &listing.shown {
-            let (cells, tone, kept) = row_cells(row, self.mode);
+            let (cells, tone, kept) = row_cells(row, &listing.shown, self.mode, &listing.platform);
             tones.push(row_tones(cells.len(), tone));
             rows.push(cells);
             kept_starts.push(kept);
@@ -537,52 +539,84 @@ fn version_text(entry: Option<&HarnessEntry>) -> String {
     }
 }
 
-/// A row's cells in `mode`, escaped, and its state's tone: the harness, ` *` after it on the row a
-/// run of `defaults.target` uses, its version in the half and full modes, its source in the full
-/// mode, then its state, which is its source for an installation neither in use nor pinned. In
-/// the normal mode such a row's version follows the harness in its first cell, and the columns of
-/// the first cell that a cut keeps whole are those of the harness and a space, so that a cut takes
-/// the version's start and leaves the harness, the version's last digits, and the source in sight.
-fn row_cells(row: &HarnessRow, mode: ScreenMode) -> (Vec<String>, Tone, usize) {
+/// A row's cells in `mode`, escaped, its state's tone, and the columns of its first cell that are
+/// the harness's name and a space. The first cell is the harness, ` *` after it on the row a run
+/// of `defaults.target` uses, then another platform's name in the normal and the half mode, and
+/// in the normal mode what tells the row from the others of its harness and platform ([`mark`]).
+/// The half and the full mode add the version and the source, and the full mode the platform,
+/// `platform` for this machine's installations, between them. The last cell is the state.
+fn row_cells(
+    row: &HarnessRow,
+    rows: &[HarnessRow],
+    mode: ScreenMode,
+    platform: &str,
+) -> (Vec<String>, Tone, usize) {
     let entry = row.installed.as_ref();
-    let mark = if row.marked { " *" } else { "" };
-    let mut cells = vec![format!("{}{mark}", row.kind)];
-    let mut kept = 0;
-    // Two installations from one source differ only in their versions, which the normal mode's
-    // set has no column for.
-    if mode == ScreenMode::Normal
-        && let Some(entry) = entry.filter(|entry| {
-            entry.platform.is_none() && entry.in_use == InUse::No && entry.support.supported
-        })
+    let star = if row.marked { " *" } else { "" };
+    let mut first = vec![format!("{}{star}", row.kind)];
+    let kept = crate::text::width(&first[0]) + 1;
+    // The full mode's Platform column names another platform's installation, unless this
+    // machine's platform has the same name, such as a guest's build on a Linux ARM64 host.
+    if let Some(other) = row.platform()
+        && (mode != ScreenMode::Full || other == platform)
     {
-        kept = crate::text::width(&cells[0]) + 1;
-        cells[0] = format!("{} {}", cells[0], version_text(Some(entry)));
+        first.push(cell(other));
     }
+    if mode == ScreenMode::Normal {
+        first.extend(mark(row, rows));
+    }
+    let mut cells = vec![first.join(" ")];
     if mode != ScreenMode::Normal {
         // `unknown` for an installation whose version cannot be read, as `harness list` says.
         cells.push(entry.map_or_else(String::new, |entry| version_text(Some(entry))));
     }
     if mode == ScreenMode::Full {
+        cells.push(entry.map_or_else(String::new, |entry| {
+            entry
+                .platform
+                .as_deref()
+                .map_or_else(|| platform.to_owned(), cell)
+        }));
+    }
+    if mode != ScreenMode::Normal {
         cells.push(entry.map_or_else(String::new, |entry| source_name(entry.source).to_owned()));
     }
     let (state, tone) = match entry {
-        None => ("not installed".to_owned(), Tone::Waiting),
-        // Runs on this machine never use another platform's installation, so its platform is
-        // all its state says.
-        Some(HarnessEntry {
-            platform: Some(platform),
-            ..
-        }) => (cell(platform), Tone::Plain),
+        None => ("not installed", Tone::Waiting),
         Some(entry) => match entry.in_use {
-            InUse::Yes => ("in use".to_owned(), Tone::Ready),
-            InUse::Pinned => ("pinned".to_owned(), Tone::Ready),
-            InUse::No if !entry.support.supported => ("not supported".to_owned(), Tone::Failed),
-            // Its source, so that every row of one harness differs in every mode.
-            InUse::No => (source_name(entry.source).to_owned(), Tone::Plain),
+            InUse::Yes => ("in use", Tone::Ready),
+            InUse::Pinned => ("pinned", Tone::Ready),
+            InUse::No if !entry.support.supported => ("not supported", Tone::Failed),
+            InUse::No => ("", Tone::Plain),
         },
     };
-    cells.push(state);
+    cells.push(state.to_owned());
     (cells, tone, kept)
+}
+
+/// What tells the installation of `row` from the others of its harness and its platform among
+/// `rows`: its source when another of them has another source, its version when another has the
+/// same source, both when both hold, and nothing for the only one.
+fn mark(row: &HarnessRow, rows: &[HarnessRow]) -> Vec<String> {
+    let Some(entry) = row.installed.as_ref() else {
+        return Vec::new();
+    };
+    // The row's own installation is one of `same`.
+    let (same, other): (Vec<InstallationSource>, Vec<InstallationSource>) = rows
+        .iter()
+        .filter(|other| other.kind == row.kind)
+        .filter_map(|other| other.installed.as_ref())
+        .filter(|other| other.platform == entry.platform)
+        .map(|other| other.source)
+        .partition(|&source| source == entry.source);
+    let mut mark = Vec::new();
+    if !other.is_empty() {
+        mark.push(source_name(entry.source).to_owned());
+    }
+    if same.len() > 1 {
+        mark.push(version_text(Some(entry)));
+    }
+    mark
 }
 
 /// ` (PLATFORM)` after the version of another platform's installation, as `harness install`
@@ -748,6 +782,10 @@ async fn listing(cx: &pandra_ops::Context) -> Result<Listing, OpError> {
         proposed,
         warnings,
         shown,
+        platform: Platform::detect(Path::new("/")).map_or_else(
+            || "unknown".to_owned(),
+            |platform| platform.label().to_owned(),
+        ),
     })
 }
 

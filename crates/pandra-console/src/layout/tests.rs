@@ -1,6 +1,7 @@
 use ratatui::layout::Rect;
 
-use crate::layout::{Arrangement, ScreenMode, View, arrange, columns, popup};
+use crate::layout::{Arrangement, ScreenMode, View, Zoom, arrange, columns, popup, zoom};
+use crate::panes::Focus;
 use crate::sections::Section;
 
 /// The panels' column, at `x` and `width`, from `heights` down from `y`.
@@ -229,7 +230,7 @@ fn screen_modes_arrange_the_focus() {
         (
             "half, stacked, the main pane",
             (80, 50, ScreenMode::Half, true),
-            (only(2, Rect::new(0, 24, 80, 25)), Rect::new(0, 0, 80, 24)),
+            ([none; 6], Rect::new(0, 0, 80, 49)),
         ),
     ];
     for (row, (width, height, mode, main_focused), (panels, main)) in rows {
@@ -266,5 +267,39 @@ fn columns_follow_the_panels_width() {
     ];
     for ((mode, width), expected) in rows {
         assert_eq!(columns(mode, width), expected, "{mode:?} at {width}");
+    }
+}
+
+#[test]
+fn the_main_pane_zooms_in_two_steps() {
+    use ScreenMode::{Full, Half, Normal};
+    let panel = Focus::Panel(Section::Agents);
+    // Each row: the mode, the focus, then what `+` and `_` give and the keys that change it.
+    let rows = [
+        ("normal, a panel", (Normal, panel), (Half, Normal, Zoom::In)),
+        ("half, a panel", (Half, panel), (Full, Normal, Zoom::InOut)),
+        ("full, a panel", (Full, panel), (Full, Half, Zoom::Out)),
+        (
+            "normal, the main pane",
+            (Normal, Focus::Main),
+            (Half, Normal, Zoom::In),
+        ),
+        (
+            "half, the main pane",
+            (Half, Focus::Main),
+            (Half, Normal, Zoom::Out),
+        ),
+        (
+            "full, the main pane",
+            (Full, Focus::Main),
+            (Full, Normal, Zoom::Out),
+        ),
+    ];
+    for (row, (mode, focus), expected) in rows {
+        assert_eq!(
+            (mode.next(focus), mode.previous(focus), zoom(mode, focus)),
+            expected,
+            "{row}"
+        );
     }
 }

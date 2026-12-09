@@ -57,6 +57,7 @@ async fn a_setup_question_carries_its_framing() {
             question: question.to_owned(),
             refused: None,
             allowance: None,
+            placeholder: None,
         })
     };
     assert_eq!(
@@ -68,6 +69,7 @@ async fn a_setup_question_carries_its_framing() {
                 question: "Which values does it use?".to_owned(),
                 refused: None,
                 allowance: None,
+                placeholder: None,
             }),
             Some(Framing {
                 part: Some(Arc::clone(&part)),
@@ -80,6 +82,7 @@ async fn a_setup_question_carries_its_framing() {
                 question: "Value".to_owned(),
                 refused: None,
                 allowance: None,
+                placeholder: None,
             }),
             token("How do you want to provide it?"),
             token("Where is the value?"),

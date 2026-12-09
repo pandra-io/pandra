@@ -87,10 +87,30 @@ impl App {
         }
         let point = Position::new(event.column, event.row);
         match event.kind {
-            MouseEventKind::Down(MouseButton::Left) => self.press(point),
-            MouseEventKind::ScrollUp => self.turn(point, Wheel::Up).then_some(Outcome::Continue),
-            MouseEventKind::ScrollDown => {
-                self.turn(point, Wheel::Down).then_some(Outcome::Continue)
+            // A press after an event that changed the console since the last frame could land on
+            // a row that frame did not draw there, so it is not taken.
+            MouseEventKind::Down(MouseButton::Left) => {
+                if self.unseen() {
+                    return None;
+                }
+                // A press that changes nothing draws no frame, so it leaves the next press taken.
+                let pressed = self.press(point);
+                if pressed.is_some() {
+                    self.mark_unseen();
+                }
+                pressed
+            }
+            MouseEventKind::ScrollUp | MouseEventKind::ScrollDown => {
+                let wheel = if event.kind == MouseEventKind::ScrollUp {
+                    Wheel::Up
+                } else {
+                    Wheel::Down
+                };
+                let turned = self.turn(point, wheel);
+                if turned {
+                    self.mark_unseen();
+                }
+                turned.then_some(Outcome::Continue)
             }
             _ => None,
         }

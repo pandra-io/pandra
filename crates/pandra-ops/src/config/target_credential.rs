@@ -451,6 +451,7 @@ fn pick_method(
         selection: Selection::One,
         cuttable: vec![0],
         checked: Vec::new(),
+        kept: 0,
     };
     match cx.prompter().ask(&question) {
         Ok(Answer::Selected(picked)) => picked

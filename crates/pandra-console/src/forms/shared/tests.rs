@@ -46,6 +46,15 @@ fn replace(app: &mut App, text: &str) {
     app.key(key(KeyCode::Enter));
 }
 
+/// Types `model` at the `Model` list, through its type row, on which a model the list does not
+/// hold, such as `m1`, puts the cursor.
+fn retype_model(app: &mut App, model: &str) {
+    wait_until(app, |shown| shown.contains("◆ Model"));
+    app.key(key(KeyCode::Enter));
+    wait_until(app, |shown| shown.contains("◆ Model name"));
+    replace(app, model);
+}
+
 /// The console on agent `agent`, selected in the Agents panel.
 fn agent(sandbox: &Sandbox, agent: &str) -> App {
     let mut app = sandbox.app(Coloring::On);
@@ -63,8 +72,7 @@ fn changing_a_shared_target_for_all() {
     open_row(&mut app, "Target");
     settle(&mut app);
     open_row(&mut app, "Model");
-    settle(&mut app);
-    replace(&mut app, "m2");
+    retype_model(&mut app, "m2");
     wait_until(&mut app, |shown| {
         shown.contains("2 agents use work. Change it for all of them, or copy it for a?")
     });
@@ -80,7 +88,7 @@ fn changing_a_shared_target_for_all() {
         "{screen:#?}"
     );
     app.key(key(KeyCode::Enter));
-    settle(&mut app);
+    crate::testing::idle(&mut app);
     assert_eq!(file(&sandbox), TARGETS.replace("\"m1\"", "\"m2\""));
 }
 
@@ -130,8 +138,7 @@ fn a_shared_part_opened_from_its_section_is_changed_for_all() {
     let mut app = sandbox.app(Coloring::On);
     crate::testing::focus_panel(&mut app, crate::sections::Section::Targets);
     open_row(&mut app, "Model");
-    settle(&mut app);
-    replace(&mut app, "m2");
+    retype_model(&mut app, "m2");
     wait_until(&mut app, |shown| {
         shown.contains("The same change from a shell")
     });
@@ -139,7 +146,7 @@ fn a_shared_part_opened_from_its_section_is_changed_for_all() {
     assert!(screen.contains("This change reaches 2 agents"), "{screen}");
     assert!(!screen.contains("Change it for all of them"), "{screen}");
     app.key(key(KeyCode::Enter));
-    settle(&mut app);
+    crate::testing::idle(&mut app);
     assert_eq!(file(&sandbox), TARGETS.replace("\"m1\"", "\"m2\""));
 }
 
@@ -154,8 +161,7 @@ fn a_part_only_its_agent_uses_is_changed_without_asking() {
     open_row(&mut app, "Target");
     settle(&mut app);
     open_row(&mut app, "Model");
-    settle(&mut app);
-    replace(&mut app, "m2");
+    retype_model(&mut app, "m2");
     wait_until(&mut app, |shown| {
         shown.contains("The same change from a shell")
     });
@@ -176,8 +182,7 @@ fn a_target_two_agents_select_is_shared() {
     open_row(&mut app, "Target");
     settle(&mut app);
     open_row(&mut app, "Model");
-    settle(&mut app);
-    replace(&mut app, "m2");
+    retype_model(&mut app, "m2");
     wait_until(&mut app, |shown| {
         shown.contains("2 agents use work. Change it for all of them, or copy it for a?")
     });

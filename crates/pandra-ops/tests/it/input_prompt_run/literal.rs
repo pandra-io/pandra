@@ -29,6 +29,7 @@ fn list(message: &str, cells: &[&str]) -> Question {
         selection: Selection::One,
         cuttable: vec![0],
         checked: vec![0],
+        kept: 0,
     }
 }
 
@@ -52,6 +53,7 @@ fn narrowed(message: &str, cells: &[&str]) -> Question {
         selection: Selection::Narrowed,
         cuttable,
         checked,
+        kept: 0,
     }
 }
 

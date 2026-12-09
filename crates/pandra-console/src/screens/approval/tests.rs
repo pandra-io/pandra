@@ -538,3 +538,14 @@ fn scrolling_moves_the_summary_a_line_a_key() {
     let back = summary(&popup_lines(&mut app, 80, 16));
     assert_eq!(back[..back.len() - 2], top_summary[2..], "{back:#?}");
 }
+
+#[test]
+fn the_pull_question_stands_above_its_field() {
+    // The pop-up's title names the task, so no row of it stands between.
+    let sandbox = Sandbox::new();
+    let mut app = sandbox.app(Coloring::On);
+    app.key(key(KeyCode::Char('p')));
+    wait_until(&mut app, |shown| shown.contains("Reference"));
+    let rows = popup_lines(&mut app, 100, 30);
+    assert_eq!(rows[..2], ["◆ Reference  required", "│ ›"], "{rows:#?}");
+}

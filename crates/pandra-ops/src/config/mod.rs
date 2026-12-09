@@ -13,6 +13,7 @@ pub(crate) mod load;
 pub(crate) mod mcp;
 pub(crate) mod names;
 pub(crate) mod nested;
+pub(crate) mod new_target;
 pub(crate) mod part;
 pub(crate) mod secret;
 pub(crate) mod secret_check;

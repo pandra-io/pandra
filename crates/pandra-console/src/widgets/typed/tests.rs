@@ -207,6 +207,7 @@ fn field_rows_put_the_cursor_on_its_cell() {
             shown: shown.to_owned(),
             style: Style::new(),
             at,
+            placeholder: None,
         };
         let (lines, at) = field.rows(width);
         assert_eq!(

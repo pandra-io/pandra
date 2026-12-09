@@ -11,14 +11,14 @@ use pandra_package::Digest;
 
 use super::mcp::McpForm;
 use super::{Answers, Created, Facts, Field, Kind, NewPart, Row};
-use crate::text::cell;
 use crate::widgets::question::Asked;
 
 /// The row that creates a new part of `part`'s kind.
 fn new_row(part: &NewPart) -> &'static str {
     match part {
-        NewPart::Target => "+ New target",
+        NewPart::Target { .. } => "+ New target",
         NewPart::Secret(_) => "+ New secret",
+        NewPart::Mcp(_) => "+ New MCP configuration",
     }
 }
 
@@ -57,6 +57,7 @@ pub(crate) fn picker(
         .into_iter()
         .collect();
     Field {
+        need: None,
         id: id.to_owned(),
         asked: Asked::Question(Question::Select {
             message,
@@ -65,6 +66,8 @@ pub(crate) fn picker(
             selection: Selection::One,
             cuttable: vec![0],
             checked,
+            // The `+ New` row.
+            kept: 1,
         }),
         rows,
         framing: None,
@@ -89,15 +92,18 @@ pub(crate) struct TargetPicker {
 }
 
 impl Kind for TargetPicker {
-    fn fields(&self, _answers: &Answers, facts: &Facts, created: &Created) -> Vec<Field> {
+    fn fields(&self, _answers: &Answers, facts: &Facts, _created: &Created) -> Vec<Field> {
         // Each target with its harness, as the Targets panel shows it.
         let targets = facts.targets.iter().map(|target| target.to_vec());
         vec![picker(
             "target",
             "Target".to_owned(),
             targets,
-            created.name("target"),
-            NewPart::Target,
+            // A new target is saved by its own walk, which closes the picker.
+            None,
+            NewPart::Target {
+                agent: self.agent.clone(),
+            },
             self.current.as_deref(),
         )]
     }
@@ -119,10 +125,6 @@ impl Kind for TargetPicker {
     }
 }
 
-/// The key of the row that goes on to a new MCP configuration's form, which no configuration's
-/// name can be.
-const NEW_MCP: &str = "\0new";
-
 /// The package an agent's tree shows, which declares its servers: a stored revision by its
 /// digest, or the panel's build of the local project.
 #[derive(Debug, Clone)]
@@ -141,7 +143,7 @@ impl FitSource {
 }
 
 /// The MCP configuration an agent's server uses, chosen from the saved ones that fit the server,
-/// as `config setup` lists them, or a new one, whose form follows the choice.
+/// as `config setup` lists them, or a new one, created in a form of its own.
 pub(crate) struct McpPicker {
     /// The agent, as a command names it.
     pub(crate) agent: String,
@@ -156,43 +158,16 @@ pub(crate) struct McpPicker {
 }
 
 impl Kind for McpPicker {
-    fn fields(&self, answers: &Answers, facts: &Facts, created: &Created) -> Vec<Field> {
-        let mut rows: Vec<Row> = facts
-            .fitting
-            .iter()
-            .map(|name| Row::Pick(name.clone()))
-            .collect();
-        rows.push(Row::Pick(NEW_MCP.to_owned()));
-        let choices = facts
-            .fitting
-            .iter()
-            .cloned()
-            .chain(["+ New MCP configuration".to_owned()])
-            .map(|text| Choice { cells: vec![text] })
-            .collect();
-        let checked = self
-            .current
-            .as_ref()
-            .and_then(|current| facts.fitting.iter().position(|name| name == current))
-            .into_iter()
-            .collect();
-        let mut fields = vec![Field {
-            id: "configuration".to_owned(),
-            asked: Asked::Question(Question::Select {
-                message: format!("MCP server {}\nConfiguration", cell(&self.server)),
-                header: Vec::new(),
-                choices,
-                selection: Selection::One,
-                cuttable: vec![0],
-                checked,
-            }),
-            rows,
-            framing: None,
-        }];
-        if answers.picked("configuration") == Some(NEW_MCP) {
-            fields.extend(self.new.fields(answers, facts, created));
-        }
-        fields
+    fn fields(&self, _answers: &Answers, facts: &Facts, created: &Created) -> Vec<Field> {
+        let saved = facts.fitting.iter().map(|name| vec![name.clone()]);
+        vec![picker(
+            "configuration",
+            "Configuration".to_owned(),
+            saved,
+            created.name("configuration"),
+            NewPart::Mcp(Box::new(self.new.clone())),
+            self.current.as_deref(),
+        )]
     }
 
     fn fitting(&self) -> Option<(FitSource, String)> {
@@ -203,7 +178,8 @@ impl Kind for McpPicker {
 
     fn changes(&self, answers: &Answers) -> Vec<ConfigChange> {
         match answers.picked("configuration") {
-            Some(NEW_MCP) => self.new.changes(answers),
+            // The new configuration's own changes assign it, and its form gives them.
+            Some(name) if name == self.new.name() => Vec::new(),
             Some(name) => vec![ConfigChange::McpUse(McpUseRequest {
                 name: name.to_owned(),
                 agent: self.agent.clone(),

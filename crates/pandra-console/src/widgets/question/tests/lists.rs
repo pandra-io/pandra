@@ -19,7 +19,11 @@ fn plain_rows(questions: &QuestionBox, coloring: Coloring) -> (Vec<String>, Vec<
     while rows.last().is_some_and(String::is_empty) {
         rows.pop();
     }
-    let first = rows.first().map_or(0, |row| row.chars().count());
+    // The question's own cells, before the dim mark of a field's need.
+    let first = rows
+        .first()
+        .and_then(|row| row.split("  ").next())
+        .map_or(0, |question| question.chars().count());
     let cyan = (0..first)
         .map(|x| {
             let cell = &buffer[(u16::try_from(x).expect("a column"), 0)];
@@ -75,7 +79,7 @@ fn a_list_is_numbered_under_its_question() {
             "a text field",
             text_field("Secret name", TextCheck::Any),
             Coloring::On,
-            &["◆ Secret name", "│ ›", "└"],
+            &["◆ Secret name  optional", "│ › unset", "└"],
         ),
         (
             "a list with color off",
@@ -198,6 +202,7 @@ fn a_picker_row_dims_the_cells_after_its_name() {
             selection: Selection::One,
             cuttable: Vec::new(),
             checked: Vec::new(),
+            kept: 0,
         }),
         Escape::GoesBack,
     );
@@ -222,4 +227,31 @@ fn a_picker_row_dims_the_cells_after_its_name() {
         [dim("work"), dim("claude-code"), dim("opus")],
         [false, true, true]
     );
+}
+
+#[test]
+fn a_filter_keeps_only_the_marked_row() {
+    use pandra_ops::{Choice, Question};
+    let mut questions = asking(
+        Asked::Question(Question::Select {
+            message: "Secret".to_owned(),
+            header: Vec::new(),
+            choices: ["+ fast", "slow", "+ New secret"]
+                .iter()
+                .map(|cell| Choice {
+                    cells: vec![(*cell).to_owned()],
+                })
+                .collect(),
+            selection: Selection::One,
+            cuttable: Vec::new(),
+            checked: Vec::new(),
+            kept: 1,
+        }),
+        Escape::Cancels,
+    );
+    for c in ['/', 'z', 'z'] {
+        questions.handle(crate::testing::key(KeyCode::Char(c)));
+    }
+    let (rows, _) = plain_rows(&questions, Coloring::On);
+    assert_eq!(rows, ["◆ Secret", "│ › 1. + New secret", "└"]);
 }

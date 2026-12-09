@@ -21,7 +21,7 @@ mod terminal;
 pub use {
     attach::launch_attached,
     bridge::{bind_bridge, serve_bridge},
-    capture::{CaptureSpec, Captured, capture, capture_bounded},
+    capture::{CaptureSpec, Captured, Until, capture, capture_bounded, capture_until},
     env::{EnvPlan, Nested, RunAgent, child_env},
     json::apply_json_keys,
     launch::{

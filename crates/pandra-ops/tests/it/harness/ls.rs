@@ -169,15 +169,30 @@ async fn ls_lists_a_path_setting_as_in_use() {
 
 #[tokio::test]
 async fn ls_reports_unreadable_versions() {
-    let f = Fixture::new(vec![]);
-    script(&f.temp.path().join("bin"), "2.1.285 (Claude Code)", 1);
-    let document = harness_ls(&f.online()).await.expect("ls");
-    let entry = &document.harnesses[0];
-    assert_eq!(entry.version, None);
-    assert_eq!(
-        (entry.support.supported, entry.support.reason),
-        (false, Some(SupportReason::VersionUnknown))
-    );
+    // Each row: the `claude` program's body, which prints a version it supports.
+    let rows = [
+        ("fails", "echo '2.1.285 (Claude Code)'\nexit 1\n"),
+        // The version, then 2,000 lines of 40 bytes, more than the 64 KiB a probe reads, and a
+        // clean exit; the script's `PATH` holds no tools, so it uses builtins alone.
+        (
+            "too_long",
+            "echo '2.1.285 (Claude Code)'\ni=0\nwhile [ $i -lt 2000 ]; do echo 'padding padding padding padding padding'; i=$((i+1)); done\nexit 0\n",
+        ),
+    ];
+    for (name, body) in rows {
+        let f = Fixture::new(vec![]);
+        let path = f.temp.path().join("bin/claude");
+        fs::write(&path, format!("#!/bin/sh\n{body}")).expect("write");
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).expect("chmod");
+        let document = harness_ls(&f.online()).await.expect("ls");
+        let entry = &document.harnesses[0];
+        assert_eq!(entry.version, None, "{name}");
+        assert_eq!(
+            (entry.support.supported, entry.support.reason),
+            (false, Some(SupportReason::VersionUnknown)),
+            "{name}"
+        );
+    }
 }
 
 #[tokio::test]

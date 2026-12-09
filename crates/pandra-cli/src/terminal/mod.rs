@@ -114,6 +114,7 @@ impl TerminalPrompter {
         choices: &[Choice],
         selection: Selection,
         checked: &[usize],
+        kept: usize,
     ) -> Result<Answer, PromptError> {
         let (columns, rows) = terminal_size();
         let mut lines = shell_lines(message);
@@ -130,7 +131,7 @@ impl TerminalPrompter {
         let message_rows = message_block(&question_line, selection, escape, columns).len();
         let query_rows = usize::from(selection == Selection::Narrowed);
         let visible = rows.saturating_sub(message_rows + query_rows + HEADING_ROWS);
-        let mut picker = Picker::asking(choices, selection, checked, visible);
+        let mut picker = Picker::asking(choices, selection, checked, kept, visible);
         let mut decoder = if selection == Selection::Narrowed {
             KeyDecoder::new(Mode::Narrowed)
         } else {
@@ -380,8 +381,9 @@ impl TerminalPrompter {
                 choices,
                 selection,
                 checked,
+                kept,
                 ..
-            } => self.select(question, message, choices, *selection, checked),
+            } => self.select(question, message, choices, *selection, checked, *kept),
         }
     }
 }

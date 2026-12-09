@@ -170,6 +170,7 @@ fn a_variable_takes_a_value_or_a_secret() {
                 identity: "notifier".to_owned(),
                 var: "SLACK_CHANNEL".to_owned(),
                 secret: false,
+                hint: None,
             },
         );
         choose(&mut app, row);
@@ -214,6 +215,7 @@ fn a_secret_whose_picker_was_left_behind_is_not_saved() {
             identity: "notifier".to_owned(),
             var: "SLACK_CHANNEL".to_owned(),
             secret: false,
+            hint: None,
         },
     );
     choose(&mut app, "Use a secret");
@@ -252,6 +254,7 @@ fn two_new_secrets_of_one_list_take_different_names() {
             identity: "notifier".to_owned(),
             var: "SLACK_CHANNEL".to_owned(),
             secret: true,
+            hint: None,
         },
     );
     choose(&mut app, "+ New secret");
@@ -604,7 +607,7 @@ fn a_secret_inputs_questions_show_its_hint() {
             &[
                 "◇ How is it sent?",
                 "│ Another template",
-                "◆ Template, with {} for the value",
+                "◆ Template, with {} for the value  required",
             ]
         ]
         .concat()

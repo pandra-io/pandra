@@ -241,6 +241,7 @@ fn ask_method(
         selection: Selection::One,
         cuttable: vec![1],
         checked: Vec::new(),
+        kept: 0,
     })?;
     let picked = match answer {
         Answer::Selected(indices) => indices.first().and_then(|index| supported.get(*index)),

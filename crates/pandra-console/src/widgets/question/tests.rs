@@ -12,6 +12,7 @@ use crate::widgets::typed::Typed;
 mod cursor;
 mod framing;
 mod lists;
+mod need;
 mod zones;
 
 /// A list of one choice with `rows`, asked with `message`.
@@ -28,7 +29,17 @@ fn list(message: &str, rows: &[&str]) -> Asked {
         selection: Selection::One,
         cuttable: Vec::new(),
         checked: Vec::new(),
+        kept: 0,
     })
+}
+
+/// A list of `rows` asked with `message`, whose last row leads to another question.
+fn list_with_new(message: &str, rows: &[&str]) -> Asked {
+    let mut asked = list(message, rows);
+    if let Asked::Question(Question::Select { kept, .. }) = &mut asked {
+        *kept = 1;
+    }
+    asked
 }
 
 /// A typed answer with `check`, asked with `message`.
@@ -163,7 +174,7 @@ fn a_list_draws_its_rows_and_the_cursor() {
 
 #[test]
 fn a_hidden_field_never_draws_what_is_typed() {
-    const CANARY: &str = "zqx7";
+    const CANARY: &str = "zkx7";
     let mut questions = asking(Asked::Secret("Paste it".to_owned()), Escape::GoesBack);
     assert!(typed(&mut questions, CANARY).is_none());
     let while_typed = shown(&questions).concat();
@@ -191,7 +202,7 @@ fn a_refused_text_shows_its_reason() {
     assert_eq!(
         shown(&questions),
         [
-            "◆ Variable name",
+            "◆ Variable name  required",
             "│ › 1abc",
             "│ \"1abc\" is not a variable name: use letters, digits, and _, not starting with a digit",
             "└",
@@ -335,6 +346,7 @@ fn list_of(selection: Selection, rows: &[&str]) -> Asked {
         selection,
         cuttable,
         checked,
+        kept: 0,
     })
 }
 
@@ -403,7 +415,10 @@ fn clear() -> KeyEvent {
 #[test]
 fn a_default_is_text_in_the_field() {
     let mut questions = defaulted(Some("claude-code"), TextCheck::Any);
-    assert_eq!(shown(&questions), ["◆ Target name", "│ › claude-code", "└"]);
+    assert_eq!(
+        shown(&questions),
+        ["◆ Target name  required", "│ › claude-code", "└"]
+    );
     // The default is the field's text, in the answer's style, never a dim placeholder.
     let buffer = drawn(&questions, (120, 24), Rect::new(0, 0, 120, 24));
     assert_eq!(
@@ -423,7 +438,7 @@ fn a_default_is_text_in_the_field() {
     assert!(questions.handle(key(KeyCode::Enter)).is_none(), "refused");
     assert_eq!(
         shown(&questions),
-        ["◆ Target name", "│ ›", "│ Type a value", "└"]
+        ["◆ Target name  required", "│ ›", "│ Type a value", "└"]
     );
     let answered = typed(&mut questions, "x").or_else(|| questions.handle(key(KeyCode::Enter)));
     assert!(
@@ -446,11 +461,14 @@ fn an_empty_field_without_a_default_reaches_its_check() {
 fn a_hidden_field_shows_a_star_per_character() {
     let mut questions = asking(Asked::Secret("Paste it".to_owned()), Escape::GoesBack);
     typed(&mut questions, "aéc");
-    assert_eq!(shown(&questions), ["◆ Paste it (hidden)", "│ › ***", "└"]);
+    assert_eq!(
+        shown(&questions),
+        ["◆ Paste it (hidden)  required", "│ › ***", "└"]
+    );
     questions.paste("vwxyz");
     assert_eq!(
         shown(&questions),
-        ["◆ Paste it (hidden)", "│ › ********", "└"]
+        ["◆ Paste it (hidden)  required", "│ › ********", "└"]
     );
 }
 
@@ -463,7 +481,7 @@ fn a_wrapped_line_keeps_each_grapheme_whole() {
     // The mark and 20 letters leave the emoji 2 of the 24 columns; a wide grapheme's second cell
     // reads as a space.
     let shown = lines(&drawn(&questions, (24, 24), Rect::new(0, 0, 24, 24)));
-    assert_eq!(shown[..2], ["◆ abcdefghijklmnopqrst👍🏽", "│ f"]);
+    assert_eq!(shown[..2], ["◆ abcdefghijklmnopqrst👍🏽", "│ f  optional"]);
 }
 
 #[test]
@@ -676,7 +694,7 @@ fn a_word_after_a_long_run_of_spaces_stays_whole() {
 #[test]
 fn slash_narrows_a_list_and_keeps_new() {
     let mut questions = asking(
-        list("Secret", &["alpha", "beta", "+ New secret"]),
+        list_with_new("Secret", &["alpha", "beta", "+ New secret"]),
         Escape::GoesBack,
     );
     questions.handle(key(KeyCode::Char('/')));
@@ -727,7 +745,7 @@ fn clearing_a_list_filter_keeps_the_row_it_selected() {
     // The words typed after `/`, and whether Enter keeps them before ↓ moves and Escape clears.
     let cleared = |typed: &str, kept: bool| {
         let mut questions = asking(
-            list("Secret", &["alpha", "beta", "gamma", "+ New secret"]),
+            list_with_new("Secret", &["alpha", "beta", "gamma", "+ New secret"]),
             Escape::GoesBack,
         );
         questions.handle(key(KeyCode::Char('/')));
@@ -793,6 +811,7 @@ fn a_lists_states_start_at_one_column() {
             selection: Selection::One,
             cuttable: vec![0],
             checked: Vec::new(),
+            kept: 0,
         }),
         Escape::GoesBack,
     );
@@ -823,6 +842,7 @@ fn a_long_name_is_cut_so_the_states_keep_their_column() {
             selection: Selection::One,
             cuttable: vec![0],
             checked: Vec::new(),
+            kept: 0,
         }),
         Escape::GoesBack,
     );

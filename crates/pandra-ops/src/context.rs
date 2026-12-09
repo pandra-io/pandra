@@ -122,6 +122,10 @@ pub struct ContextOptions {
     /// seconds, for tests.
     #[cfg(feature = "failpoints")]
     pub effort_query_wait: Option<Duration>,
+    /// The limit of a harness's listing of its models for a new target, instead of 15 seconds,
+    /// for tests.
+    #[cfg(feature = "failpoints")]
+    pub model_list_wait: Option<Duration>,
     /// The bounds of reads and messages, smaller than the real ones, for tests that check a bound
     /// with little data.
     #[cfg(feature = "failpoints")]
@@ -508,6 +512,12 @@ impl Context {
     #[cfg(feature = "failpoints")]
     pub(crate) fn effort_query_wait(&self) -> Option<Duration> {
         self.options.effort_query_wait
+    }
+
+    /// The limit of a model listing that replaces the production one, for tests.
+    #[cfg(feature = "failpoints")]
+    pub(crate) fn model_list_wait(&self) -> Option<Duration> {
+        self.options.model_list_wait
     }
 
     /// The wait for a dead child's session lock that replaces the production one, for tests.

@@ -11,8 +11,12 @@ use ratatui::text::Line;
 use ratatui::widgets::Paragraph;
 
 use crate::mouse::Click;
+use crate::paging::{Paging, paging};
 use crate::panes::Step;
 use crate::style::Styles;
+
+#[cfg(test)]
+mod tests;
 
 /// The selection and the scroll of rows drawn as lines.
 #[derive(Debug)]
@@ -71,12 +75,7 @@ impl RowView {
             for line in &mut lines[first..=last] {
                 line.style = line.style.patch(styles.selected);
             }
-            top = if last + 1 - first <= page {
-                top.min(first).max((last + 1).saturating_sub(page))
-            } else {
-                // A row taller than the pane keeps the lines in sight within it.
-                top.clamp(first, last + 1 - page)
-            };
+            top = in_sight(top, first, last, page);
         }
         let top = top.min(lines.len().saturating_sub(page));
         self.top.set(top);
@@ -93,20 +92,34 @@ impl RowView {
         rows: usize,
         skipped: impl Fn(usize) -> bool,
     ) -> bool {
-        let (step, times) = match key.code {
-            KeyCode::Up | KeyCode::Char('k') => (Step::Previous, 1),
-            KeyCode::Down | KeyCode::Char('j') => (Step::Next, 1),
-            KeyCode::PageUp => (Step::Previous, self.page.get()),
-            KeyCode::PageDown => (Step::Next, self.page.get()),
-            KeyCode::Home => {
+        let (step, times) = match (paging(key), key.code) {
+            (Some(Paging::Up(amount)), _) => (Step::Previous, amount.rows(self.page.get())),
+            (Some(Paging::Down(amount)), _) => (Step::Next, amount.rows(self.page.get())),
+            (None, KeyCode::Up | KeyCode::Char('k')) => (Step::Previous, 1),
+            (None, KeyCode::Down | KeyCode::Char('j')) => (Step::Next, 1),
+            (None, KeyCode::Home) => {
                 self.selected.set(0);
                 self.top.set(0);
                 return true;
             }
-            // Clamped to the last row and page as it is drawn.
-            KeyCode::End => {
-                self.selected.set(usize::MAX);
-                self.top.set(usize::MAX);
+            (None, KeyCode::End) => {
+                // The last row and page as the next frame draws them, so a key taken before that
+                // frame moves on from them; when the last frame drew no such row, as while the
+                // rows load, the next frame clamps both to the rows it draws.
+                let last = rows.saturating_sub(1);
+                let owners = self.owners.borrow();
+                let first = owners.iter().position(|&row| row == last);
+                let end = owners.iter().rposition(|&row| row == last);
+                let (selected, top) = match (first, end) {
+                    (Some(first), Some(end)) => (
+                        last,
+                        in_sight(usize::MAX, first, end, self.page.get())
+                            .min(owners.len().saturating_sub(self.page.get())),
+                    ),
+                    _ => (usize::MAX, usize::MAX),
+                };
+                self.selected.set(selected);
+                self.top.set(top);
                 return true;
             }
             _ => return false,
@@ -143,7 +156,17 @@ impl RowView {
         match (step, first, last) {
             (Step::Next, _, Some(last)) if last >= top + page => self.top.set(top + 1),
             (Step::Previous, Some(first), _) if first < top => self.top.set(top - 1),
-            _ => self.selected.set(self.moved(step, rows, skipped)),
+            _ => {
+                let to = self.moved(step, rows, skipped);
+                self.selected.set(to);
+                // In sight as the next frame draws it, so the next step of keys taken between two
+                // frames moves on from it.
+                let first = owners.iter().position(|&row| row == to);
+                let last = owners.iter().rposition(|&row| row == to);
+                if let (Some(first), Some(last)) = (first, last) {
+                    self.top.set(in_sight(top, first, last, page));
+                }
+            }
         }
     }
 
@@ -156,5 +179,15 @@ impl RowView {
             Step::Previous => (0..at).rev().find(|&row| !skipped(row)),
         };
         next.unwrap_or(at)
+    }
+}
+
+/// The first line in sight of `page` lines, from `top`, that keeps a row of the lines `first` to
+/// `last` in sight: whole, or a row taller than the page within it.
+fn in_sight(top: usize, first: usize, last: usize, page: usize) -> usize {
+    if last + 1 - first <= page {
+        top.min(first).max((last + 1).saturating_sub(page))
+    } else {
+        top.clamp(first, last + 1 - page)
     }
 }

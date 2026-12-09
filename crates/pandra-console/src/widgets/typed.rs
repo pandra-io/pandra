@@ -138,6 +138,7 @@ impl Typed {
             shown,
             style,
             at,
+            placeholder: None,
         }
     }
 
@@ -218,6 +219,9 @@ pub(crate) struct FieldRow {
     pub(crate) shown: String,
     pub(crate) style: Style,
     pub(crate) at: usize,
+    /// What an empty answer means, shown after the mark while the text is empty, the cursor
+    /// before it.
+    pub(crate) placeholder: Option<Span<'static>>,
 }
 
 impl FieldRow {
@@ -267,6 +271,12 @@ impl FieldRow {
                 Line::from(vec![first, Span::styled(text, self.style)])
             })
             .collect();
+        let rows = match (&self.placeholder, self.shown.is_empty()) {
+            (Some(placeholder), true) => {
+                vec![Line::from(vec![self.mark.clone(), placeholder.clone()])]
+            }
+            _ => rows,
+        };
         (rows, cursor)
     }
 }

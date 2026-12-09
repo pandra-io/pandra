@@ -16,7 +16,7 @@ use ratatui::widgets::{Block, BorderType, Borders, Clear, Padding, Paragraph, Wr
 use unicode_segmentation::UnicodeSegmentation;
 
 use crate::app::CONSOLE_KEYS;
-use crate::layout::{self, ScreenMode};
+use crate::layout::{self, Zoom};
 use crate::screen::KeyHint;
 use crate::style::Styles;
 use crate::text::Naming;
@@ -314,8 +314,8 @@ pub(crate) struct Bottom<'a> {
     pub(crate) back: Back<'a>,
     /// Where ← goes up to from the main pane, a panel's name, when that is not where Escape goes.
     pub(crate) up: Option<&'a str>,
-    /// The screen mode, which decides the zoom hint: whether `+` zooms in and `_` zooms out.
-    pub(crate) mode: ScreenMode,
+    /// Which of `+` and `_` change the screen mode now, which the zoom hint names.
+    pub(crate) zoom: Zoom,
 }
 
 /// Where Escape goes back to, which the bottom line names.
@@ -373,10 +373,10 @@ pub(crate) fn bottom(frame: &mut Frame<'_>, area: Rect, bottom: &Bottom<'_>, sty
     if bottom.console {
         hints.push(Hint::new(Kind::Next, "tab", "next panel"));
         // The keys that change the screen mode now, as one hint.
-        hints.push(match bottom.mode {
-            ScreenMode::Normal => Hint::new(Kind::ZoomIn, "+", "zoom in"),
-            ScreenMode::Half => Hint::new(Kind::ZoomOut, "+/_", "zoom in/out"),
-            ScreenMode::Full => Hint::new(Kind::ZoomOut, "_", "zoom out"),
+        hints.push(match bottom.zoom {
+            Zoom::In => Hint::new(Kind::ZoomIn, "+", "zoom in"),
+            Zoom::InOut => Hint::new(Kind::ZoomOut, "+/_", "zoom in/out"),
+            Zoom::Out => Hint::new(Kind::ZoomOut, "_", "zoom out"),
         });
         // A key the screen lists itself is listed once.
         hints.extend(

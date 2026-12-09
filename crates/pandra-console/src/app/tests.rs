@@ -18,6 +18,8 @@ mod colors;
 mod copy;
 mod links;
 mod modes;
+mod paging;
+mod pop_ups;
 mod questions;
 
 #[test]
@@ -336,7 +338,7 @@ fn only_enter_answers_a_yes_or_no_question() {
             .iter()
             .find_map(|line| line.split_once(FIELD))
             .map(|(_, rest)| rest.split('┃').next().unwrap_or_default().trim().to_owned());
-        assert_eq!(field.as_deref(), Some(""), "{row}: nothing typed yet");
+        assert_eq!(field.as_deref(), Some("unset"), "{row}: nothing typed yet");
         type_text(&mut app, "z");
         app.key(key(KeyCode::Enter));
         settle(&mut app);
@@ -584,50 +586,6 @@ fn progress_that_arrives_while_a_question_waits_is_not_shown() {
 }
 
 #[test]
-fn pushed_screens_open_in_the_middle() {
-    let sandbox = Sandbox::new();
-    sandbox.config("[targets.work]\nharness = \"claude-code\"\n");
-    let mut app = sandbox.app(Coloring::On);
-    focus_panel(&mut app, Section::Targets);
-    app.key(key(KeyCode::Char('n')));
-    settle(&mut app);
-    let frame = lines(&drawn(&mut app, 80, 24));
-    assert!(frame[0].starts_with("┌[0] Settings"), "{frame:?}");
-    let top = frame
-        .iter()
-        .find(|line| line.contains("New target"))
-        .unwrap_or_else(|| panic!("no pop-up: {frame:?}"));
-    let border: Vec<char> = top.chars().collect();
-    assert_eq!((border[1], border[78]), ('┏', '┓'), "{top}");
-    // An operation's question over it is the one pop-up shown.
-    let form = app.stack.last().expect("the form").id;
-    app.act(
-        form,
-        crate::screen::Action::Run(crate::jobs::Job::new(|cx| async move {
-            Ok(format!("{:?}", cx.prompter().ask(&a_name())))
-        })),
-    );
-    wait_until(&mut app, |shown| shown.contains(NAME_ASKED));
-    let frame = lines(&drawn(&mut app, 80, 24));
-    assert!(
-        frame.iter().any(|line| line.contains("Question")),
-        "{frame:?}"
-    );
-    assert!(
-        !frame.iter().any(|line| line.contains("New target")),
-        "{frame:?}"
-    );
-    type_text(&mut app, "z");
-    app.key(key(KeyCode::Enter));
-    settle(&mut app);
-    let frame = lines(&drawn(&mut app, 80, 24));
-    assert!(
-        frame.iter().any(|line| line.contains("New target")),
-        "{frame:?}"
-    );
-}
-
-#[test]
 fn an_open_blockers_pop_up_shows_a_blocker_fixed_elsewhere() {
     let sandbox = Sandbox::new();
     sandbox.config("");
@@ -772,73 +730,6 @@ fn colors_mark_only_the_focus_and_states() {
 }
 
 /// The rows the pop-up of the console drawn on 80 by 24 takes, its border included.
-fn pop_up_rows(app: &mut crate::app::App) -> usize {
-    let frame = lines(&drawn(app, 80, 24));
-    let top = frame.iter().position(|line| line.contains('┏'));
-    let bottom = frame.iter().position(|line| line.contains('┗'));
-    match (top, bottom) {
-        (Some(top), Some(bottom)) => bottom - top + 1,
-        _ => panic!("no pop-up: {frame:#?}"),
-    }
-}
-
-#[test]
-fn a_pop_up_is_as_tall_as_its_lines() {
-    use crate::forms::target::TargetForm;
-    use crate::forms::{Form, FormScreen};
-    use crate::screens::confirm::ConfirmScreen;
-    use crate::screens::message::{ErrorScreen, NoticeScreen};
-
-    let sandbox = Sandbox::new();
-    sandbox.config("");
-    let thirty: Vec<String> = (1..=30).map(|line| format!("line {line:02}")).collect();
-    let rows: [(&str, Box<dyn crate::screen::Screen>, usize); 4] = [
-        (
-            "a notice of three lines",
-            Box::new(NoticeScreen::of(
-                "Notice",
-                vec![crate::text::ErrorView::notice("one\ntwo\nthree")],
-            )),
-            5,
-        ),
-        (
-            "a confirmation of one question",
-            Box::new(ConfirmScreen::new(
-                "Stop".to_owned(),
-                "Stop it?".to_owned(),
-                Box::new(|| crate::testing::ready("stopped")),
-            )),
-            5,
-        ),
-        (
-            "a target form's first question",
-            // Its heading, the title, is left out.
-            Box::new(FormScreen::new("New target", Form::new(TargetForm))),
-            8,
-        ),
-        (
-            "an error of 30 lines",
-            Box::new(ErrorScreen::new(crate::text::ErrorView::notice(
-                &thirty.join("\n"),
-            ))),
-            18,
-        ),
-    ];
-    for (row, screen, height) in rows {
-        let mut app = sandbox.app(Coloring::On);
-        app.push(screen);
-        idle(&mut app);
-        assert_eq!(pop_up_rows(&mut app), height, "{row}");
-        if row == "an error of 30 lines" {
-            for _ in 0..30 {
-                app.key(key(KeyCode::PageDown));
-            }
-            let shown = text(&drawn(&mut app, 80, 24));
-            assert!(shown.contains("line 30"), "{row}: {shown}");
-        }
-    }
-}
-
 #[test]
 fn an_operations_questions_are_titled_by_its_change() {
     let sandbox = crate::testing::notifier(
@@ -882,35 +773,6 @@ fn a_tree_opened_for_another_project_shows_and_acts_on_that_project() {
     assert_eq!(
         app.key(key(KeyCode::Char('d'))),
         Outcome::Handoff(crate::HandoffCommand::DryRun { reference })
-    );
-}
-
-#[test]
-fn a_confirmation_taller_than_its_pop_up_scrolls_to_its_end() {
-    use crate::screens::confirm::ConfirmScreen;
-
-    let sandbox = Sandbox::new();
-    let mut app = sandbox.app(Coloring::On);
-    let question = format!(
-        "Stop the run in {} END?",
-        "/a/rather/long/workspace/path ".repeat(20)
-    );
-    app.push(Box::new(ConfirmScreen::new(
-        "Stop".to_owned(),
-        question,
-        Box::new(|| crate::testing::ready("stopped")),
-    )));
-    idle(&mut app);
-    assert!(
-        !text(&drawn(&mut app, 60, 15)).contains("END?"),
-        "cut by the pop-up"
-    );
-    for _ in 0..20 {
-        app.key(key(KeyCode::PageDown));
-    }
-    assert!(
-        text(&drawn(&mut app, 60, 15)).contains("END?"),
-        "its end, after PgDn"
     );
 }
 

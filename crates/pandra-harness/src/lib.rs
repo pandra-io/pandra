@@ -19,6 +19,7 @@ mod launch;
 mod literal;
 pub mod managed;
 mod mcp;
+mod models;
 mod prepare;
 mod record;
 mod request;
@@ -67,6 +68,7 @@ pub use {
         EnvValue, HeaderValue, MCP_PASSTHROUGH, McpLaunchServer, McpLaunchTransport,
         McpServerStatus, McpStatus, dollar_brace_ref, env_map, header_map, remote_kind_name,
     },
+    models::{HarnessModel, MAX_MODELS, ModelList, ModelQuery},
     pandra_mcp::RemoteKind,
     pandra_protocol::{ArgValue, CredentialMethod, LoginMethod, OwnedArg, SubmissionId},
     prepare::{

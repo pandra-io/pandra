@@ -15,6 +15,7 @@ use unicode_segmentation::UnicodeSegmentation;
 
 use crate::jobs::{Job, JobOutput};
 use crate::mouse::Wheel;
+use crate::paging::{Paging, paging};
 use crate::screen::{Action, KeyHint, Screen};
 use crate::screens::package::Whole;
 use crate::style::Styles;
@@ -232,14 +233,23 @@ impl Screen for TextScreen {
 
     fn handle(&mut self, key: KeyEvent) -> Action {
         let (top, page) = (self.top.get(), self.page.get());
-        let top = match key.code {
-            KeyCode::Down | KeyCode::Char('j') => top.saturating_add(1),
-            KeyCode::Up | KeyCode::Char('k') => top.saturating_sub(1),
-            KeyCode::PageDown => top.saturating_add(page),
-            KeyCode::PageUp => top.saturating_sub(page),
+        let top = match (paging(key), key.code) {
+            (Some(Paging::Down(amount)), _) => top.saturating_add(amount.rows(page)),
+            (Some(Paging::Up(amount)), _) => top.saturating_sub(amount.rows(page)),
+            (None, KeyCode::Down | KeyCode::Char('j')) => top.saturating_add(1),
+            (None, KeyCode::Up | KeyCode::Char('k')) => top.saturating_sub(1),
             _ => return Action::None,
         };
-        // Clamped to the last page as it is drawn.
+        // Clamped to the last page at the last frame's width, as it is drawn, so keys taken between
+        // two frames land where they land one frame at a time.
+        let width = self.starts.borrow().width;
+        let top = match u16::try_from(width) {
+            Ok(width) if width > 0 => {
+                let total = self.found(width, top.saturating_add(page));
+                top.min(total.saturating_sub(page))
+            }
+            _ => top,
+        };
         self.top.set(top);
         Action::None
     }

@@ -13,6 +13,7 @@ use crate::item::Item;
 use crate::jobs::JobOutput;
 use crate::list::{Table, paragraph_height};
 use crate::mouse::Wheel;
+use crate::paging::{Paging, paging};
 use crate::style::Styles;
 use crate::widgets::question::zones::Checklist;
 
@@ -24,61 +25,87 @@ pub(super) fn error_item(table: &Table) -> Option<Item> {
     })
 }
 
-/// Vertical scroll offset of a text or modal body, clamped to its last line when drawn.
-#[derive(Debug, Default)]
-pub(super) struct Scroll(Cell<usize>);
+/// Vertical scroll offset of a text or modal body, clamped to its last page as it is drawn and as
+/// it moves, and the height and the last page's offset of the last frame.
+#[derive(Debug)]
+pub(super) struct Scroll {
+    offset: Cell<usize>,
+    page: Cell<usize>,
+    last: Cell<usize>,
+}
+
+impl Default for Scroll {
+    fn default() -> Self {
+        Self {
+            offset: Cell::new(0),
+            page: Cell::new(1),
+            // Unknown until the first frame, which clamps.
+            last: Cell::new(usize::MAX),
+        }
+    }
+}
 
 impl Scroll {
-    /// Resets the scroll offset to the top.
+    /// Resets the scroll offset to the top, for another text, whose last page the next frame
+    /// finds.
     pub(super) fn reset(&self) {
-        self.0.set(0);
+        self.offset.set(0);
+        self.last.set(usize::MAX);
     }
 
-    /// Clamps the offset so the last of `rows` stays visible in `height` rows, returning it.
+    /// Clamps the offset so the last of `rows` stays visible in `height` rows, returning it, and
+    /// keeps `height` as the page the paging keys move by.
     pub(super) fn clamp(&self, rows: usize, height: u16) -> usize {
+        self.page.set(usize::from(height).max(1));
         let last = rows.saturating_sub(usize::from(height));
-        let clamped = self.0.get().min(last);
-        self.0.set(clamped);
+        self.last.set(last);
+        let clamped = self.offset.get().min(last);
+        self.offset.set(clamped);
         clamped
     }
 
     /// Scrolls two lines for a mouse wheel turn.
     pub(super) fn wheel(&self, wheel: Wheel) {
-        let scroll = self.0.get();
-        self.0.set(match wheel {
+        let scroll = self.offset.get();
+        self.move_to(match wheel {
             Wheel::Up => scroll.saturating_sub(2),
             Wheel::Down => scroll.saturating_add(2),
         });
     }
 
-    /// Handles `↑`/`↓`/`j`/`k`/`PageUp`/`PageDown`, returning whether the key was taken.
+    /// Handles `↑`/`↓`/`j`/`k` and the paging keys, returning whether the key was taken.
     pub(super) fn handle_keys(&self, key: KeyEvent) -> bool {
+        let offset = self.offset.get();
+        if let Some(paging) = paging(key) {
+            self.move_to(match paging {
+                Paging::Down(amount) => offset.saturating_add(amount.rows(self.page.get())),
+                Paging::Up(amount) => offset.saturating_sub(amount.rows(self.page.get())),
+            });
+            return true;
+        }
         match key.code {
-            KeyCode::Down | KeyCode::PageDown | KeyCode::Char('j') => {
-                self.0.set(self.0.get().saturating_add(1));
+            KeyCode::Down | KeyCode::Char('j') => {
+                self.move_to(offset.saturating_add(1));
                 true
             }
-            KeyCode::Up | KeyCode::PageUp | KeyCode::Char('k') => {
-                self.0.set(self.0.get().saturating_sub(1));
+            KeyCode::Up | KeyCode::Char('k') => {
+                self.move_to(offset.saturating_sub(1));
                 true
             }
             _ => false,
         }
     }
 
-    /// Handles `PageUp`/`PageDown` only, for screens whose arrow keys move choices.
+    /// Handles `PageUp`/`PageDown` only, for screens whose arrow keys move choices, such as a
+    /// confirmation, whose Ctrl-D cancels, and the check before a run.
     pub(super) fn handle_page(&self, key: KeyEvent) -> bool {
-        match key.code {
-            KeyCode::PageDown => {
-                self.0.set(self.0.get().saturating_add(1));
-                true
-            }
-            KeyCode::PageUp => {
-                self.0.set(self.0.get().saturating_sub(1));
-                true
-            }
-            _ => false,
-        }
+        matches!(key.code, KeyCode::PageUp | KeyCode::PageDown) && self.handle_keys(key)
+    }
+
+    /// Moves to `offset`, at most the last frame's last page, so keys taken between two frames
+    /// land where they land one frame at a time.
+    fn move_to(&self, offset: usize) {
+        self.offset.set(offset.min(self.last.get()));
     }
 
     /// Draws pre-wrapped `lines` into `area`, copying only the lines in sight.

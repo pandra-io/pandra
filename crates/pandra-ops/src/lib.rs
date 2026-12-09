@@ -110,6 +110,10 @@ pub use {
     },
     config::names::{proposed_mcp_names, proposed_part_name, proposed_secret_name},
     config::nested::{Invocation, invocation},
+    config::new_target::{
+        NewTargetAnswers, NewTargetFor, NewTargetSaved, ask_new_target, check_new_target,
+        finish_new_target, model_question,
+    },
     config::secret::{
         Replace, SecretInput, SecretSetRequest, StoreChoice, config_secret_ls, config_secret_rm,
         config_secret_set, keychain_writable,
@@ -171,6 +175,7 @@ pub use {
     harness::install::{HarnessTarget, InstallRequest, harness_install},
     harness::login::{HarnessLoginOutcome, HarnessLoginRequest, harness_login},
     harness::ls::{HARNESS_COLUMNS, harness_cells, harness_ls, source_name},
+    harness::models::{ModelListing, harness_models},
     harness::pin::{UseRequest, harness_unuse, harness_use},
     harness::registry::adapter_names,
     harness::rm::harness_rm,

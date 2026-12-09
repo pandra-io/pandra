@@ -12,8 +12,8 @@ use pandra_harness::{
     Adapter, ArgValue, Capabilities, ConversationStart, DeliveredHook, FileRole, FileSet,
     GuestLogin, GuestLoginInput, GuestLoginUnsupported, HarnessVersion, HomeEntry, HomeFiles,
     HomeUpdate, HostFile, INSTRUCTIONS_MD, InstructionFile, InstructionFiles, JsonKey, Launch,
-    LaunchArg, LaunchDescription, LaunchError, LaunchFile, LaunchInput, LaunchPlace, OwnedArg,
-    PandraOption, PandraSetting, Preparation, PrepareError, PrepareInput, RecordEntry,
+    LaunchArg, LaunchDescription, LaunchError, LaunchFile, LaunchInput, LaunchPlace, ModelList,
+    OwnedArg, PandraOption, PandraSetting, Preparation, PrepareError, PrepareInput, RecordEntry,
     RestoredCost, RoleRef, RootRule, SignIn, SignInMethod, SignInProvider, SkillDirs, StoredFile,
     StoredKeyInput, StoredKeyLookup, StructuredAnswers, Unreadable, VersionError, VersionPolicy,
     delivered_hooks, environment_identity, generation_link, home_skill_path, insert_instructions,
@@ -100,6 +100,19 @@ fn denied_tools(permission: PermissionMode, features: &[String]) -> String {
 /// The only model provider a run may select: Claude Code reaches Anthropic's API without an
 /// argument, and its cloud providers come from the host's settings, not from `--provider`.
 const PROVIDERS: &[&str] = &["anthropic"];
+
+/// The model aliases Claude Code's `/model` lists, other than `default`, with its descriptions of
+/// them, shortened.
+const MODEL_ALIASES: &[(&str, &str)] = &[
+    ("best", "The same model as opus"),
+    ("fable", "Fable, for the hardest and longest tasks"),
+    ("opus", "The latest Opus, for complex reasoning"),
+    ("sonnet", "The latest Sonnet, for daily coding"),
+    ("haiku", "Haiku, fast for simple tasks"),
+    ("sonnet[1m]", "Sonnet with a 1 million token context"),
+    ("opus[1m]", "Opus with a 1 million token context"),
+    ("opusplan", "Opus in plan mode, then Sonnet"),
+];
 
 /// Claude Code, launched as `claude` in stream JSON mode.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -483,6 +496,11 @@ impl Adapter for ClaudeCode {
             generation,
             home,
         })
+    }
+
+    /// Claude Code's model aliases, which need no run.
+    fn models(&self, _home: &Path) -> ModelList {
+        ModelList::Fixed(MODEL_ALIASES)
     }
 
     /// Launches a new conversation (`--session-id`) or resumes one (`--resume`), in headless mode

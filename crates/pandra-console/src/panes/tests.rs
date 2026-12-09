@@ -1,5 +1,3 @@
-use std::sync::Arc;
-
 use pandra_fs::CancelToken;
 use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::Rect;
@@ -472,11 +470,8 @@ fn the_cadence_reads_the_focused_panel_the_main_pane_and_sessions() {
         .collect();
     let (sink, events) = jobs::events();
     let (prompter, prompts) = ConsolePrompter::new();
-    let cx = sandbox
-        .context()
-        .with_events(sink)
-        .with_prompter(Arc::new(prompter));
-    let jobs = Jobs::new(cx, CancelToken::new());
+    let cx = sandbox.context().with_events(sink);
+    let jobs = Jobs::new(cx, prompter, CancelToken::new());
     let mut app = App::new(jobs, events, prompts, Coloring::On, panels);
     idle(&mut app);
     focus_panel(&mut app, Section::Targets);

@@ -22,7 +22,6 @@ use super::{
     Answers, Created, DeclaredInput, Facts, Field, Kind, NewPart, Row, input_framing, list_field,
     literal_answer, literal_field, literal_key, secret_taken, text_field,
 };
-use crate::text::cell;
 use crate::widgets::question::Asked;
 
 /// The row of an input left without a value.
@@ -37,6 +36,7 @@ const BEARER: &str = "Send it as Bearer <value>";
 const TEMPLATE: &str = "Another template";
 
 /// The values of one agent's server, saved as a new MCP configuration and allowed.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct McpForm {
     /// The new configuration's name.
     name: String,
@@ -51,6 +51,11 @@ pub(crate) struct McpForm {
 }
 
 impl McpForm {
+    /// The name the new configuration is saved under.
+    pub(crate) fn name(&self) -> &str {
+        &self.name
+    }
+
     /// A form that saves `server`'s values for `agent`, whose identity is `identity`, as the
     /// configuration `name`.
     pub(crate) fn new(
@@ -75,22 +80,36 @@ impl McpForm {
     }
 }
 
-/// A list field `id` asking `question` about `input`, a name the package chose, which the message
-/// escapes; a row for each of `rows`.
+/// `field`, which asks `question` about `input`, a name the package chose, under the input's name,
+/// which the framing escapes.
+fn about(mut field: Field, input: &str, question: &str) -> Field {
+    field.framing = Some(input_framing(input, None, question));
+    field
+}
+
+/// A list field `id` asking `question` about `input`; a row for each of `rows`.
 fn list(id: &str, input: &str, question: &str, rows: &[&str]) -> Field {
-    list_field(id, format!("{}\n{question}", cell(input)), rows)
+    about(list_field(id, question.to_owned(), rows), input, question)
 }
 
 /// A text field `id` asking `question` about `input`.
 fn text(id: &str, input: &str, question: &str, check: TextCheck) -> Field {
-    text_field(id, format!("{}\n{question}", cell(input)), None, check)
+    about(
+        text_field(id, question.to_owned(), None, check),
+        input,
+        question,
+    )
 }
 
 /// `field`, which asks `question` about `input`, under the input's name and its hint when the
 /// package's declaration is known, as the setup walk asks a secret input.
 fn framed(mut field: Field, input: &PlannedInput, question: &str) -> Field {
     if let Some(decl) = &input.declared {
-        field.framing = Some(input_framing(&input.name, &input_hint(decl), question));
+        field.framing = Some(input_framing(
+            &input.name,
+            Some(&input_hint(decl)),
+            question,
+        ));
     }
     field
 }
@@ -119,22 +138,19 @@ impl Kind for McpForm {
                 continue;
             }
             let id = format!("secret:{name}");
-            let field = framed(
-                picker(
-                    &id,
-                    format!("{}\nSecret", cell(name)),
-                    secret_rows(facts),
-                    created.name(&id),
-                    NewPart::Secret(Some(proposed_secret_name(
-                        &self.identity,
-                        &[&self.server, name],
-                        secret_taken(facts),
-                    ))),
-                    None,
-                ),
-                input,
-                "Secret",
+            let secret = picker(
+                &id,
+                "Secret".to_owned(),
+                secret_rows(facts),
+                created.name(&id),
+                NewPart::Secret(Some(proposed_secret_name(
+                    &self.identity,
+                    &[&self.server, name],
+                    secret_taken(facts),
+                ))),
+                None,
             );
+            let field = framed(about(secret, name, "Secret"), input, "Secret");
             fields.push(if input.required {
                 field
             } else {
@@ -199,6 +215,14 @@ impl Kind for McpForm {
             change: None,
         })]
     }
+
+    fn created(&self, _answers: &Answers) -> Option<String> {
+        Some(self.name.clone())
+    }
+
+    fn title(&self) -> Option<&'static str> {
+        Some("New MCP configuration")
+    }
 }
 
 /// The fields of `input`, which takes a typed value: as the setup walk asks it when the package's
@@ -226,7 +250,7 @@ fn value_fields(input: &PlannedInput, answers: &Answers) -> Vec<Field> {
     }
     let set = format!("set:{name}");
     let mut asked = list_field(&set, "Set it?".to_owned(), &[UNSET, TYPE_A_VALUE]);
-    asked.framing = Some(input_framing(name, &literal.hint, "Set it?"));
+    asked.framing = Some(input_framing(name, Some(&literal.hint), "Set it?"));
     let mut fields = vec![asked];
     if answers.picked(&set) == Some(TYPE_A_VALUE) {
         fields.push(literal_field(&id, name, literal));
@@ -356,14 +380,17 @@ impl Kind for McpEdit {
                 ),
                 None => proposed_part_name(&[&self.name, input], secret_taken(facts)),
             };
-            picker(
+            let mut field = picker(
                 "secret",
-                format!("{}\nSecret", cell(input)),
+                "Secret".to_owned(),
                 secret_rows(facts),
                 created.name("secret"),
                 NewPart::Secret(Some(proposed)),
                 Some(&current),
-            )
+            );
+            let hint = facts.declared.as_ref().map(input_hint);
+            field.framing = Some(input_framing(input, hint.as_deref(), "Secret"));
+            field
         } else {
             self.value_field(facts)
         };
@@ -450,9 +477,8 @@ impl Kind for McpEdit {
     }
 
     fn declared(&self) -> Option<DeclaredInput> {
-        // A secret input stays a picker of secrets, and an MCP configuration no agent uses has no
-        // declaration to read.
-        let Assign { agent, server, .. } = self.assign.clone().filter(|_| !self.secret)?;
+        // An MCP configuration no agent uses has no declaration to read.
+        let Assign { agent, server, .. } = self.assign.clone()?;
         Some(DeclaredInput {
             agent,
             server,

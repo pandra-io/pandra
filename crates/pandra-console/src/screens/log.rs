@@ -32,6 +32,7 @@ use crate::forms::unset::{NOTHING_TO_UNSET, U_UNSET};
 use crate::item::Item;
 use crate::jobs::{Job, JobOutput};
 use crate::mouse::Wheel;
+use crate::paging::{Paging, paging};
 use crate::screen::{Action, KeyHint, Screen};
 use crate::screens::sessions::Named;
 use crate::style::{Styles, Tone, outcome_tone};
@@ -362,15 +363,18 @@ pub(crate) struct LogTab {
     shown: Shown,
     /// The line, counted from the first ever kept, and the row within it the view starts at once
     /// scrolled; `None` while the end is in sight.
-    anchor: Option<(usize, usize)>,
+    anchor: Cell<Option<(usize, usize)>>,
     /// The rows and the columns of the last frame: a page, and the width rows are counted at.
     page: Cell<usize>,
     width: Cell<usize>,
-    /// The line, counted from the first ever kept, and the row within it of the last frame's
-    /// first row, which ↑ scrolls up from while following.
-    top: Cell<(usize, usize)>,
+    /// Where the last page starts, kept for the lines kept and the size it was found at, so that
+    /// keys taken between two frames count the last page's rows once.
+    last_page: Cell<Option<(LastPageOf, (usize, usize))>>,
     failed: Option<crate::text::ErrorView>,
 }
+
+/// What the last page's start depends on: the lines dropped and kept, the width, and the page.
+type LastPageOf = (usize, usize, usize, usize);
 
 impl LogTab {
     pub(crate) fn new(session: Named) -> Self {
@@ -385,10 +389,10 @@ impl LogTab {
             bytes: 0,
             dropped: 0,
             shown: Shown::default(),
-            anchor: None,
+            anchor: Cell::new(None),
             page: Cell::new(1),
             width: Cell::new(1),
-            top: Cell::new((0, 0)),
+            last_page: Cell::new(None),
             failed: None,
         }
     }
@@ -504,6 +508,38 @@ impl LogTab {
             row = 0;
             rows = row_count(&self.lines[line - self.dropped], self.width.get()).max(1);
         }
+    }
+
+    /// Where a frame that follows the end starts at the last frame's size: `page - 1` rows above
+    /// the last row kept.
+    fn last_top(&self) -> (usize, usize) {
+        let of = (
+            self.dropped,
+            self.lines.len(),
+            self.width.get(),
+            self.page.get(),
+        );
+        if let Some((found, top)) = self.last_page.get()
+            && found == of
+        {
+            return top;
+        }
+        let Some(last) = self.lines.back() else {
+            return (self.dropped, 0);
+        };
+        let rows = row_count(last, self.width.get()).max(1);
+        let end = (self.dropped + self.lines.len() - 1, rows - 1);
+        let top = self.rows_up(end, self.page.get().saturating_sub(1));
+        self.last_page.set(Some((of, top)));
+        top
+    }
+
+    /// Whether `at`, a kept place, is at or past the last page's top. Each line takes a row at
+    /// least, so with a page of lines below `at`'s the end is out of sight, and the rows of the
+    /// end, which can be a long entry far below, are not counted.
+    fn at_last_page(&self, at: (usize, usize)) -> bool {
+        let below = (self.dropped + self.lines.len()).saturating_sub(at.0 + 1);
+        below < self.page.get() && at >= self.last_top()
     }
 
     /// The rows of `line` within `width` columns.
@@ -696,12 +732,18 @@ impl Screen for LogTab {
         let height = usize::from(area.height);
         self.page.set(height.max(1));
         self.width.set(width);
+        // A pane grown since the last move, such as by a zoom, can put the anchor past the last
+        // page: the end is then in sight, and the view follows it again.
+        if let Some(anchor) = self.anchor.get()
+            && self.at_last_page(self.normal(anchor))
+        {
+            self.anchor.set(None);
+        }
         // Only the rows drawn are built: from the anchor down, or from the end up.
-        let rows: Vec<Line<'static>> = if let Some(anchor) = self.anchor {
+        let rows: Vec<Line<'static>> = if let Some(anchor) = self.anchor.get() {
             // At this frame's width, as the pane may have changed since the anchor was set.
             let (line, row) = self.normal(anchor);
             let first = line - self.dropped;
-            self.top.set((line, row));
             let mut rows = Vec::new();
             for (at, line) in self.lines.iter().enumerate().skip(first) {
                 if rows.len() >= height {
@@ -713,8 +755,7 @@ impl Screen for LogTab {
             rows
         } else {
             let mut rows: VecDeque<Line<'static>> = VecDeque::new();
-            let mut top = (self.dropped + self.lines.len(), 0);
-            for (at, line) in self.lines.iter().enumerate().rev() {
+            for line in self.lines.iter().rev() {
                 if rows.len() >= height {
                     break;
                 }
@@ -724,9 +765,7 @@ impl Screen for LogTab {
                 for shown in row_range(line, width, styles, from, need).into_iter().rev() {
                     rows.push_front(shown);
                 }
-                top = (self.dropped + at, from);
             }
-            self.top.set(top);
             rows.into()
         };
         frame.render_widget(Paragraph::new(rows), area);
@@ -741,20 +780,36 @@ impl Screen for LogTab {
 
     fn handle(&mut self, key: KeyEvent) -> Action {
         let page = self.page.get();
-        // Where the moves start; each counts the rows of the line it starts on once.
-        let start = self.anchor.unwrap_or(self.top.get());
-        self.anchor = match key.code {
+        // Where the moves start, the end's page while following; each counts the rows of the
+        // line it starts on once.
+        let anchor = self.anchor.get();
+        let start = anchor.unwrap_or_else(|| self.last_top());
+        // A move down stops at the last page, where the view follows the end again.
+        let down = |rows: usize| {
+            anchor.and_then(|_| {
+                let to = self.rows_down(start, rows);
+                (!self.at_last_page(to)).then_some(to)
+            })
+        };
+        if let Some(paging) = paging(key) {
+            let to = match paging {
+                Paging::Up(amount) => Some(self.rows_up(start, amount.rows(page))),
+                Paging::Down(amount) => down(amount.rows(page)),
+            };
+            self.anchor.set(to);
+            return Action::None;
+        }
+        let to = match key.code {
             KeyCode::Up | KeyCode::Char('k') => Some(self.rows_up(start, 1)),
-            KeyCode::PageUp => Some(self.rows_up(start, page)),
             KeyCode::Home => Some((self.dropped, 0)),
-            KeyCode::Down | KeyCode::Char('j') => self.anchor.map(|_| self.rows_down(start, 1)),
-            KeyCode::PageDown => self.anchor.map(|_| self.rows_down(start, page)),
+            KeyCode::Down | KeyCode::Char('j') => down(1),
             // The end comes back in sight, and stays there as entries arrive.
             KeyCode::End => None,
             // A log holds no key of the file.
             KeyCode::Char('U') => return Action::Say(NOTHING_TO_UNSET.to_owned()),
             _ => return Action::Unhandled,
         };
+        self.anchor.set(to);
         Action::None
     }
 

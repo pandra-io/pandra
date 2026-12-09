@@ -883,6 +883,11 @@ pub(crate) async fn read_version(
         () = cx.cancel().cancelled() => return Err(Cancelled.into()),
     };
     let printed = match captured {
+        // What it kept is a prefix, which can read as a version it is not.
+        Ok(captured) if captured.overflowed => Err(format!(
+            "it printed more than {} KiB",
+            VERSION_MAX_BYTES / 1024
+        )),
         Ok(captured) if captured.status == ExitStatus::Code(0) => Ok(captured.stdout),
         Ok(captured) => Err(format!("it ended with {:?}", captured.status)),
         Err(error) => Err(error_chain(&error)),

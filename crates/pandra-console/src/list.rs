@@ -12,6 +12,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Cell, Paragraph, Row, Table as TableWidget, TableState, Wrap};
 
 use crate::mouse::Click;
+use crate::paging::{Paging, paging};
 use crate::screen::KeyHint;
 use crate::style::{Styles, Tone};
 use crate::text::{self, ErrorView};
@@ -81,9 +82,11 @@ pub(crate) struct Table {
     /// The tone of each cell of a panel's row before its state, such as a session's last run;
     /// a row or a cell it lacks is plain.
     cell_tones: Vec<Vec<Tone>>,
-    /// For each row of a panel, how many columns at the start of its last cell before the state a
-    /// cut keeps, cutting what follows from its start instead, such as a harness's name before its
-    /// version, whose last digits tell two rows apart; a row it lacks is cut as any other.
+    /// For each row of a panel, how many columns at the start of its first cell are the item's
+    /// name, such as a harness's: what follows it in that cell is dim, and a cut keeps the name and
+    /// cuts what follows from its start, so its end, such as a version's last digits, stays; a name
+    /// that would leave fewer than `KEPT_END` columns of that end is cut too ([`cut_keeping`]); a
+    /// row it lacks is drawn as any other.
     kept_starts: Vec<usize>,
     /// Whether each row is a link, whose last cell, the part Enter opens, is underlined; a row it
     /// lacks is not.
@@ -204,8 +207,9 @@ impl Table {
         self.ends = columns;
     }
 
-    /// Keeps the first `kept_starts[row]` columns of each panel row's last cell before its state
-    /// when that cell is cut, and cuts what follows from its start.
+    /// Takes the first `kept_starts[row]` columns of each panel row's first cell as its name: what
+    /// follows is dim, and a cut cuts what follows from its start, and the name too where it
+    /// would leave fewer than `KEPT_END` columns of what follows ([`cut_keeping`]).
     pub(crate) fn set_kept_starts(&mut self, kept_starts: Vec<usize>) {
         self.kept_starts = kept_starts;
     }
@@ -323,16 +327,19 @@ impl Table {
             }
             return true;
         }
+        if let Some(paging) = paging(key) {
+            let last = self.kept().len().saturating_sub(1);
+            self.selected = match paging {
+                Paging::Up(amount) => self.selected.saturating_sub(amount.rows(self.page.get())),
+                Paging::Down(amount) => (self.selected + amount.rows(self.page.get())).min(last),
+            };
+            return true;
+        }
         match key.code {
             KeyCode::Char('/') => self.typing = true,
             // Escape clears a kept filter before it goes anywhere else.
             KeyCode::Esc if !self.filter.is_empty() => self.clear_filter(),
             KeyCode::Up | KeyCode::Char('k') => self.selected = self.selected.saturating_sub(1),
-            KeyCode::PageUp => self.selected = self.selected.saturating_sub(self.page.get()),
-            KeyCode::PageDown => {
-                let last = self.kept().len().saturating_sub(1);
-                self.selected = (self.selected + self.page.get()).min(last);
-            }
             KeyCode::Home => self.selected = 0,
             KeyCode::End => self.selected = self.kept().len().saturating_sub(1),
             KeyCode::Down | KeyCode::Char('j') => {
@@ -523,7 +530,7 @@ impl Table {
                     &rows[index],
                     (&columns_of_panel, kept, &self.ends),
                     area.width,
-                    (&cells, state),
+                    (&cells, styles.tone(Tone::Dim), state),
                 );
             }
             if spans(index) {
@@ -686,15 +693,17 @@ fn panel_widths(rows: &[&Vec<String>], width: usize) -> Vec<usize> {
 
 /// A panel's row on `width` columns: its state ending at the right edge, and its columns before it
 /// at `widths`, one column between them, the last that holds text cut to the columns that row's
-/// own state leaves; the columns `ends` keep their end when cut, the others their start; `styles`
-/// are those of the cells before the state, a cell without one plain, and of the state.
+/// own state leaves; the columns `ends` keep their end when cut, the others their start, and the
+/// first `kept` columns of the first cell are a name, cut as [`cut_keeping`] cuts it, followed by
+/// what `tail` draws; `styles` are those of the cells before the state, a cell without one plain,
+/// of the first cell's tail, and of the state.
 fn panel_row(
     row: &[String],
     (widths, kept, ends): (&[usize], usize, &[usize]),
     width: u16,
-    styles: (&[Style], Style),
+    styles: (&[Style], Style, Style),
 ) -> Row<'static> {
-    let (cell_styles, state_style) = styles;
+    let (cell_styles, tail, state_style) = styles;
     let room = usize::from(width);
     let Some((state, items)) = row.split_last().filter(|(_, items)| !items.is_empty()) else {
         return Row::new(vec![Cell::from(cut(&row.join(" "), room, Cut::KeepStart))]);
@@ -716,15 +725,20 @@ fn panel_row(
             widths.get(column).copied().unwrap_or_default()
         };
         let at = cut_at(ends, column);
-        let text = if last {
-            cut_keeping(cell, width, kept, at)
-        } else {
-            cut(cell, width, at)
-        };
-        let drawn = text::width(&text);
-        used += drawn;
         let style = cell_styles.get(column).copied().unwrap_or_default();
-        spans.push(Span::styled(text, style));
+        let drawn = if column == 0 {
+            let (name, rest) = cut_keeping(cell, width, kept, at);
+            let drawn = text::width(&name) + text::width(&rest);
+            spans.push(Span::styled(name, style));
+            spans.push(Span::styled(rest, style.patch(tail)));
+            drawn
+        } else {
+            let text = cut(cell, width, at);
+            let drawn = text::width(&text);
+            spans.push(Span::styled(text, style));
+            drawn
+        };
+        used += drawn;
         if !last {
             let pad = width.saturating_sub(drawn) + 1;
             spans.push(Span::raw(" ".repeat(pad)));
@@ -852,16 +866,39 @@ pub(crate) fn cut(text: &str, width: usize, at: Cut) -> String {
     }
 }
 
-/// `text` cut to `width` columns keeping its first `kept` columns whole and the end of the rest,
-/// with `…` between them, as a harness's name and the last digits of its version; cut as [`cut`]
-/// cuts it at `at` when `kept` is 0 or leaves no room for the end.
-fn cut_keeping(text: &str, width: usize, kept: usize, at: Cut) -> String {
-    if kept == 0 || text::width(text) <= width || width < kept + 2 {
-        return cut(text, width, at);
+/// The columns of the end of what follows a name that a cut keeps, cutting the name when it must:
+/// enough for the last digits of a version, or the end of a platform's name or a source.
+const KEPT_END: usize = 4;
+
+/// `text`, whose first `kept` columns are a name, cut to `width` columns, as the name and what
+/// follows it. A cut keeps the name and the end of what follows, with `…` in place of the start
+/// of what follows, as a harness's name and the last digits of its version; when the name leaves
+/// fewer than [`KEPT_END`] columns of that end, the name is cut too, keeping its start and the
+/// default's mark ` *` after it. Without a name, or with nothing after it, the text is cut as
+/// [`cut`] cuts it at `at`.
+fn cut_keeping(text: &str, width: usize, kept: usize, at: Cut) -> (String, String) {
+    if kept == 0 {
+        return (cut(text, width, at), String::new());
     }
-    let start = text::start_within(text, kept);
-    let rest = &text[start.len()..];
-    format!("{start}…{}", text::end_within(rest, width - kept - 1))
+    let name = text::start_within(text, kept);
+    let rest = &text[name.len()..];
+    if text::width(text) <= width {
+        return (name, rest.to_owned());
+    }
+    if rest.is_empty() || width < 2 {
+        return (cut(text, width, at), String::new());
+    }
+    let end = width
+        .saturating_sub(text::width(&name) + 1)
+        .max(KEPT_END.min(text::width(rest)).min(width - 2));
+    let room = width - 1 - end;
+    let start = match name.strip_suffix(" * ") {
+        Some(stem) if text::width(&name) > room && room > 3 => {
+            format!("{} * ", text::start_within(stem, room - 3))
+        }
+        _ => text::start_within(&name, room),
+    };
+    (start, format!("…{}", text::end_within(rest, end)))
 }
 
 /// What the local project's name starts and ends with, around its directory.

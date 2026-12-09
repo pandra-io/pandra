@@ -26,6 +26,7 @@ use pandra_ops::{Context, EventSink, OpError};
 use pandra_protocol::{ErrorCode, Event};
 use tokio::runtime::Builder;
 
+use crate::prompter::ConsolePrompter;
 use crate::text::{ErrorView, Naming, error_view};
 use crate::widgets::question::zones::Checklist;
 
@@ -82,6 +83,9 @@ pub(crate) struct Job {
     title: Option<Naming>,
     /// The checklist of the fix it is a step of, which the pop-up of its questions shows on top.
     checklist: Option<Checklist>,
+    /// The title of the picker that opened it, which the pop-up of its questions names in a
+    /// `For` row.
+    opener: Option<String>,
 }
 
 impl Job {
@@ -97,6 +101,7 @@ impl Job {
             stream: false,
             title: None,
             checklist: None,
+            opener: None,
             work: Box::new(move |cx| {
                 Box::pin(async move {
                     let value = work(cx).await?;
@@ -132,6 +137,15 @@ impl Job {
     pub(crate) fn with_checklist(self, checklist: Checklist) -> Self {
         Self {
             checklist: Some(checklist),
+            ..self
+        }
+    }
+
+    /// The job, as a change the picker titled `opener` opened, which the pop-up of its questions
+    /// names in a `For` row.
+    pub(crate) fn with_opener(self, opener: String) -> Self {
+        Self {
+            opener: Some(opener),
             ..self
         }
     }
@@ -193,6 +207,8 @@ pub(crate) struct Finished {
 pub(crate) enum Arrival {
     /// A load that a newer load of its screen replaced, or whose screen was left: dropped.
     Stale,
+    /// A change that closing its pop-up cancelled: dropped, and the progress it showed ends.
+    Cancelled,
     /// A result for its screen, or, for a mutation of a screen that was left, for a notice.
     Result(Finished),
 }
@@ -227,14 +243,23 @@ pub(crate) struct Jobs {
     title: Option<Naming>,
     /// The checklist of the fix whose step runs.
     checklist: Option<Checklist>,
+    /// The title of the picker that opened the change that runs.
+    opener: Option<String>,
+    /// Where each job asks its questions, through a prompter of its own.
+    prompter: ConsolePrompter,
+    /// The pop-up whose opening change runs, and that change's token, which closing it cancels.
+    opening: Option<(ScreenId, CancelToken)>,
 }
 
 impl Jobs {
-    /// The jobs of a console whose operations run in `cx`, cancelled when `cancel` is.
-    pub(crate) fn new(cx: Context, cancel: CancelToken) -> Self {
+    /// The jobs of a console whose operations run in `cx` and ask through `prompter`, cancelled
+    /// when `cancel` is.
+    pub(crate) fn new(cx: Context, prompter: ConsolePrompter, cancel: CancelToken) -> Self {
         let (sender, receiver) = mpsc::channel();
         Self {
-            cx,
+            cx: cx.with_prompter(Arc::new(prompter.clone())),
+            prompter,
+            opening: None,
             cancel,
             sender,
             receiver,
@@ -246,6 +271,7 @@ impl Jobs {
             mutating: false,
             title: None,
             checklist: None,
+            opener: None,
         }
     }
 
@@ -287,23 +313,44 @@ impl Jobs {
     /// Starts `job` as a mutation of `owner`, unless another mutation runs; returns whether it
     /// started.
     pub(crate) fn mutate(&mut self, owner: ScreenId, job: Job) -> bool {
-        if self.mutating {
+        self.start_mutation(owner, job).is_some()
+    }
+
+    /// Starts `job` as the mutation the pop-up `owner` opens with, unless another mutation runs,
+    /// which closing the pop-up cancels; returns whether it started.
+    pub(crate) fn open(&mut self, owner: ScreenId, job: Job) -> bool {
+        let Some(cancel) = self.start_mutation(owner, job) else {
             return false;
+        };
+        self.opening = Some((owner, cancel));
+        true
+    }
+
+    /// Starts `job` as a mutation of `owner` unless another runs, and returns its token.
+    fn start_mutation(&mut self, owner: ScreenId, job: Job) -> Option<CancelToken> {
+        if self.mutating {
+            return None;
         }
         self.mutating = true;
         self.title.clone_from(&job.title);
         self.checklist.clone_from(&job.checklist);
+        self.opener.clone_from(&job.opener);
         let cancel = self.cancel.child();
-        self.spawn(owner, Kind::Mutation, job, cancel);
-        true
+        self.spawn(owner, Kind::Mutation, job, cancel.clone());
+        Some(cancel)
     }
 
     /// Forgets the loads of `owner`, which was closed or left the main pane, so that their
-    /// results are dropped, and cancels its stream.
+    /// results are dropped, and cancels its stream and the change it opened with.
     pub(crate) fn forget(&mut self, owner: ScreenId) {
         self.screens.remove(&owner);
         if let Some(stream) = self.streams.remove(&owner) {
             stream.cancel();
+        }
+        if let Some((opened, cancel)) = &self.opening
+            && *opened == owner
+        {
+            cancel.cancel();
         }
     }
 
@@ -323,6 +370,16 @@ impl Jobs {
                 self.mutating = false;
                 self.title = None;
                 self.checklist = None;
+                self.opener = None;
+                // An opening change only reads and asks, so one its closed pop-up cancelled has
+                // nothing to report.
+                if self
+                    .opening
+                    .take()
+                    .is_some_and(|(_, cancel)| cancel.is_cancelled())
+                {
+                    return Some(Arrival::Cancelled);
+                }
                 Some(Arrival::Result(finished))
             }
             Kind::Load { generation } => {
@@ -348,6 +405,11 @@ impl Jobs {
     /// The checklist of the fix whose step runs, when one does.
     pub(crate) fn checklist(&self) -> Option<&Checklist> {
         self.checklist.as_ref()
+    }
+
+    /// The title of the picker that opened the change that runs, when one did.
+    pub(crate) fn opener(&self) -> Option<&str> {
+        self.opener.as_deref()
     }
 
     /// Whether `thread` is the thread of the mutation that runs.
@@ -382,7 +444,9 @@ impl Jobs {
     }
 
     fn spawn(&mut self, owner: ScreenId, kind: Kind, job: Job, cancel: CancelToken) {
-        let cx = self.cx.clone().with_cancel(cancel);
+        // Its questions go with its token, so a cancelled job asks nothing.
+        let prompter = Arc::new(self.prompter.for_job(cancel.clone()));
+        let cx = self.cx.clone().with_prompter(prompter).with_cancel(cancel);
         let sender = self.sender.clone();
         let spawned = thread::Builder::new()
             .name("console-job".to_owned())

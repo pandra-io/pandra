@@ -41,10 +41,12 @@ async fn setup_asks_the_target_last_and_writes_the_one_chosen() {
         .expect("set up");
 
     let asked = prompter.asked();
-    let Question::Select { message, .. } = &asked[2] else {
+    let Question::Select { message, kept, .. } = &asked[2] else {
         panic!("the target is asked last: {asked:?}");
     };
     assert_eq!(message, "Which target runs notifier?");
+    // `+ New target`, the last row, leads to more questions.
+    assert_eq!(*kept, 1);
     assert_eq!(
         rows_and_start(&asked[2]),
         (

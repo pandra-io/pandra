@@ -100,6 +100,9 @@ pub struct Framing {
     /// Why the answer given to this question before was refused, which a frontend shows under
     /// its field, as a check's reason; the message does not hold it.
     pub refused: Option<String>,
+    /// What an empty answer to a text field means, which a frontend shows in the empty field,
+    /// such as `keep it`; `None` when an empty answer leaves the value unset.
+    pub placeholder: Option<String>,
 }
 
 /// The part a question is about, such as the MCP server `slack`, and its rows.
@@ -206,6 +209,9 @@ pub enum Question {
         /// The rows a [`Selection::Many`] list starts with checked, by their index; for
         /// [`Selection::One`], the first is the row the cursor starts on.
         checked: Vec<usize>,
+        /// How many of the last choices lead to another question, such as `+ New target`; a
+        /// narrowed or filtered list keeps them whatever is typed.
+        kept: usize,
     },
 }
 

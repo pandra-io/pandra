@@ -25,6 +25,8 @@ pub(crate) enum InstallWhen {
     Now,
     /// Once `config setup` has written the file.
     AfterSetup,
+    /// Once the save of a new target's questions has written the file.
+    AfterSave,
 }
 
 /// The answer to [`ask_install`].
@@ -59,6 +61,10 @@ pub(crate) fn ask_install(
         ),
         InstallWhen::AfterSetup => format!(
             "Install the latest ({}{about}) after the setup?",
+            version.as_str()
+        ),
+        InstallWhen::AfterSave => format!(
+            "Install the latest ({}{about}) after the save?",
             version.as_str()
         ),
     };

@@ -121,6 +121,7 @@ pub(super) async fn choose(
         // The name is never cut: its namespace is what shows who owns the server.
         cuttable: vec![3],
         checked: Vec::new(),
+        kept: 0,
     })?;
     let index = match answer {
         Answer::Selected(indices) => indices.first().copied(),

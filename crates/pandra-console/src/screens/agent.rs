@@ -33,7 +33,7 @@ use crate::forms::picker::{FitSource, McpPicker, TargetPicker};
 use crate::forms::shared::Sharing;
 use crate::forms::target::CredentialSecret;
 use crate::forms::unset::{RowUnset, Taken, U_UNSET, said, unset};
-use crate::forms::variable::VariableForm;
+use crate::forms::variable::{VariableForm, variable_hint};
 use crate::forms::{Form, FormScreen};
 use crate::item::{HarnessRow, Item, Known, Open};
 use crate::jobs::{Job, JobOutput};
@@ -254,7 +254,7 @@ impl AgentScreen {
             return Action::None;
         };
         let agent = self.reference.clone();
-        let form = |title: String, form: Form| Action::Push(Box::new(FormScreen::new(title, form)));
+        let form = |title: Naming, form: Form| Action::Push(Box::new(FormScreen::new(title, form)));
         match &row.link {
             Link::Target(Some(name)) => Action::Open(Open::Part {
                 kind: PartKind::Target,
@@ -266,7 +266,7 @@ impl AgentScreen {
                 }),
             }),
             Link::Target(None) => form(
-                "Target".to_owned(),
+                Naming::new("Target of ", &self.title, ""),
                 Form::new(TargetPicker {
                     agent: Some(agent),
                     current: None,
@@ -302,12 +302,18 @@ impl AgentScreen {
                     .iter()
                     .any(|variable| variable.name == *var && variable.secret);
                 form(
-                    cell(var),
+                    Naming::new("Variable ", &cell(var), ""),
                     Form::new(VariableForm {
                         agent,
                         identity: loaded.shown.agent.clone(),
                         var: var.clone(),
                         secret,
+                        hint: self
+                            .package
+                            .environment()
+                            .iter()
+                            .find(|decl| decl.name == *var)
+                            .map(variable_hint),
                     }),
                 )
             }
@@ -334,7 +340,7 @@ impl AgentScreen {
                 Action::Push(Box::new(ApprovalScreen::new(agent)))
             }
             Link::Harness(kind) => Action::Open(Open::Harness(*kind)),
-            Link::Backend(current) => form("Backend".to_owned(), backend_choice(agent, *current)),
+            Link::Backend(current) => form("Backend".into(), backend_choice(agent, *current)),
             Link::Fix => Action::Push(fix(
                 agent,
                 self.title.clone(),
@@ -351,11 +357,11 @@ impl AgentScreen {
             return Action::None;
         };
         let agent = self.reference.clone();
-        let form = |title: String, form: Form| Action::Push(Box::new(FormScreen::new(title, form)));
+        let form = |title: Naming, form: Form| Action::Push(Box::new(FormScreen::new(title, form)));
         let sharing = |part: PartRef| self.sharing(loaded, &part);
         match &row.link {
             Link::Target(current) => form(
-                "Target".to_owned(),
+                Naming::new("Target of ", &self.title, ""),
                 Form::new(TargetPicker {
                     agent: Some(agent),
                     current: current.clone(),
@@ -363,7 +369,10 @@ impl AgentScreen {
             ),
             Link::McpConfiguration { server, name } => {
                 mcp_picker(loaded, &agent, server, name.as_ref()).map_or(Action::None, |picker| {
-                    form(format!("MCP server {}", cell(server)), Form::new(picker))
+                    form(
+                        Naming::new("MCP server ", &cell(server), ""),
+                        Form::new(picker),
+                    )
                 })
             }
             // The credential's row is there only while the target has one: Space chooses its
@@ -379,7 +388,7 @@ impl AgentScreen {
                     return Action::None;
                 };
                 form(
-                    format!("target {}", cell(&target.name)),
+                    Naming::new("target ", &cell(&target.name), ""),
                     Form::new(CredentialSecret {
                         name: target.name.clone(),
                         credential,
@@ -403,7 +412,7 @@ impl AgentScreen {
                     .find(|each| each.name == *input)
                     .and_then(|each| each.source.format.clone());
                 form(
-                    format!("MCP configuration {}", cell(&configuration)),
+                    Naming::new("MCP configuration ", &cell(&configuration), ""),
                     Form::new(McpEdit {
                         secret: true,
                         current: name.as_ref().map(|name| name.as_str().to_owned()),

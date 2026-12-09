@@ -299,8 +299,8 @@ pub(crate) fn app_observed(cx: Context, coloring: Coloring) -> (App, Receiver<Ev
         copies: Mutex::new(copies),
     });
     let (prompter, prompts) = ConsolePrompter::new();
-    let cx = cx.with_events(sink).with_prompter(Arc::new(prompter));
-    let jobs = Jobs::new(cx, CancelToken::new());
+    let cx = cx.with_events(sink);
+    let jobs = Jobs::new(cx, prompter, CancelToken::new());
     let panels = Section::ALL.map(Section::panel).into();
     (App::new(jobs, events, prompts, coloring, panels), observed)
 }
@@ -328,8 +328,8 @@ impl EventSink for Tee {
 pub(crate) fn app_in(cx: Context, coloring: Coloring) -> App {
     let (sink, events) = jobs::events();
     let (prompter, prompts) = ConsolePrompter::new();
-    let cx = cx.with_events(sink).with_prompter(Arc::new(prompter));
-    let jobs = Jobs::new(cx, CancelToken::new());
+    let cx = cx.with_events(sink);
+    let jobs = Jobs::new(cx, prompter, CancelToken::new());
     let panels = Section::ALL.map(Section::panel).into();
     App::new(jobs, events, prompts, coloring, panels)
 }
@@ -666,6 +666,17 @@ pub(crate) fn popup_lines(app: &mut App, width: u16, height: u16) -> Vec<String>
         .collect()
 }
 
+/// The title on the top border of the pop-up of the console drawn on `width` by `height`.
+pub(crate) fn popup_title(app: &mut App, width: u16, height: u16) -> String {
+    let buffer = drawn(app, width, height);
+    let (outer, _) = app.areas().popup.expect("a pop-up");
+    (outer.left() + 1..outer.right().saturating_sub(1))
+        .map(|x| buffer[(x, outer.top())].symbol())
+        .collect::<String>()
+        .trim_end_matches('━')
+        .to_owned()
+}
+
 /// The rows of a save pop-up's `Changes to` heading among `rows`, those of [`popup_lines`]: the
 /// heading wraps with the path of `file`, which it must name, and ends at the first change.
 pub(crate) fn changes_heading(rows: &[String], file: &Path) -> std::ops::Range<usize> {
@@ -881,5 +892,73 @@ impl Screen for Probe {
 
     fn typing(&self) -> bool {
         !self.field.is_empty()
+    }
+}
+
+/// A run whose harness records `hi`, then, once the file `go` exists beside it, `entries` messages, then
+/// waits until it is interrupted; and the console on its session's `Log` tab.
+pub(crate) fn live(
+    sandbox: &Sandbox,
+    entries: usize,
+) -> (std::process::Child, HarnessFixture, App) {
+    let mut scenario = Scenario::slow_until_interrupt().with_transcript();
+    let acked = scenario
+        .steps
+        .iter()
+        .position(|step| matches!(step, pandra_test_support::Step::Expect { ack: Some(ack), .. } if ack == pandra_test_support::PROMPT_ACK))
+        .expect("the scenario takes the prompt");
+    let path = "${env:CLAUDE_CONFIG_DIR}/projects/pandra/${arg:--session-id|--resume}.jsonl";
+    let user = |text: String| {
+        serde_json::json!({"type": "user", "timestamp": "${now}", "message": {"role": "user", "content": text}})
+            .to_string()
+    };
+    // `hi` first, as #1, then the entries from #2 on.
+    let mut steps = vec![
+        pandra_test_support::Step::AppendFile {
+            path: path.to_owned(),
+            text: user("hi".to_owned()),
+        },
+        pandra_test_support::Step::WaitFile("go".to_owned()),
+    ];
+    steps.extend(
+        (2..=entries + 1).map(|entry| pandra_test_support::Step::AppendFile {
+            path: path.to_owned(),
+            text: user(format!("entry {entry}")),
+        }),
+    );
+    scenario.steps.splice(acked + 1..=acked, steps);
+    let harness = sandbox.harness_playing(&scenario);
+    let dir = sandbox.project("plain", "");
+    let run = sandbox
+        .pandra(&dir, &["run", "plain", "--prompt", "hi"])
+        .spawn()
+        .expect("start the run");
+    harness.wait_for(pandra_test_support::PROMPT_ACK, PATIENCE);
+    let mut app = sandbox.app(Coloring::On);
+    focus_panel(&mut app, Section::Sessions);
+    app.key(key(KeyCode::Char(']')));
+    (run, harness, app)
+}
+
+/// Takes what arrives and reads every 2 seconds' panes, until the main pane drawn on 160 by 200
+/// satisfies `shown`.
+pub(crate) fn ticking_until(app: &mut App, shown: impl Fn(&[String]) -> bool) {
+    let deadline = std::time::Instant::now() + PATIENCE;
+    loop {
+        let rows = main_lines_at(app, 160, 200);
+        if shown(&rows) {
+            return;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "never shown: {rows:#?}"
+        );
+        app.tick();
+        // A draw this tall costs more than a read under a loaded machine, so every read already
+        // published is taken before the next draw.
+        let mut wait = std::time::Duration::from_millis(50);
+        while app.receive(wait) && std::time::Instant::now() < deadline {
+            wait = std::time::Duration::from_millis(1);
+        }
     }
 }

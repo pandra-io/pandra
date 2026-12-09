@@ -4,9 +4,13 @@ use ratatui::crossterm::event::KeyCode;
 
 use crate::app::App;
 use crate::layout::ScreenMode;
+use crate::panes::Focus;
 use crate::sections::{Panel, Section};
 use crate::style::Coloring;
-use crate::testing::{Sandbox, drawn, focus_panel, idle, key, lines, main_lines_at, type_text};
+use crate::testing::{
+    Sandbox, drawn, focus_panel, idle, key, lines, main_lines_at, notifier, open_main, text,
+    type_text,
+};
 
 #[test]
 fn plus_and_underscore_change_the_mode() {
@@ -48,6 +52,48 @@ fn zoom_hints_show_in_each_mode() {
         assert!(bottom.contains(shown), "{row}: {bottom}");
         assert!(bottom.ends_with("? keys · q quit"), "{row}: {bottom}");
     }
+}
+
+#[test]
+fn every_zoom_key_the_line_offers_changes_the_screen() {
+    let sandbox = notifier("");
+    let mut app = sandbox.app(Coloring::Off);
+    open_main(&mut app);
+    assert_eq!(app.panes.focus(), Focus::Main);
+    // The main pane's frame and the bottom line, on a terminal wide enough for every hint.
+    let screen = |app: &mut App| {
+        let shown = text(&drawn(app, 200, 40));
+        let bottom = lines(&drawn(app, 200, 40))[39].clone();
+        (shown, bottom)
+    };
+    let (normal, hint) = screen(&mut app);
+    assert!(hint.contains("· + zoom in ·"), "normal: {hint}");
+    app.key(key(KeyCode::Char('+')));
+    let (half, hint) = screen(&mut app);
+    assert_ne!(half, normal, "+ in normal");
+    assert_eq!(app.mode, ScreenMode::Half);
+    assert!(hint.contains("· _ zoom out ·"), "half: {hint}");
+    // `+` is not offered in half, and changes nothing there.
+    app.key(key(KeyCode::Char('+')));
+    assert_eq!(app.mode, ScreenMode::Half, "+ in half");
+    assert_eq!(screen(&mut app).0, half, "+ in half");
+    app.key(key(KeyCode::Char('_')));
+    assert_eq!(app.mode, ScreenMode::Normal, "_ in half");
+    assert_ne!(screen(&mut app).0, half, "_ in half");
+    // Full, reached from a panel, goes back to normal in one step from the main pane.
+    app.key(key(KeyCode::Esc));
+    app.key(key(KeyCode::Char('+')));
+    app.key(key(KeyCode::Char('+')));
+    open_main(&mut app);
+    assert_eq!(
+        (app.mode, app.panes.focus()),
+        (ScreenMode::Full, Focus::Main)
+    );
+    let (full, hint) = screen(&mut app);
+    assert!(hint.contains("· _ zoom out ·"), "full: {hint}");
+    app.key(key(KeyCode::Char('_')));
+    assert_eq!(app.mode, ScreenMode::Normal, "_ in full");
+    assert_ne!(screen(&mut app).0, full, "_ in full");
 }
 
 #[test]

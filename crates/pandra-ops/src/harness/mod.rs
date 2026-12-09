@@ -4,6 +4,7 @@
 pub(crate) mod install;
 pub(crate) mod login;
 pub(crate) mod ls;
+pub(crate) mod models;
 pub(crate) mod offer;
 pub(crate) mod pin;
 pub(crate) mod registry;

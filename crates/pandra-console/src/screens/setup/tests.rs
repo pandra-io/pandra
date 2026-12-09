@@ -51,7 +51,7 @@ const SETUP: &[(&str, Do)] = &[
     ("How is it sent?", Do::Choose(0)),
     ("Secret name", Do::Type("")),
     ("● Don't allow", Do::Yes),
-    ("Value (empty keeps it)", Do::Type("")),
+    ("◆ Value  optional", Do::Type("")),
     ("Which target runs notifier?", Do::Choose(0)),
 ];
 
@@ -139,7 +139,7 @@ fn a_setup_without_servers_saves_on_enter() {
     walk(
         &mut app,
         &[
-            ("Value (empty keeps it)", Do::Type("alerts")),
+            ("◆ Value  optional", Do::Type("alerts")),
             ("Which target runs notifier?", Do::Choose(0)),
         ],
     );

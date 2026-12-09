@@ -538,82 +538,12 @@ fn a_long_line_is_cut_into_rows_by_characters() {
     assert_eq!(shown[1], format!("       {}", "x".repeat(33)));
 }
 
-/// A run whose harness records `hi`, then, once the file `go` exists beside it, `entries` messages, then
-/// waits until it is interrupted; and the console on its session's `Log` tab.
-fn live(
-    sandbox: &Sandbox,
-    entries: usize,
-) -> (
-    std::process::Child,
-    pandra_test_support::HarnessFixture,
-    crate::app::App,
-) {
-    let mut scenario = Scenario::slow_until_interrupt().with_transcript();
-    let acked = scenario
-        .steps
-        .iter()
-        .position(|step| matches!(step, Step::Expect { ack: Some(ack), .. } if ack == PROMPT_ACK))
-        .expect("the scenario takes the prompt");
-    let path = "${env:CLAUDE_CONFIG_DIR}/projects/pandra/${arg:--session-id|--resume}.jsonl";
-    let user = |text: String| {
-        json!({"type": "user", "timestamp": "${now}", "message": {"role": "user", "content": text}})
-            .to_string()
-    };
-    // `hi` first, as #1, then the entries from #2 on.
-    let mut steps = vec![
-        Step::AppendFile {
-            path: path.to_owned(),
-            text: user("hi".to_owned()),
-        },
-        Step::WaitFile("go".to_owned()),
-    ];
-    steps.extend((2..=entries + 1).map(|entry| Step::AppendFile {
-        path: path.to_owned(),
-        text: user(format!("entry {entry}")),
-    }));
-    scenario.steps.splice(acked + 1..=acked, steps);
-    let harness = sandbox.harness_playing(&scenario);
-    let dir = sandbox.project("plain", "");
-    let run = sandbox
-        .pandra(&dir, &["run", "plain", "--prompt", "hi"])
-        .spawn()
-        .expect("start the run");
-    harness.wait_for(PROMPT_ACK, PATIENCE);
-    let mut app = sandbox.app(Coloring::On);
-    focus_panel(&mut app, Section::Sessions);
-    app.key(key(KeyCode::Char(']')));
-    (run, harness, app)
-}
-
-/// Takes what arrives and reads every 2 seconds' panes, until the main pane drawn on 160 by 200
-/// satisfies `shown`.
-fn ticking_until(app: &mut crate::app::App, shown: impl Fn(&[String]) -> bool) {
-    let deadline = std::time::Instant::now() + PATIENCE;
-    loop {
-        let rows = crate::testing::main_lines_at(app, 160, 200);
-        if shown(&rows) {
-            return;
-        }
-        assert!(
-            std::time::Instant::now() < deadline,
-            "never shown: {rows:#?}"
-        );
-        app.tick();
-        // A draw this tall costs more than a read under a loaded machine, so every read already
-        // published is taken before the next draw.
-        let mut wait = std::time::Duration::from_millis(50);
-        while app.receive(wait) && std::time::Instant::now() < deadline {
-            wait = std::time::Duration::from_millis(1);
-        }
-    }
-}
-
 #[test]
 fn a_restart_appends_only_what_is_new() {
     let sandbox = Sandbox::new();
-    let (mut run, harness, mut app) = live(&sandbox, 120);
+    let (mut run, harness, mut app) = crate::testing::live(&sandbox, 120);
     // The stream read the history, `hi`, before the entries come.
-    ticking_until(&mut app, |rows| {
+    crate::testing::ticking_until(&mut app, |rows| {
         rows.iter().any(|row| row.ends_with("#1 > hi"))
     });
     fs::write(harness.path_dir().join("go"), "").expect("let the run go on");
@@ -622,7 +552,7 @@ fn a_restart_appends_only_what_is_new() {
             .filter(|row| row.trim_start().starts_with(&format!("#{n} > entry {n}")))
             .count()
     };
-    ticking_until(&mut app, |rows| entry(rows, 121) == 1);
+    crate::testing::ticking_until(&mut app, |rows| entry(rows, 121) == 1);
     // The run ends, which changes the session's status and starts the stream again, replaying
     // the last 100 entries, every one of them already shown, and #1 to #21 older than them.
     let status = std::process::Command::new("kill")
@@ -631,7 +561,7 @@ fn a_restart_appends_only_what_is_new() {
         .expect("interrupt the run");
     assert!(status.success());
     run.wait().expect("the run ends");
-    ticking_until(&mut app, |rows| {
+    crate::testing::ticking_until(&mut app, |rows| {
         rows.iter().filter(|row| row.starts_with("── run")).count() == 2
     });
     // The restarted stream reads the history to its end, the run having ended.
@@ -679,7 +609,7 @@ fn a_log_that_reaches_its_read_bound_says_so() {
     let mut app = sandbox.app(Coloring::On);
     focus_panel(&mut app, Section::Sessions);
     app.key(key(KeyCode::Char(']')));
-    ticking_until(&mut app, |rows| {
+    crate::testing::ticking_until(&mut app, |rows| {
         rows.iter().any(|row| row.contains("66 KiB"))
     });
 }
@@ -757,7 +687,14 @@ fn the_anchor_moves_after_its_line_is_dropped_and_after_a_resize() {
     );
     // A row past the line once the pane widened is the line's last row.
     let words: Vec<String> = (0..60).map(|word| format!("t{word:02}")).collect();
-    let mut tab = tab_of(&[message(1, &words.join(" ")), message(2, "after")]);
+    // Lines under it keep the last page past the row the anchor reaches.
+    let mut tab = tab_of(&[
+        message(1, &words.join(" ")),
+        message(2, "after"),
+        message(3, "more"),
+        message(4, "more"),
+        message(5, "more"),
+    ]);
     drawn(&tab, 40, 3, Coloring::Off);
     tab.handle(key(KeyCode::Home));
     for _ in 0..7 {
@@ -930,4 +867,127 @@ fn a_reselected_session_reads_its_log_again() {
         .expect("append to the record");
     app.key(key(KeyCode::Up));
     wait_until(&mut app, |shown| shown.contains("> later"));
+}
+
+/// The rows of `screen` drawn alone on `width` by `height`, their trailing spaces cut.
+fn rows_of(screen: &dyn Screen, width: u16, height: u16) -> Vec<String> {
+    lines(&crate::testing::render_screen(
+        screen,
+        width,
+        height,
+        Coloring::Off,
+    ))
+    .into_iter()
+    .map(|row| row.trim_end().to_owned())
+    .collect()
+}
+
+#[test]
+fn a_log_stops_at_its_last_page_and_follows_it() {
+    // Each row: the text of the 50th line, the text its last row ends with, and the `j` that
+    // bring the last page's top to the top of 20 rows.
+    let long = "word ".repeat(14);
+    let rows = [
+        ("one_row_lines", "line 50".to_owned(), "line 50", 30),
+        ("long_last_line", format!("{long}end"), "end", 32),
+    ];
+    for (row, last, ends, downs) in rows {
+        let mut events: Vec<LogEvent> = (1..50).map(|n| message(n, &format!("line {n}"))).collect();
+        events.push(message(50, &last));
+        let mut tab = tab_of(&events);
+        tab.handle(key(KeyCode::Home));
+        rows_of(&tab, 40, 20);
+        for _ in 0..downs {
+            tab.handle(key(KeyCode::Char('j')));
+            rows_of(&tab, 40, 20);
+        }
+        let shown = rows_of(&tab, 40, 20);
+        assert!(shown[19].ends_with(ends), "{row}: {shown:#?}");
+        assert!(
+            shown.iter().all(|line| !line.is_empty()),
+            "{row}: {shown:#?}"
+        );
+        // The move that reached the last page follows the end.
+        push(&mut tab, &[message(51, "arrived")]);
+        let followed = rows_of(&tab, 40, 20);
+        assert!(followed[19].ends_with("arrived"), "{row}: {followed:#?}");
+        tab.handle(key(KeyCode::Char('j')));
+        assert_eq!(rows_of(&tab, 40, 20), followed, "{row}: one more j");
+    }
+}
+
+#[test]
+fn a_pane_grown_past_the_anchor_shows_the_end_and_follows_it() {
+    let events: Vec<LogEvent> = (1..=50).map(|n| message(n, &format!("line {n}"))).collect();
+    let mut tab = tab_of(&events);
+    tab.handle(key(KeyCode::Home));
+    rows_of(&tab, 40, 20);
+    for _ in 0..25 {
+        tab.handle(key(KeyCode::Char('j')));
+    }
+    assert!(rows_of(&tab, 40, 20)[0].ends_with("line 26"));
+    // At 30 rows the last page starts at line 21, above the anchor.
+    let grown = rows_of(&tab, 40, 30);
+    assert!(grown[0].ends_with("line 21"), "{grown:#?}");
+    assert!(grown[29].ends_with("line 50"), "{grown:#?}");
+    push(&mut tab, &[message(51, "arrived")]);
+    let followed = rows_of(&tab, 40, 30);
+    assert!(followed[29].ends_with("arrived"), "{followed:#?}");
+}
+
+#[test]
+fn a_burst_that_turns_at_the_end_lands_as_single_keys() {
+    use std::sync::Arc;
+
+    use crate::screens::message::NoticeScreen;
+    use crate::screens::package::Whole;
+    use crate::screens::whole::TextScreen;
+    use crate::text::ErrorView;
+
+    let text: Vec<String> = (1..=50).map(|n| format!("line {n}")).collect();
+    let log = |last: &str| {
+        let mut events: Vec<LogEvent> = (1..50).map(|n| message(n, &format!("line {n}"))).collect();
+        events.push(message(50, last));
+        let mut tab = tab_of(&events);
+        tab.handle(key(KeyCode::Home));
+        tab
+    };
+    let whole = Whole {
+        title: "Prompt",
+        text: Arc::from(text.join("\n")),
+    };
+    // Each row: the view, and its first line once drawn. The last page starts at line 31, or at
+    // line 33 when the last line takes three rows, and two `k` go up from there.
+    let views: Vec<(&str, Box<dyn Screen>, &str)> = vec![
+        ("log", Box::new(log("line 50")), "line 29"),
+        (
+            "log_long_last_line",
+            Box::new(log(&format!("{}end", "word ".repeat(14)))),
+            "line 31",
+        ),
+        (
+            "whole_text",
+            Box::new(TextScreen::new(&whole, "plain")),
+            "line 29",
+        ),
+        (
+            "notice",
+            Box::new(NoticeScreen::of(
+                "Notice",
+                vec![ErrorView::notice(&text.join("\n"))],
+            )),
+            "line 29",
+        ),
+    ];
+    for (row, mut view, first) in views {
+        rows_of(view.as_ref(), 40, 20);
+        for _ in 0..45 {
+            view.handle(key(KeyCode::Char('j')));
+        }
+        for _ in 0..2 {
+            view.handle(key(KeyCode::Char('k')));
+        }
+        let shown = rows_of(view.as_ref(), 40, 20);
+        assert!(shown[0].ends_with(first), "{row}: {shown:#?}");
+    }
 }

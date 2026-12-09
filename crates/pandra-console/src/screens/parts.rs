@@ -7,7 +7,9 @@
 #[cfg(test)]
 mod tests;
 
-use pandra_ops::{ConfigChange, Force, OpError, TargetRemoveRequest, config_secret_check};
+use pandra_ops::{
+    ConfigChange, Force, NewTargetFor, OpError, TargetRemoveRequest, config_secret_check,
+};
 use pandra_protocol::{
     Effort, HarnessKind, InputSourceKind, ListedTarget, SecretCheckDocument, SecretName,
     ShownCredential,
@@ -19,7 +21,7 @@ use ratatui::layout::Rect;
 use crate::forms::mcp::{Assign, McpEdit, key_segment};
 use crate::forms::secret::SecretForm;
 use crate::forms::shared::Sharing;
-use crate::forms::target::{CredentialSecret, TargetEdit, TargetField, TargetForm};
+use crate::forms::target::{CredentialSecret, TargetEdit, TargetField};
 use crate::forms::unset::{RowUnset, Taken, U_UNSET, said, unset};
 use crate::forms::{Form, FormScreen};
 use crate::item::{Item, ItemId, Known, Open};
@@ -29,6 +31,7 @@ use crate::list::{Rows, Table, Warnings, with_lines_above};
 use crate::mouse::Click;
 use crate::screen::{Action, KeyHint, Screen};
 use crate::screens::common::{error_item, take_output};
+use crate::screens::new_target::NewTargetScreen;
 use crate::screens::save::SaveScreen;
 use crate::style::{Styles, Tone, row_tones};
 use crate::text::{ErrorView, Naming, cell, error_view, warning_view};
@@ -608,10 +611,9 @@ impl Screen for PartsScreen {
         }
         match key.code {
             KeyCode::Char('n') => match self.kind {
-                PartKind::Target => Action::Push(Box::new(FormScreen::new(
-                    "New target",
-                    Form::new(TargetForm),
-                ))),
+                PartKind::Target => {
+                    Action::Push(Box::new(NewTargetScreen::new(NewTargetFor::Nothing)))
+                }
                 PartKind::Secret => Action::Push(Box::new(FormScreen::new(
                     "New secret",
                     Form::new(SecretForm::default()),

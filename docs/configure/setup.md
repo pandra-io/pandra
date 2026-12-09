@@ -21,13 +21,15 @@ The agent is a name from `pandra agent list`, a project directory such as `.`, o
 
 ## Choose or create the target
 
-The target question comes last. Its first row follows the default target: `Use the default (claude)`, or `Use no target (Pandra picks the harness)` when you have none. Your targets follow, and `+ New target` comes last. A new target asks for its harness, how it logs in, and its name, whose default is the harness's name:
+The target question comes last. Its first row follows the default target: `Use the default (claude)`, or `Use no target (Pandra picks the harness)` when you have none. Your targets follow, and `+ New target` comes last. A new target asks for its harness, how it logs in, its model and effort, and its name, whose default is the harness's name:
 
 ```text
 $ pandra config setup changelog
 ✓ Which target runs changelog? + New target
 ✓ Which harness does it use? claude-code (2.1.285 on PATH)
 ✓ How does it log in? Use the harness's own login
+✓ Model claude-code's default
+✓ Effort The model's default
 ✓ Target name: claude-code
 changelog needs no MCP server values or variables.
 Target: claude-code (this agent)
@@ -38,6 +40,7 @@ To use claude-code for every agent:
 
 - The harness list shows the installation each harness would run, or `not installed`. For a harness that is not installed, Pandra asks whether to install the newest release after the setup, as `pandra run` asks; offline, or with `harnesses.downloads = "manual"`, it asks nothing and ends with the `pandra harness install` command instead.
 - A login other than `Use the harness's own login` asks for the credential's secret, as [`pandra config target set --login`](targets.md#target-credentials) does. With the harness's own login, `pandra harness login NAME` signs in a harness that has no login yet.
+- `Model` lists the harness's default first, when there is one, then its models: Claude Code's model aliases, such as `opus` and `sonnet`, or the models the installed Codex lists; Pi and Antigravity CLI list none. `+ Type a model name`, last, takes any other name. When the list cannot be read, such as when Codex is not installed, the question says why.
 - The new target becomes the agent's `target`. When you have no default target, the setup ends with the command that makes the new target the default for every agent.
 
 ## Set up without a terminal

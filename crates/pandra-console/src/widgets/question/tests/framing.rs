@@ -104,6 +104,7 @@ pub(super) fn framed(
         question: question.to_owned(),
         refused: None,
         allowance: None,
+        placeholder: None,
     }))
 }
 
@@ -250,6 +251,7 @@ fn allow_it(part: Option<&Arc<PartFraming>>, allowance: AllowanceView) -> Questi
         question: "Allow it?".to_owned(),
         refused: None,
         allowance: Some(allowance),
+        placeholder: None,
     }))
 }
 
@@ -364,7 +366,10 @@ fn another_items_step_is_named_at_the_same_width() {
     questions.handle(key(KeyCode::Esc));
     questions.ask(framed(value(), &slack, tenant, "Value"));
     let (_, _, rows) = trail_rows(&questions, Coloring::On, (80, 40));
-    assert_eq!(rows[3..6], ["◇ Set it?", "│ Type a value", "◆ Value"]);
+    assert_eq!(
+        rows[3..6],
+        ["◇ Set it?", "│ Type a value", "◆ Value  optional"]
+    );
 }
 
 #[test]
@@ -428,6 +433,7 @@ fn a_part_after_another_starts_its_trail_again() {
             question: "Value".to_owned(),
             refused: None,
             allowance: None,
+            placeholder: None,
         })),
     );
     questions.handle(key(KeyCode::Enter));
@@ -501,6 +507,7 @@ fn a_header_row_is_cut_from_its_details() {
             question: "Value".to_owned(),
             refused: None,
             allowance: None,
+            placeholder: None,
         })),
     );
     let (_, _, rows) = trail_rows(&questions, Coloring::On, (60, 40));
@@ -548,6 +555,7 @@ fn a_question_asked_again_replaces_its_answer_and_shows_the_reason_under_its_fie
             question: "Command that prints the value".to_owned(),
             refused: refused.map(str::to_owned),
             allowance: None,
+            placeholder: None,
         }))
     };
     let mut questions = QuestionBox::default();
@@ -576,7 +584,7 @@ fn a_question_asked_again_replaces_its_answer_and_shows_the_reason_under_its_fie
         [
             "◇ Where is the value?",
             "│ Command",
-            "◆ Command that prints the value",
+            "◆ Command that prints the value  required",
             "│ ›",
             "│ `my-token-cmd` failed (exit 1)",
             "│ To sign in:",
@@ -586,4 +594,96 @@ fn a_question_asked_again_replaces_its_answer_and_shows_the_reason_under_its_fie
     super::typed(&mut questions, "x");
     let (_, _, rows) = trail_rows(&questions, Coloring::On, (80, 40));
     assert_eq!(rows[at + 3..at + 5], ["│ › x", "└"]);
+}
+
+/// The first question of `form` in a pop-up of 80 by 24: the rows inside it.
+fn first_question(form: &crate::forms::Form, facts: &crate::forms::Facts) -> Vec<String> {
+    let field = form.current(facts).expect("a field to ask");
+    let mut questions = QuestionBox::default();
+    questions.ask(QuestionView::new(field.asked, Escape::GoesBack).framed(field.framing));
+    trail_rows(&questions, Coloring::Off, (80, 24)).2
+}
+
+#[test]
+fn a_forms_question_stands_above_its_answer() {
+    use crate::forms::mcp::McpForm;
+    use crate::forms::secret::SecretForm;
+    use crate::forms::shared::Sharing;
+    use crate::forms::target::{TargetEdit, TargetField};
+    use crate::forms::variable::VariableForm;
+    use crate::forms::{Facts, Form};
+    use pandra_protocol::HarnessKind;
+
+    let sandbox = crate::testing::Sandbox::new();
+    sandbox.project(
+        "notifier",
+        "[mcp-servers.slack]\nurl = \"https://mcp.slack.com/mcp\"\nheaders.X-Tenant = \"{tenant}\"\n\n[mcp-servers.slack.inputs.tenant]\nrequired = true\n",
+    );
+    sandbox.config("");
+    let shown = crate::testing::block_on(pandra_ops::config_show_agent(
+        &sandbox.context(),
+        "notifier".to_owned(),
+    ))
+    .expect("the agent's configuration");
+    let server = shown.servers[0].server.clone();
+    let rows: [(&str, Form, Option<&str>); 4] = [
+        (
+            "variable",
+            Form::new(VariableForm {
+                agent: "notifier".to_owned(),
+                identity: "notifier".to_owned(),
+                var: "SLACK_CHANNEL".to_owned(),
+                secret: false,
+                hint: None,
+            }),
+            Some("Variable  SLACK_CHANNEL"),
+        ),
+        (
+            "secret",
+            Form::new(SecretForm {
+                existing: Some("tok".to_owned()),
+                ..SecretForm::default()
+            }),
+            None,
+        ),
+        (
+            "mcp_input",
+            Form::new(McpForm::new(
+                "notifier-slack".to_owned(),
+                "notifier".to_owned(),
+                "notifier".to_owned(),
+                &server,
+            )),
+            Some("Input  tenant  required"),
+        ),
+        (
+            "target_edit",
+            Form::new(TargetEdit {
+                name: "opus".to_owned(),
+                harness: HarnessKind::ClaudeCode,
+                field: TargetField::Effort,
+                current: None,
+                sharing: Sharing::default(),
+            }),
+            None,
+        ),
+    ];
+    for (label, form, header) in rows {
+        let rows = first_question(&form, &Facts::default());
+        let asked = rows
+            .iter()
+            .position(|row| row.starts_with("◆ "))
+            .unwrap_or_else(|| panic!("{label}: no question: {rows:#?}"));
+        // Above the question stand only the header of what it is about and its rule.
+        let above: Vec<&str> = header.into_iter().chain(header.map(|_| "RULE")).collect();
+        assert_eq!(
+            rows[..asked],
+            above,
+            "{label}: above the question: {rows:#?}"
+        );
+        assert!(
+            rows[asked + 1].starts_with("│ ›"),
+            "{label}: the row after the question answers it: {rows:#?}"
+        );
+    }
 }

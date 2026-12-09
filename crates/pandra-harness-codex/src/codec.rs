@@ -53,7 +53,7 @@ const OPTED_OUT: [&str; 5] = [
 const CLIENT_NAME: &str = "pandra";
 
 /// The parameters of `initialize`, which name Pandra's client.
-fn initialize_params() -> Value {
+pub(crate) fn initialize_params() -> Value {
     json!({
         "clientInfo": { "name": CLIENT_NAME, "version": env!("CARGO_PKG_VERSION") },
         "capabilities": { "experimentalApi": false, "optOutNotificationMethods": OPTED_OUT },

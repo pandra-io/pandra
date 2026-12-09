@@ -108,7 +108,7 @@ impl Pair {
     /// gutter, each wrapped within it, then the trail's end.
     pub(crate) fn lines(self, question: &str, width: u16, styles: &Styles) -> Vec<Line<'static>> {
         let room = usize::from(width).saturating_sub(MARK);
-        let mut lines = trail::asked(question.to_owned(), room, styles);
+        let mut lines = trail::asked(question.to_owned(), None, room, styles);
         let gutter = || Span::styled(GUTTER, styles.gutter);
         lines.extend(trail::marked(
             text::wrap_words(Vec::new(), "", &self.line(styles).spans, room),

@@ -52,15 +52,21 @@ fn page_keys_move_the_selection_a_page_and_to_the_ends() {
     let mut table = Table::new(&["NAME"], "No rows.");
     table.set_rows((0..20).map(|row| vec![format!("row {row:02}")]).collect());
     shown(&table, 6);
+    let ctrl = |c| KeyEvent::new(KeyCode::Char(c), KeyModifiers::CONTROL);
+    // A page is 5 rows, half a page 2.
     let rows = [
-        ("PgDn", KeyCode::PageDown, 5),
-        ("PgDn again", KeyCode::PageDown, 10),
-        ("PgUp", KeyCode::PageUp, 5),
-        ("End", KeyCode::End, 19),
-        ("Home", KeyCode::Home, 0),
+        ("PgDn", key(KeyCode::PageDown), 5),
+        ("PgDn again", key(KeyCode::PageDown), 10),
+        ("PgUp", key(KeyCode::PageUp), 5),
+        ("Ctrl-F", ctrl('f'), 10),
+        ("Ctrl-D", ctrl('d'), 12),
+        ("Ctrl-U", ctrl('u'), 10),
+        ("Ctrl-B", ctrl('b'), 5),
+        ("End", key(KeyCode::End), 19),
+        ("Home", key(KeyCode::Home), 0),
     ];
     for (row, pressed, selected) in rows {
-        assert!(table.handle(key(pressed)), "{row}");
+        assert!(table.handle(pressed), "{row}");
         assert_eq!(table.selected(), Some(selected), "{row}");
     }
 }

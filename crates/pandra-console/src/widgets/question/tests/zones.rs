@@ -226,6 +226,7 @@ fn the_current_row_follows_the_question() {
                 question: "Q".to_owned(),
                 refused: None,
                 allowance: None,
+                placeholder: None,
             },
         ));
         questions.ask(view);
@@ -371,6 +372,7 @@ fn the_oldest_steps_fold() {
                 question: "Value".to_owned(),
                 refused: None,
                 allowance: None,
+                placeholder: None,
             },
         )),
     );
@@ -469,6 +471,7 @@ fn allow_it(rows: ServerRows) -> QuestionView {
             rows,
             replaces: None,
         }),
+        placeholder: None,
     }))
 }
 
@@ -571,7 +574,7 @@ fn a_small_terminal_keeps_the_question_and_its_row() {
     field.handle(key(KeyCode::Enter));
     assert_eq!(
         kept(&field, (80, 20)),
-        ["◆ Name", "│ › 1abc", "│ with a digit"],
+        ["◆ Name  required", "│ › 1abc", "│ with a digit"],
         "a refused field"
     );
 
@@ -618,4 +621,23 @@ fn a_small_terminal_keeps_the_question_and_its_row() {
         allow.handle(key(KeyCode::Enter)),
         Some(Reply::Answer(Answer::Yes))
     ));
+}
+
+#[test]
+fn the_for_row_is_cut_at_the_width() {
+    let opener = format!("MCP configuration {}", "x".repeat(102));
+    let mut questions = QuestionBox::default();
+    questions.set_opener(Some(opener));
+    questions.ask(QuestionView::new(
+        text_field("Secret name", TextCheck::Any),
+        Escape::GoesBack,
+    ));
+    let (inner, _, rows) = trail_rows(&questions, Coloring::Off, (40, 30));
+    let width = usize::from(inner.width);
+    assert!(
+        rows[0].starts_with("For  MCP configuration x") && rows[0].ends_with('…'),
+        "{rows:#?}"
+    );
+    assert_eq!(rows[0].chars().count(), width, "{rows:#?}");
+    assert_eq!(rows[1..3], ["RULE", "◆ Secret name  optional"], "{rows:#?}");
 }

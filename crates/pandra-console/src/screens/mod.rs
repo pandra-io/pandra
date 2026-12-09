@@ -11,6 +11,7 @@ pub(crate) mod harnesses;
 pub(crate) mod keys;
 pub(crate) mod log;
 pub(crate) mod message;
+pub(crate) mod new_target;
 pub(crate) mod package;
 pub(crate) mod parts;
 pub(crate) mod pull;

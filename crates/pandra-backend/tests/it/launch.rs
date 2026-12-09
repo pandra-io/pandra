@@ -16,11 +16,13 @@ use std::time::Duration;
 use crate::{LIMIT, eventually, runs};
 use pandra_backend::{
     BackendError, CaptureSpec, Captured, ExitInfo, ExitStatus, FileLocations, HarnessProcess,
-    Leftover, ProcessSpec, StopSignal, capture, capture_bounded, launch, process_spec,
+    Leftover, ProcessSpec, StopSignal, Until, capture, capture_bounded, capture_until, launch,
+    process_spec,
 };
+use pandra_fs::CancelToken;
 use pandra_harness::{FileRole, LaunchArg, LaunchDescription, LaunchFile, RoleRef, StdioMode};
 use pandra_test_support::{CHILD_ENV, TempDir, workspace_bin};
-use rustix::process::{Pid, Signal, getpgid, kill_process_group};
+use rustix::process::{Pid, Signal, getpgid, kill_process_group, test_kill_process};
 use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::process::ChildStdout;
 
@@ -624,4 +626,186 @@ async fn a_spec_marked_written_starts_on_the_files_in_place() {
     let (output, exit) = run_to_end(marked).await;
     assert_eq!(output, b"first", "the file the first launch wrote");
     assert_eq!(exit.status, ExitStatus::Code(0));
+}
+
+/// A capture until an answer of `script`, run by bash with `DIR` set to `dir`, whose answer is the
+/// line `ok`, with one line of input.
+fn until_spec(dir: &Path, script: &str, timeout: Duration, max_output: usize) -> CaptureSpec {
+    CaptureSpec {
+        program: "/bin/bash".into(),
+        args: vec!["-c".into(), script.into()],
+        env: script_env(dir),
+        dir: None,
+        timeout,
+        max_output,
+    }
+}
+
+/// Whether the process `pid`, read from the file a script wrote, is gone: reaped, not a zombie.
+fn reaped(pid_file: &Path) -> bool {
+    let pid: i32 = fs::read_to_string(pid_file)
+        .expect("the script's PID")
+        .trim()
+        .parse()
+        .expect("a PID");
+    let pid = Pid::from_raw(pid).expect("a positive PID");
+    matches!(test_kill_process(pid), Err(rustix::io::Errno::SRCH))
+}
+
+#[tokio::test]
+async fn a_capture_until_an_answer() {
+    struct Row {
+        name: &'static str,
+        script: &'static str,
+        timeout: Duration,
+        max_output: usize,
+        expected: Until,
+    }
+    let rows = [
+        Row {
+            name: "answers",
+            script: "read a; echo ok; sleep 60",
+            timeout: LIMIT,
+            max_output: 1024,
+            expected: Until::Answered(b"ok".to_vec()),
+        },
+        Row {
+            name: "deadline",
+            script: "read a; sleep 60",
+            timeout: Duration::from_millis(200),
+            max_output: 1024,
+            expected: Until::TimedOut,
+        },
+        Row {
+            name: "flood",
+            script: "yes",
+            timeout: LIMIT,
+            max_output: 1024,
+            expected: Until::Overflowed,
+        },
+        Row {
+            name: "ends",
+            script: "echo no; exit 3",
+            timeout: LIMIT,
+            max_output: 1024,
+            expected: Until::Ended {
+                status: ExitStatus::Code(3),
+            },
+        },
+        // `read -t` times out on an open input, while a closed one ends it at once and the script
+        // exits 9; macOS's bash takes whole seconds only.
+        Row {
+            name: "input_kept_open",
+            script: r#"read a; read -t 1 b; s=$?; [ "$s" -gt 128 ] || exit 9; echo ok; sleep 60"#,
+            timeout: LIMIT,
+            max_output: 1024,
+            expected: Until::Answered(b"ok".to_vec()),
+        },
+    ];
+    let dir = TempDir::new();
+    for row in rows {
+        let spec = until_spec(dir.path(), row.script, row.timeout, row.max_output);
+        let found = tokio::time::timeout(
+            LIMIT,
+            capture_until(&spec, b"x\n", |line| line == b"ok", &CancelToken::new()),
+        )
+        .await
+        .unwrap_or_else(|_| panic!("{}: the capture ends", row.name))
+        .unwrap_or_else(|error| panic!("{}: {error:?}", row.name));
+        assert_eq!(found, row.expected, "{}", row.name);
+    }
+}
+
+#[tokio::test]
+async fn a_capture_reaps_its_leader_at_its_end() {
+    let dir = TempDir::new();
+    let pid_file = dir.path().join("pid");
+    let record = r#"echo $$ > "$DIR/pid.tmp" && mv "$DIR/pid.tmp" "$DIR/pid"; read a; "#;
+
+    // Answered: the script recorded its PID before it printed the answer.
+    let spec = until_spec(
+        dir.path(),
+        &format!("{record}echo ok; sleep 60"),
+        LIMIT,
+        1024,
+    );
+    let found = capture_until(&spec, b"x\n", |line| line == b"ok", &CancelToken::new())
+        .await
+        .expect("captured");
+    assert_eq!(found, Until::Answered(b"ok".to_vec()));
+    assert!(reaped(&pid_file), "the answered capture's leader is reaped");
+    fs::remove_file(&pid_file).expect("remove the PID file");
+
+    // Cancelled once the script runs, which a thread of the test sees by its PID file.
+    let spec = until_spec(dir.path(), &format!("{record}sleep 60 & wait"), LIMIT, 1024);
+    let cancel = CancelToken::new();
+    let watcher = {
+        let cancel = cancel.clone();
+        let pid_file = pid_file.clone();
+        std::thread::spawn(move || {
+            let deadline = std::time::Instant::now() + Duration::from_secs(5);
+            while !pid_file.exists() {
+                assert!(std::time::Instant::now() < deadline, "the script runs");
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            cancel.cancel();
+        })
+    };
+    let found = capture_until(&spec, b"x\n", |line| line == b"ok", &cancel)
+        .await
+        .expect("captured");
+    watcher.join().expect("the watcher saw the script");
+    assert_eq!(found, Until::Cancelled);
+    assert!(
+        reaped(&pid_file),
+        "the cancelled capture's leader is reaped"
+    );
+}
+
+// A program that left its own session holds the output's pipe past the capture, and reads what
+// the capture left in it through `/proc`, which only Linux has.
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn a_capture_reads_no_further_than_one_byte_past_its_bound() {
+    let dir = TempDir::new();
+    let left = dir.path().join("left");
+    // Writes 2 KiB at once, then counts what is still in the pipe once the test says the capture
+    // returned.
+    let script = r#"setsid sh -c 'exec 3</proc/self/fd/1; head -c 2048 /dev/zero; i=0; while [ ! -e "$DIR/go" ] && [ $i -lt 200 ]; do sleep 0.05; i=$((i+1)); done; exec 1>&-; n=$(cat <&3 | wc -c); echo $n > "$DIR/left.tmp"; mv "$DIR/left.tmp" "$DIR/left"' & sleep 60"#;
+    let spec = until_spec(dir.path(), script, LIMIT, 1024);
+
+    let found = capture_until(&spec, b"", |_| false, &CancelToken::new())
+        .await
+        .expect("captured");
+    fs::write(dir.path().join("go"), "").expect("tell the program");
+
+    assert_eq!(found, Until::Overflowed);
+    let deadline = std::time::Instant::now() + Duration::from_secs(10);
+    while !left.exists() {
+        assert!(std::time::Instant::now() < deadline, "the program counts");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    // 2048 written, 1025 read: the bound and the one byte that shows it was passed.
+    assert_eq!(fs::read_to_string(&left).expect("the count").trim(), "1023");
+}
+
+#[tokio::test]
+async fn a_capture_hands_each_line_over_once() {
+    let dir = TempDir::new();
+    let script = r#"printf '{"n":1}\n{"n"'; sleep 0.05; printf ':2}\n{"id":'; sleep 0.05; printf '2}\n'; sleep 60"#;
+    let spec = until_spec(dir.path(), script, LIMIT, 1024);
+    let mut lines = Vec::new();
+    let found = capture_until(
+        &spec,
+        b"",
+        |line| {
+            lines.push(String::from_utf8_lossy(line).into_owned());
+            line == br#"{"id":2}"#
+        },
+        &CancelToken::new(),
+    )
+    .await
+    .expect("captured");
+    assert_eq!(found, Until::Answered(br#"{"id":2}"#.to_vec()));
+    assert_eq!(lines, [r#"{"n":1}"#, r#"{"n":2}"#, r#"{"id":2}"#]);
 }

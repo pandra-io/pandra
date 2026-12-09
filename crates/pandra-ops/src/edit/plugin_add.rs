@@ -384,6 +384,7 @@ fn ask_choice(
         selection: Selection::Many,
         cuttable: vec![0],
         checked,
+        kept: 0,
     })?;
     let taken = match answer {
         Answer::Selected(taken) if !taken.is_empty() => taken,

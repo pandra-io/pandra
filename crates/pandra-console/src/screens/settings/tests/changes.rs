@@ -619,16 +619,18 @@ fn a_defaults_pop_up_does_not_repeat_its_title() {
 /// default.
 fn new_default_target(app: &mut App) {
     app.key(key(KeyCode::Enter));
-    take(
+    take(app, &[Step::Choose("+ New target")]);
+    crate::testing::walk(
         app,
         &[
-            Step::Choose("+ New target"),
-            Step::Pick("claude-code"),
-            Step::Choose("Use the harness's own login"),
-            Step::Type(""),
-            Step::Choose("The model's default"),
-            Step::Type(""),
-            Step::Pick("claude-code"),
+            ("◆ Which harness", crate::testing::Do::Pick("claude-code")),
+            (
+                "◆ How does it log in?",
+                crate::testing::Do::Pick("own login"),
+            ),
+            ("◆ Model", crate::testing::Do::Pick("claude-code's default")),
+            ("◆ Effort", crate::testing::Do::Pick("The model's default")),
+            ("◆ Target name", crate::testing::Do::Type("")),
         ],
     );
     wait_until(app, |shown| {
@@ -641,6 +643,7 @@ fn new_default_target(app: &mut App) {
 #[test]
 fn a_new_target_becomes_the_default_in_one_save() {
     let sandbox = Sandbox::new();
+    let _claude = sandbox.harness();
     let mut app = on_row(&sandbox, "target");
     new_default_target(&mut app);
     assert!(
@@ -660,6 +663,7 @@ fn a_new_target_becomes_the_default_in_one_save() {
 
     // Escape before the save writes neither.
     let sandbox = Sandbox::new();
+    let _claude = sandbox.harness();
     let mut app = on_row(&sandbox, "target");
     new_default_target(&mut app);
     for _ in 0..30 {

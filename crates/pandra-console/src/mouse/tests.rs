@@ -1,9 +1,10 @@
-use ratatui::crossterm::event::{KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
+use ratatui::crossterm::event::{KeyCode, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 use ratatui::layout::Rect;
 
 use crate::app::{App, Outcome};
 use crate::forms::picker::TargetPicker;
-use crate::forms::target::TargetForm;
+use crate::forms::shared::Sharing;
+use crate::forms::target::{TargetEdit, TargetField};
 use crate::forms::{Form, FormScreen};
 use crate::mouse::Mouse;
 use crate::panes::Focus;
@@ -182,8 +183,14 @@ fn a_click_outside_a_pop_up_does_nothing() {
     let sandbox = Sandbox::new();
     let mut app = console(&sandbox);
     app.push(Box::new(FormScreen::new(
-        "New target",
-        Form::new(TargetForm),
+        "target work",
+        Form::new(TargetEdit {
+            name: "work".to_owned(),
+            harness: pandra_protocol::HarnessKind::ClaudeCode,
+            field: TargetField::Effort,
+            current: None,
+            sharing: Sharing::default(),
+        }),
     )));
     settle(&mut app);
     let (_, inner) = panel(&app, Section::Agents);
@@ -300,7 +307,7 @@ fn a_click_in_the_main_pane_focuses_it_and_selects_the_row() {
             .last()
             .map(|top| top.screen.title().to_string())
             .as_deref(),
-        Some("Target")
+        Some("Target of plain")
     );
 }
 
@@ -442,4 +449,75 @@ fn a_click_on_the_settings_row_focuses_it_and_a_second_opens_it() {
     idle(&mut app);
     let copied = app.panes.main().and_then(|main| main.screen.copied());
     assert_eq!(copied.as_deref(), Some("host"));
+}
+
+/// What comes between a frame and a press, given the Secrets panel's area inside its border.
+type Between = fn(&mut App, Rect);
+
+#[test]
+fn a_press_is_taken_only_against_the_last_frame() {
+    // Each row: what comes between the frame and the press on Targets' second row, and whether
+    // the press is taken.
+    let rows: [(&str, Between, bool); 7] = [
+        ("nothing", |_, _| {}, true),
+        (
+            "a press on the bottom line, which changes nothing",
+            |app, _| {
+                app.mouse(event(MouseEventKind::Down(MouseButton::Left), 0, 39));
+            },
+            true,
+        ),
+        (
+            "a key, then a frame",
+            |app, _| {
+                app.key(crate::testing::key(KeyCode::Char('z')));
+                drawn(app, 120, 40);
+            },
+            true,
+        ),
+        (
+            "a key",
+            |app, _| {
+                app.key(crate::testing::key(KeyCode::Char('z')));
+            },
+            false,
+        ),
+        ("a paste", |app, _| app.paste("z"), false),
+        (
+            "a wheel turn",
+            |app, secrets| {
+                app.mouse(event(MouseEventKind::ScrollDown, secrets.x, secrets.y));
+            },
+            false,
+        ),
+        (
+            "a press",
+            |app, secrets| {
+                app.mouse(event(
+                    MouseEventKind::Down(MouseButton::Left),
+                    secrets.x,
+                    secrets.y,
+                ));
+            },
+            false,
+        ),
+    ];
+    for (row, between, taken) in rows {
+        let sandbox = Sandbox::new();
+        let mut app = console(&sandbox);
+        let (_, targets) = panel(&app, Section::Targets);
+        let (_, secrets) = panel(&app, Section::Secrets);
+        between(&mut app, secrets);
+        let pressed = app.mouse(event(
+            MouseEventKind::Down(MouseButton::Left),
+            targets.x + 2,
+            targets.y + 1,
+        ));
+        assert_eq!(pressed.is_some(), taken, "{row}");
+        assert_eq!(
+            selected(&app, Section::Targets).as_deref(),
+            Some(if taken { "work" } else { "claude" }),
+            "{row}"
+        );
+    }
 }

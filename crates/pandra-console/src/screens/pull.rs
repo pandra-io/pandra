@@ -34,7 +34,7 @@ impl crate::jobs::Failure for Pulled {
 fn field(typed: &str) -> QuestionView {
     QuestionView::new(
         Asked::Question(Question::Text {
-            message: "Pull an agent\nReference".to_owned(),
+            message: "Reference".to_owned(),
             default: None,
             initial: typed.to_owned(),
             check: TextCheck::NotBlank,

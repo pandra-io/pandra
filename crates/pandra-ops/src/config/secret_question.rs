@@ -52,6 +52,7 @@ impl About<'_> {
             question: question.to_owned(),
             refused: None,
             allowance: None,
+            placeholder: None,
         })
     }
 
@@ -425,6 +426,19 @@ pub(crate) fn select_or(
     start: usize,
     cancelled: fn() -> OpError,
 ) -> Result<usize, OpError> {
+    select_kept_or(cx, asked, rows, start, 0, cancelled)
+}
+
+/// Asks as [`select_or`] does, with the last `kept` rows marked as leading to another question,
+/// so a narrowed or filtered list keeps them.
+pub(crate) fn select_kept_or(
+    cx: &Context,
+    asked: impl Into<Asking>,
+    rows: &[impl AsRef<str>],
+    start: usize,
+    kept: usize,
+    cancelled: fn() -> OpError,
+) -> Result<usize, OpError> {
     let Asking { message, framing } = asked.into();
     let list = Question::Select {
         message,
@@ -438,6 +452,7 @@ pub(crate) fn select_or(
         selection: Selection::One,
         cuttable: vec![0],
         checked: vec![start],
+        kept,
     };
     match ask_question(cx, &list, framing.as_ref())? {
         Answer::Selected(indices) => indices

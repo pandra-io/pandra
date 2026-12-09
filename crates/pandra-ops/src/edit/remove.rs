@@ -216,6 +216,7 @@ fn pick(cx: &Context, labels: &[(ComponentRef, String)]) -> Result<ComponentRef,
         selection: Selection::One,
         cuttable: vec![0],
         checked: Vec::new(),
+        kept: 0,
     })?;
     let chosen = match answer {
         Answer::Selected(indices) => indices.first().and_then(|index| labels.get(*index)),

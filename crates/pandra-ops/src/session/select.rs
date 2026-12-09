@@ -304,6 +304,7 @@ fn pick(
         selection: Selection::One,
         cuttable: SESSION_CUTTABLE.to_vec(),
         checked: Vec::new(),
+        kept: 0,
     };
     let answer = cx.prompter().ask(&question)?;
     let chosen = match &answer {

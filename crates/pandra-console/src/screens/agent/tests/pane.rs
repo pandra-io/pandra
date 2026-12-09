@@ -128,6 +128,7 @@ fn the_package_is_read_again_only_when_its_agent_changes() {
         screen.package.loaded(Loaded {
             read,
             rows: Ok(Vec::new()),
+            environment: Vec::new(),
         });
     };
     let row = |mark: &str| crate::item::Item::Agent {

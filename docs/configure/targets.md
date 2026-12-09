@@ -64,7 +64,7 @@ To change the model for one run, use `--model`; flags apply on top of the target
 | --- | --- |
 | `harness` | Required: `claude-code`, `codex`, `pi`, or `antigravity`. |
 | `provider` | The model provider. The default is the harness's own; the providers each harness takes are on its page. |
-| `model` | The model to request. Without one, the harness chooses. |
+| `model` | The model to request. Without one, the harness chooses. `pandra config setup` and the console offer the harness's models in a list ([setting up an agent](setup.md#choose-or-create-the-target)). |
 | `effort` | The reasoning effort, with the levels [`--effort`](../harnesses/choosing.md#choosing-for-one-run) takes. |
 | `args` | Extra harness arguments. Arguments Pandra supplies itself are refused. |
 | `env.<VAR>` | A variable for the runs that use this target, such as a gateway's URL ([environment variables for agents](agent-settings.md#environment-variables-for-agents)). |

@@ -97,14 +97,16 @@ pub struct ListPromptState {
     rows: Vec<usize>,
     /// Lowercased joined cells per choice for narrowing.
     haystacks: Vec<String>,
+    /// How many of the last choices narrowing keeps whatever is typed.
+    kept: usize,
 }
 
 impl ListPromptState {
     /// A list of `choices` taking `selection`, starting with `checked` toggled for
     /// [`Selection::Many`] or the cursor on the first valid index of `checked` otherwise, ignoring
-    /// out-of-range indices.
+    /// out-of-range indices; narrowing keeps its last `kept` choices whatever is typed.
     #[must_use]
-    pub fn new(choices: &[Choice], selection: Selection, checked: &[usize]) -> Self {
+    pub fn new(choices: &[Choice], selection: Selection, checked: &[usize], kept: usize) -> Self {
         let len = choices.len();
         let mut cursor = 0;
         let mut toggled = vec![false; len];
@@ -126,6 +128,7 @@ impl ListPromptState {
                 .iter()
                 .map(|choice| choice.cells.join(" ").to_lowercase())
                 .collect(),
+            kept,
         }
     }
 
@@ -198,19 +201,17 @@ impl ListPromptState {
             .collect()
     }
 
-    /// Lists only the rows whose cells contain every whitespace-separated word in `query`
-    /// (case-insensitive), resetting the cursor to the first listed row.
+    /// Lists the rows that contain every whitespace-separated word in `query` (case-insensitive),
+    /// then the last `kept` rows whatever `query` holds, resetting the cursor to the first listed
+    /// row.
     pub fn narrow(&mut self, query: &str) {
-        self.filter_keeping(query, |_| false);
-    }
-
-    /// Lists rows that either satisfy `keep` or contain every whitespace-separated word in `query`
-    /// (case-insensitive), resetting the cursor to the first listed row.
-    pub fn filter_keeping(&mut self, query: &str, keep: impl Fn(usize) -> bool) {
         let query = query.to_lowercase();
         let words: Vec<&str> = query.split_whitespace().collect();
+        let marked = self.haystacks.len().saturating_sub(self.kept);
         self.rows = (0..self.haystacks.len())
-            .filter(|&row| keep(row) || words.iter().all(|word| self.haystacks[row].contains(word)))
+            .filter(|&row| {
+                row >= marked || words.iter().all(|word| self.haystacks[row].contains(word))
+            })
             .collect();
         self.cursor = 0;
     }
@@ -227,6 +228,27 @@ impl ListPromptState {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn marked_rows_stay_whatever_is_typed() {
+        let choices: Vec<Choice> = ["gpt-6", "gpt-6-mini", "+ fast", "+ Type a model name"]
+            .iter()
+            .map(|cell| Choice {
+                cells: vec![(*cell).to_owned()],
+            })
+            .collect();
+        // `narrowed` also leaves out `+ fast`, a value that starts with `+ `.
+        let rows: [(&str, usize, &str, &[usize]); 3] = [
+            ("narrowed", 1, "mini", &[1, 3]),
+            ("nothing_matches", 1, "zzz", &[3]),
+            ("none_kept", 0, "zzz", &[]),
+        ];
+        for (name, kept, query, listed) in rows {
+            let mut state = ListPromptState::new(&choices, Selection::Narrowed, &[], kept);
+            state.narrow(query);
+            assert_eq!(state.rows(), listed, "{name}");
+        }
+    }
 
     #[test]
     fn line_prompt_state_debug_redacts_its_text() {

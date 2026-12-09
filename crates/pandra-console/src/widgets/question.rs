@@ -52,6 +52,20 @@ pub(crate) enum Asked {
     Secret(String),
 }
 
+impl Asked {
+    /// What it asks, as the operation wrote it.
+    pub(crate) fn message(&self) -> &str {
+        match self {
+            Asked::Question(
+                Question::Confirm { message, .. }
+                | Question::Text { message, .. }
+                | Question::Select { message, .. },
+            )
+            | Asked::Secret(message) => message,
+        }
+    }
+}
+
 /// The answer to an [`Asked`].
 #[derive(Debug)]
 pub(crate) enum Reply {
@@ -95,10 +109,21 @@ fn split(message: &str) -> (Vec<String>, String) {
     (lines, question)
 }
 
+/// Whether a typed field needs an answer, which its question's row says.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Need {
+    /// The field refuses an empty answer.
+    Required,
+    /// The field may be left empty, which `placeholder` says what it means while it is.
+    Optional { placeholder: String },
+}
+
 /// A question being answered.
 #[derive(Debug)]
 pub(crate) struct QuestionView {
     asked: Asked,
+    /// For a text or hidden field, whether it needs an answer.
+    need: Option<Need>,
     context: Context,
     question: String,
     /// What a server would receive, which `Allow it?` asks about.
@@ -172,6 +197,8 @@ const SCROLL: KeyHint = KeyHint::new(
 struct Own {
     /// The question being asked.
     question: String,
+    /// Whether its field needs an answer, after it.
+    mark: Option<&'static str>,
     /// The field typing goes in, laid out before `answers`: a text or hidden field, or the words
     /// that narrow a list.
     field: Option<FieldRow>,
@@ -196,21 +223,10 @@ pub(crate) fn number_key(code: KeyCode) -> Option<usize> {
     }
 }
 
-/// The start of a list's row that creates a new part, which a filter always keeps.
-const NEW_ROW: &str = "+ New ";
-
 impl QuestionView {
     /// A view of `asked`, at which Escape does what `escape` says.
     pub(crate) fn new(asked: Asked, escape: Escape) -> Self {
-        let message = match &asked {
-            Asked::Question(
-                Question::Confirm { message, .. }
-                | Question::Text { message, .. }
-                | Question::Select { message, .. },
-            )
-            | Asked::Secret(message) => message.clone(),
-        };
-        let (heading, question) = split(&message);
+        let (heading, question) = split(asked.message());
         // The field starts with its current value, or its default, as text to edit.
         let initial = match &asked {
             Asked::Question(Question::Text {
@@ -228,18 +244,33 @@ impl QuestionView {
                 choices,
                 selection,
                 checked: start,
+                kept,
                 ..
             }) => {
-                list = Some(ListPromptState::new(choices, *selection, start));
+                list = Some(ListPromptState::new(choices, *selection, start, *kept));
             }
             Asked::Question(Question::Confirm { default, .. }) => {
                 pair = Some(Pair::new(Labels::YesNo, *default));
             }
             Asked::Question(Question::Text { .. }) | Asked::Secret(_) => {}
         }
+        let need = match &asked {
+            Asked::Question(Question::Text { default, check, .. }) => {
+                Some(if default.is_some() || check.check("").is_err() {
+                    Need::Required
+                } else {
+                    Need::Optional {
+                        placeholder: "unset".to_owned(),
+                    }
+                })
+            }
+            Asked::Secret(_) => Some(Need::Required),
+            Asked::Question(Question::Select { .. } | Question::Confirm { .. }) => None,
+        };
         let typed = Typed::new(initial);
         Self {
             asked,
+            need,
             context: Context::Lines(heading),
             question,
             allowance: None,
@@ -254,6 +285,12 @@ impl QuestionView {
         }
     }
 
+    /// The view with `need` in place of the need it derived from its question, when it is `Some`.
+    pub(crate) fn with_need(mut self, need: Option<Need>) -> Self {
+        self.need = need.or(self.need.take());
+        self
+    }
+
     /// The view drawn from `framing`, when the operation gave one, instead of its message.
     pub(crate) fn framed(mut self, framing: Option<Framing>) -> Self {
         if let Some(Framing {
@@ -262,9 +299,13 @@ impl QuestionView {
             question,
             allowance,
             refused,
+            placeholder,
         }) = framing
         {
             self.context = Context::Framed { part, item };
+            if let (Some(placeholder), Some(Need::Optional { .. })) = (placeholder, &self.need) {
+                self.need = Some(Need::Optional { placeholder });
+            }
             self.question = question;
             self.refused = refused;
             // `Allow it?` is answered with the action it asks about, and since it grants a server
@@ -489,7 +530,11 @@ impl QuestionView {
                 } else {
                     Shown::Escaped
                 };
-                field = Some(self.typed.row(Span::raw(FIELD), shown, styles.answer));
+                let mut row = self.typed.row(Span::raw(FIELD), shown, styles.answer);
+                if let Some(Need::Optional { placeholder }) = &self.need {
+                    row.placeholder = Some(Span::styled(cell(placeholder), styles.secondary));
+                }
+                field = Some(row);
                 (Vec::new(), None, Vec::new())
             }
             Asked::Question(Question::Select {
@@ -510,6 +555,10 @@ impl QuestionView {
         };
         Own {
             question,
+            mark: self.need.as_ref().map(|need| match need {
+                Need::Required => "required",
+                Need::Optional { .. } => "optional",
+            }),
             field,
             focus: focus.unwrap_or(lines.len().saturating_sub(1)),
             answers: lines,
@@ -597,21 +646,14 @@ impl QuestionView {
         (lines, focus, starts)
     }
 
-    /// Updates the list's visible rows for the active `/` filter, always keeping `+ New ` rows.
+    /// Updates the list's visible rows for the active `/` filter, keeping the rows its question
+    /// marks.
     fn apply_filter(&mut self) {
-        let Asked::Question(Question::Select { choices, .. }) = &self.asked else {
-            return;
-        };
         let Some(list) = &mut self.list else {
             return;
         };
         let query = self.filter.as_ref().map_or("", Typed::text);
-        list.filter_keeping(query, |row| {
-            choices[row]
-                .cells
-                .first()
-                .is_some_and(|first| first.starts_with(NEW_ROW))
-        });
+        list.narrow(query);
     }
 
     fn handle_list(&mut self, key: KeyEvent, selection: Selection) -> Option<Reply> {
@@ -788,15 +830,6 @@ fn row_cells(cells: &[String], widths: &[usize]) -> Vec<String> {
             }
         })
         .collect()
-}
-
-/// `heading` without its first line when that line is `title`, the pop-up's, which the pop-up's
-/// border already shows.
-fn untitled<'a>(heading: &'a [String], title: &str) -> &'a [String] {
-    match heading.split_first() {
-        Some((first, rest)) if first == title => rest,
-        _ => heading,
-    }
 }
 
 /// The lines of what a server would receive within `width`: the heading in bold, the server's
@@ -976,10 +1009,10 @@ pub(crate) struct QuestionBox {
     scroll: Cell<usize>,
     /// Where a list's rows follow the selected one.
     viewport: Viewport,
-    /// The title of the pop-up it is drawn in, which a heading does not repeat.
-    title: String,
     /// Where the pop-up of its sequence stands.
     placement: Placement,
+    /// The title of the pop-up whose picker opened the form it asks, which its `For` row names.
+    opener: Option<String>,
     /// Where the last frame drew it and the choice each of its rows belongs to, for a press of
     /// the mouse.
     drawn: RefCell<(Rect, Vec<Option<usize>>)>,
@@ -991,10 +1024,10 @@ pub(crate) struct QuestionBox {
 }
 
 impl QuestionBox {
-    /// Draws it in a pop-up titled `title`: a heading whose first line is the title leaves that
-    /// line out.
-    pub(crate) fn set_title(&mut self, title: &str) {
-        title.clone_into(&mut self.title);
+    /// Names `opener`, the title of the pop-up whose picker opened the form it asks, in a `For`
+    /// row above the header; `None` for a form no picker opened.
+    pub(crate) fn set_opener(&mut self, opener: Option<String>) {
+        self.opener = opener;
     }
 
     /// Shows `checklist` above the questions, its mark following the question asked.
@@ -1243,9 +1276,11 @@ impl QuestionBox {
     fn zones<'a>(&self, width: usize, steps: &'a [StepRows], styles: &Styles) -> Zones<'a> {
         let mut zones = Zones::new(self.checklist.as_ref(), width);
         let about = self.about();
-        if let Some(Context::Framed { part, item }) = about {
-            zones.header = trail::header(part.as_deref(), item.as_ref(), width, styles);
-        }
+        let (part, item) = match about {
+            Some(Context::Framed { part, item }) => (part.as_deref(), item.as_ref()),
+            _ => (None, None),
+        };
+        zones.header = trail::header(self.opener.as_deref(), part, item, width, styles);
         let asked_item = about.and_then(trail::item_of).map(|item| item.key.as_str());
         zones.steps = self
             .trail()
@@ -1263,13 +1298,13 @@ impl QuestionBox {
         zones.asked = self
             .current
             .as_ref()
-            .map(|view| self.asked_step(view, width, styles));
+            .map(|view| Self::asked_step(view, width, styles));
         zones
     }
 
     /// The rows of the question `view` asks within `width` columns: `◆` and the question, then
     /// in its gutter the rows it shows, what answers it, and a refusal, then `└`.
-    fn asked_step(&self, view: &QuestionView, width: usize, styles: &Styles) -> Step {
+    fn asked_step(view: &QuestionView, width: usize, styles: &Styles) -> Step {
         let room = width.saturating_sub(MARK);
         let gutter = || Span::styled(GUTTER, styles.gutter);
         let in_gutter = |lines: Vec<Line<'static>>| -> Vec<Line<'static>> {
@@ -1282,13 +1317,12 @@ impl QuestionBox {
             )
         };
         let own = view.lines(room, styles);
-        let question = trail::asked(own.question, room, styles);
+        let question = trail::asked(own.question, own.mark, room, styles);
         let shown = match (&view.allowance, &view.context) {
             (Some(allowance), _) => allowance_lines(allowance, room, styles),
-            (None, Context::Lines(lines)) => untitled(lines, &self.title)
-                .iter()
-                .map(|line| Line::from(line.clone()))
-                .collect(),
+            (None, Context::Lines(lines)) => {
+                lines.iter().map(|line| Line::from(line.clone())).collect()
+            }
             (None, Context::Framed { .. }) => Vec::new(),
         };
         let mut step = Step {

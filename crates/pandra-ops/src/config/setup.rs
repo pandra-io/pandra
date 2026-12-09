@@ -18,31 +18,30 @@ use pandra_protocol::{
     CredentialMethod, ErrorCode, HarnessKind, Identity, Issue, IssueCode, Reference, SecretName,
     SetupDocument,
 };
-use pandra_secrets::{SecretValue, Secrets};
+use pandra_secrets::Secrets;
 use serde_json::json;
 
-use super::apply::check_changes;
-use super::change::{ConfigChange, Staged, stage_local};
 use super::load::load;
 use super::mcp::{
     AgentPackage, check_configuration, confirm, propose_allowance, replacement_of, setup_package,
 };
 use super::names::Proposed;
 use super::nested::refuse_if_nested;
+use super::new_target::settle_credential;
 use super::secret::secrets_for;
 use super::secret_question::{About, ask_question};
 use super::setup_changes::{
-    SetupAnswers, copy, finish_setup, server_changes, stage_answers, target_changes,
-    variable_changes,
+    SetupAnswers, finish_setup, server_changes, stage_answers, target_changes, variable_changes,
 };
 use super::setup_scope::SetupScope;
-use super::setup_target::{Resolved, TargetChoice, ask_target, resolve_credential};
-use super::target_credential::{CredentialAnswer, NewValue};
+use super::setup_target::SourceRead;
+use super::setup_target::{Resolved, TargetChoice, ask_target};
 use super::template::fitting_configurations;
 use crate::agent::CodeCompared;
 use crate::harness::expanding_adapter;
+use crate::harness::models::ModelMemo;
 use crate::prompt::sequence::{ReadMemo, in_sequence};
-use crate::prompt::{Answer, ItemKind, Question, SecretNames, TextCheck};
+use crate::prompt::{Answer, Framing, ItemKind, Question, SecretNames, TextCheck};
 use crate::remedy::{config_command, option_args, pandra_command};
 use crate::resolve::{ResolvedAgent, local_path};
 use crate::run::input_prompt::{
@@ -108,6 +107,21 @@ pub async fn ask_setup(
     if cx.interaction() != Interaction::Terminal {
         return Err(no_terminal(cx, &reference).await);
     }
+    // The harnesses' model listings, stopped once the walk ends on any path.
+    let models = ModelMemo::default();
+    let asked = Box::pin(ask_walk(cx, reference, scope, &models)).await;
+    models.stop().await;
+    asked
+}
+
+/// The questions of [`ask_setup`], once its refusals passed, with `models` listing each new
+/// target's models.
+async fn ask_walk(
+    cx: &Context,
+    reference: String,
+    scope: SetupScope,
+    models: &ModelMemo,
+) -> Result<SetupAnswers, OpError> {
     let AgentPackage {
         identity,
         manifest,
@@ -125,7 +139,7 @@ pub async fn ask_setup(
     let identity_text = identity.to_string();
     let agent = config.and_then(|config| config.agent(&identity_text));
     let (identity_ref, manifest_ref) = (&identity, &manifest);
-    let (context, secrets_ref, memo, scope) = (&context, &secrets, &memo, &scope);
+    let (context, secrets_ref, memo, scope) = (&context, &secrets, (&memo, models), &scope);
     // Every question, Escape going back through them; nothing is written before the last.
     let mut asked = in_sequence(cx, |cx| async move {
         let setup = Setup::new(
@@ -198,49 +212,16 @@ async fn settle(
         base.extend(variable_changes(reference, &asked.variables));
         let staged = stage_answers(cx, package, &base)?;
         let target = &asked.target;
-        let check = |credential: Option<(&'static CredentialMethod, &Resolved)>| {
-            let changes = target_changes(reference, target, credential);
-            let more = changes
-                .iter()
-                .map(|change| stage_local(cx, change))
-                .collect::<Result<Vec<_>, _>>()?;
-            let all: Vec<(&ConfigChange, &Staged)> = base
-                .iter()
-                .zip(&staged)
-                .chain(changes.iter().zip(&more))
-                .collect();
-            check_changes(cx, &all)
-        };
-        // A new target's edit, its new secret included, is checked before anything is read.
-        let provisional = credential
-            .as_ref()
-            .map(|(method, answer)| (*method, provisional(answer)));
-        check(
-            provisional
-                .as_ref()
-                .map(|(method, answer)| (*method, answer)),
-        )?;
-        // Every name and source settled before the first keychain write, so a refusal or a
-        // cancel at a question stores nothing.
-        if let Some((method, answer)) = credential {
-            let checked = |name: &SecretName| {
-                let typed = Resolved::Typed {
-                    name: name.clone(),
-                    value: SecretValue::new(String::new()),
-                };
-                check(Some((method, &typed)))
-            };
-            let settled = resolve_credential(
-                cx,
-                (&new.request.name, method),
-                answer,
-                secrets,
-                (&mut asked.names, &mut asked.proposed),
-                checked,
-            )
-            .await?;
-            resolved = Some((method, settled));
-        }
+        resolved = settle_credential(
+            cx,
+            (&base, &staged),
+            |credential| target_changes(reference, target, credential),
+            (&new.request.name, credential),
+            SourceRead::Chosen,
+            secrets,
+            (&mut asked.names, &mut asked.proposed),
+        )
+        .await?;
     }
     resolve_typed(
         cx,
@@ -272,28 +253,6 @@ fn rename_shown(chosen: &mut BTreeMap<ServerName, Chosen>, prompted: &Prompted) 
                 name.clone_from(settled);
             }
         }
-    }
-}
-
-/// The credential as answered, for the check before its name and source are settled.
-fn provisional(answer: &CredentialAnswer) -> Resolved {
-    match answer {
-        CredentialAnswer::Saved(name) => Resolved::Named(name.clone()),
-        CredentialAnswer::New {
-            name,
-            value: NewValue::Typed(value),
-        } => Resolved::Typed {
-            name: name.clone(),
-            value: copy(value),
-        },
-        CredentialAnswer::New {
-            name,
-            value: NewValue::Source(source),
-        } => Resolved::Source {
-            name: name.clone(),
-            source: source.clone(),
-            warning: None,
-        },
     }
 }
 
@@ -362,6 +321,8 @@ struct Setup<'q, 'a> {
     secrets: &'a Secrets,
     /// The values read in the sequence, which no pass reads again.
     memo: &'a ReadMemo,
+    /// The models listed for a new target in the sequence, which no pass lists again.
+    models: &'a ModelMemo,
     chosen: BTreeMap<ServerName, Chosen>,
     /// The servers the user chose to skip.
     skipped: Vec<ServerName>,
@@ -389,7 +350,7 @@ impl<'q, 'a> Setup<'q, 'a> {
         config: Option<&'a Configuration>,
         context: &'a PromptContext,
         secrets: &'a Secrets,
-        memo: &'a ReadMemo,
+        (memo, models): (&'a ReadMemo, &'a ModelMemo),
     ) -> Self {
         let mut proposed = Proposed::new(config);
         let mut proposals = BTreeMap::new();
@@ -411,6 +372,7 @@ impl<'q, 'a> Setup<'q, 'a> {
             context,
             secrets,
             memo,
+            models,
             chosen: BTreeMap::new(),
             skipped: Vec::new(),
             prompted: Prompted::default(),
@@ -449,6 +411,7 @@ impl<'q, 'a> Setup<'q, 'a> {
                     self.config,
                     agent,
                     (self.secrets, &self.names),
+                    self.models,
                 )
                 .await?
             }
@@ -767,7 +730,7 @@ fn ask_variables(
             |description| format!("{description} · {required}"),
         );
         // The framing holds no value, so the current one stays in the message alone.
-        let question = "Value (empty keeps it)";
+        let question = "Value";
         let about = About {
             part: None,
             hint: Some(&hint),
@@ -786,7 +749,13 @@ fn ask_variables(
         let answer = ask_question(
             cx,
             &text,
-            about.framing(Some(var.as_str()), question).as_ref(),
+            about
+                .framing(Some(var.as_str()), question)
+                .map(|framing| Framing {
+                    placeholder: Some("keep it".to_owned()),
+                    ..framing
+                })
+                .as_ref(),
         )?;
         match answer {
             Answer::Text(text) if text.is_empty() => {}

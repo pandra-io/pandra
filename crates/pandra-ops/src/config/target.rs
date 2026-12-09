@@ -205,6 +205,7 @@ fn ask_harness(cx: &Context, request: &TargetSetRequest) -> Result<HarnessKind, 
         selection: Selection::One,
         cuttable: vec![0],
         checked: Vec::new(),
+        kept: 0,
     };
     match cx.prompter().ask(&question) {
         Ok(Answer::Selected(picked)) => picked

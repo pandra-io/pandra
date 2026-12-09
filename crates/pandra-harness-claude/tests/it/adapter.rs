@@ -15,8 +15,8 @@ use std::path::{Path, PathBuf};
 use pandra_fs::EnvVars;
 use pandra_harness::{
     Adapter, Capabilities, ConversationStart, FileRole, HomeEntry, HomeUpdate, Instructions,
-    JsonKey, Launch, LaunchArg, LaunchFile, LaunchInput, LaunchPlace, PrepareInput, RoleRef,
-    RootRule, StructuredAnswers, VersionProblem, prepare_skills,
+    JsonKey, Launch, LaunchArg, LaunchFile, LaunchInput, LaunchPlace, ModelList, PrepareInput,
+    RoleRef, RootRule, StructuredAnswers, VersionProblem, prepare_skills,
 };
 use pandra_harness_claude::{ClaudeCode, OWNED_ARGS};
 use pandra_package::{FileMode, Hook, Node, Package, PackagePath, Tree, to_canonical_vec};
@@ -814,4 +814,25 @@ fn launch_flags_are_owned() {
             assert!(owned, "{arg} is passed but not owned");
         }
     }
+}
+
+#[test]
+fn the_model_list_is_the_aliases() {
+    let ModelList::Fixed(models) = ClaudeCode::new().models(Path::new("/tmp/models")) else {
+        panic!("Claude Code's list is fixed");
+    };
+    let names: Vec<&str> = models.iter().map(|(name, _)| *name).collect();
+    assert_eq!(
+        names,
+        [
+            "best",
+            "fable",
+            "opus",
+            "sonnet",
+            "haiku",
+            "sonnet[1m]",
+            "opus[1m]",
+            "opusplan"
+        ]
+    );
 }

@@ -1,3 +1,5 @@
+mod columns;
+
 use std::fs;
 
 use pandra_test_support::{FakeRelease, FakeReleaseServer};
@@ -522,66 +524,39 @@ fn harness_rows_by_mode() {
         "[defaults]\ntarget = \"work\"\n\n[targets.work]\nharness = \"claude-code\"\n\n[harnesses.codex]\nversion = \"0.172.0\"\n",
     );
     let mut app = harnesses(&sandbox);
-    let rows = [
-        (
-            ScreenMode::Normal,
-            80,
-            vec![
-                "claude-code *     in use",
-                "claude-code  linux-arm64",
-                "codex             pinned",
-                "codex 0.171.0    managed",
-                "codex 0.170.0       PATH",
-                "pi         not installed",
-                "antigravi… not installed",
-            ],
-        ),
-        (
-            ScreenMode::Half,
-            120,
-            vec![
-                "claude-code * 2.1.317                               in use",
-                "claude-code   2.1.317                          linux-arm64",
-                "codex         0.172.0                               pinned",
-                "codex         0.171.0                              managed",
-                "codex         0.170.0                                 PATH",
-                "pi                                           not installed",
-                "antigravity                                  not installed",
-            ],
-        ),
-        (
-            ScreenMode::Full,
-            80,
-            vec![
-                "claude-code * 2.1.317 managed                                           in use",
-                "claude-code   2.1.317 managed                                      linux-arm64",
-                "codex         0.172.0 managed                                           pinned",
-                "codex         0.171.0 managed                                          managed",
-                "codex         0.170.0 PATH                                                PATH",
-                "pi                                                               not installed",
-                "antigravity                                                      not installed",
-            ],
-        ),
-    ];
-    for (mode, width, want) in rows {
-        assert_eq!(rows_in(&mut app, mode, width), want, "{mode:?}");
-    }
-    // A source as the state is in the terminal's own color.
-    let buffer = drawn(&mut app, 80, 24);
-    let mut seen = 0;
-    for (y, line) in lines(&buffer).iter().enumerate() {
-        for state in ["0.171.0 managed", "0.170.0 PATH"] {
-            if line.contains(state) {
-                seen += 1;
-                // The state's last character, inside the panel's border.
-                let state_end = line.trim_end_matches('┃').trim_end().chars().count() - 1;
-                let x = u16::try_from(state_end).expect("a column");
-                let y = u16::try_from(y).expect("a row");
-                assert_eq!(buffer[(x, y)].fg, ratatui::style::Color::Reset, "{line}");
-            }
-        }
-    }
-    assert_eq!(seen, 2, "{:#?}", lines(&buffer));
+    // At 80 columns the normal mode's panel has 24 inside its border: the marks lose their start.
+    assert_eq!(
+        rows_in(&mut app, ScreenMode::Normal, 80),
+        [
+            "claude-code *     in use",
+            "claude-code linux-arm64",
+            "codex …ed 0.172.0 pinned",
+            "codex managed 0.171.0",
+            "codex PATH",
+            "pi         not installed",
+            "antigravi… not installed",
+        ]
+    );
+    // The full mode shows every value; this machine's platform is the name its release builds
+    // have, which `Platform::label`'s own tests check.
+    let here = pandra_ops::Platform::detect(std::path::Path::new("/"))
+        .map_or("unknown", pandra_ops::Platform::label);
+    let words: Vec<Vec<String>> = rows_in(&mut app, ScreenMode::Full, 120)
+        .iter()
+        .map(|row| row.split_whitespace().map(str::to_owned).collect())
+        .collect();
+    assert_eq!(
+        words,
+        [
+            vec!["claude-code", "*", "2.1.317", here, "managed", "in", "use"],
+            vec!["claude-code", "2.1.317", "linux-arm64", "managed"],
+            vec!["codex", "0.172.0", here, "managed", "pinned"],
+            vec!["codex", "0.171.0", here, "managed"],
+            vec!["codex", "0.170.0", here, "PATH"],
+            vec!["pi", "not", "installed"],
+            vec!["antigravity", "not", "installed"],
+        ]
+    );
 }
 
 #[test]
@@ -597,7 +572,7 @@ fn a_guest_only_harness_keeps_its_row_here() {
     assert_eq!(
         words[..2],
         [
-            vec!["claude-code", "2.1.317", "linux-arm64"],
+            vec!["claude-code", "linux-arm64", "2.1.317", "managed"],
             vec!["claude-code", "*", "not", "installed"]
         ]
     );
@@ -629,8 +604,8 @@ fn a_guest_only_harness_keeps_its_row_here() {
 #[test]
 fn an_unused_and_an_unsupported_installation_say_so() {
     let sandbox = Sandbox::new();
-    // The newest runs; an older one runs nothing and says its source, and one Pandra does not
-    // run says so.
+    // The newest runs; an older one runs nothing and has no state, and one Pandra does not run
+    // says so.
     managed(&sandbox, "claude-code", "2.1.317", "claude");
     managed(&sandbox, "claude-code", "2.1.316", "claude");
     managed(&sandbox, "claude-code", "2.1.284", "claude");
@@ -638,9 +613,9 @@ fn an_unused_and_an_unsupported_installation_say_so() {
     assert_eq!(
         rows_in(&mut app, crate::layout::ScreenMode::Half, 120)[..3],
         [
-            "claude-code 2.1.317                                 in use",
-            "claude-code 2.1.316                                managed",
-            "claude-code 2.1.284                          not supported",
+            "claude-code 2.1.317 managed                         in use",
+            "claude-code 2.1.316 managed",
+            "claude-code 2.1.284 managed                  not supported",
         ]
     );
 }
@@ -665,27 +640,6 @@ fn an_installation_of_an_unknown_version_says_so() {
 }
 
 #[test]
-fn a_long_version_keeps_the_harness_and_its_source() {
-    let sandbox = Sandbox::new();
-    managed(&sandbox, "codex", "0.172.0", "bin/codex");
-    let bin = sandbox.root.path().join("bin");
-    fs::create_dir_all(&bin).expect("create the directory");
-    let _codex = pandra_test_support::HarnessFixture::install_as(
-        &bin,
-        "codex",
-        &pandra_test_support::Scenario {
-            version: "codex-cli 0.171.0-alpha.10".to_owned(),
-            ..pandra_test_support::Scenario::answer("ok")
-        },
-    );
-    sandbox.config("[harnesses.codex]\nversion = \"0.172.0\"\n");
-    let mut app = harnesses(&sandbox);
-    // At 60 columns the panel has 18 inside its border: the version's start is cut first.
-    let rows = rows_in(&mut app, crate::layout::ScreenMode::Normal, 60);
-    assert!(rows.contains(&"codex …pha.10 PATH".to_owned()), "{rows:#?}");
-}
-
-#[test]
 fn a_hidden_panel_keeps_what_its_filter_keeps() {
     let sandbox = Sandbox::new();
     managed(&sandbox, "claude-code", "2.1.317", "claude");
@@ -703,25 +657,6 @@ fn a_hidden_panel_keeps_what_its_filter_keeps() {
     let _ = drawn(&mut app, 160, 40);
     idle(&mut app);
     assert_eq!(app.panes.focus(), crate::panes::Focus::Main);
-}
-
-#[test]
-fn versions_from_one_source_keep_their_last_digits() {
-    let sandbox = Sandbox::new();
-    // The newest runs; the two older ones differ only in their versions.
-    managed(&sandbox, "claude-code", "2.1.318", "claude");
-    managed(&sandbox, "claude-code", "2.1.317", "claude");
-    managed(&sandbox, "claude-code", "2.1.316", "claude");
-    let mut app = harnesses(&sandbox);
-    // At 80 columns the panel has 24 inside its border.
-    assert_eq!(
-        rows_in(&mut app, crate::layout::ScreenMode::Normal, 80)[..3],
-        [
-            "claude-code       in use",
-            "claude-code …317 managed",
-            "claude-code …316 managed",
-        ]
-    );
 }
 
 #[test]

@@ -32,25 +32,6 @@ pub(crate) struct SecretForm {
 }
 
 impl SecretForm {
-    /// `question`, under the existing secret's name; a new secret's form asks it alone, since its
-    /// title says what it creates.
-    fn message(&self, question: &str) -> String {
-        match &self.existing {
-            Some(name) => format!("Secret {}\n{question}", crate::text::cell(name)),
-            None => question.to_owned(),
-        }
-    }
-
-    /// A list field `id` asking `question`, one row for each of `rows`, each picking itself.
-    fn list(&self, id: &str, question: &str, rows: &[&str]) -> Field {
-        list_field(id, self.message(question), rows)
-    }
-
-    /// A text field `id` asking `question`, checked by `check`, which starts with `default`.
-    fn text(&self, id: &str, question: &str, default: Option<String>, check: TextCheck) -> Field {
-        text_field(id, self.message(question), default, check)
-    }
-
     /// The secret's name: the existing one, or the one typed.
     fn name<'a>(&'a self, answers: &'a Answers) -> Option<&'a str> {
         self.existing.as_deref().or_else(|| answers.text("name"))
@@ -75,9 +56,9 @@ impl Kind for SecretForm {
         }
         let mut fields = Vec::new();
         if self.existing.is_none() {
-            fields.push(self.text(
+            fields.push(text_field(
                 "name",
-                "Secret name",
+                "Secret name".to_owned(),
                 self.proposed.clone(),
                 TextCheck::SecretName { names, own: 0 },
             ));
@@ -88,17 +69,26 @@ impl Kind for SecretForm {
             .into_iter()
             .chain([SOURCE])
             .collect();
-        fields.push(self.list("how", "How do you want to provide it?", &ways));
+        fields.push(list_field(
+            "how",
+            "How do you want to provide it?".to_owned(),
+            &ways,
+        ));
         match answers.picked("how") {
             Some(TYPED) => fields.push(Field {
+                need: None,
                 id: "value".to_owned(),
-                asked: Asked::Secret(self.message("Value to store in the OS keychain")),
+                asked: Asked::Secret("Value to store in the OS keychain".to_owned()),
                 rows: Vec::new(),
                 framing: None,
             }),
             Some(SOURCE) => {
                 let kinds: Vec<&str> = SECRET_SOURCES.iter().map(|source| source.row).collect();
-                fields.push(self.list("store", "Where is the value?", &kinds));
+                fields.push(list_field(
+                    "store",
+                    "Where is the value?".to_owned(),
+                    &kinds,
+                ));
                 if let Some(source) = answers
                     .picked("store")
                     .and_then(|store| SECRET_SOURCES.iter().find(|source| source.row == store))
@@ -109,7 +99,12 @@ impl Kind for SecretForm {
                         "Environment variable" => TextCheck::VariableName,
                         _ => TextCheck::NotEmpty,
                     };
-                    fields.push(self.text("reference", source.question, None, check));
+                    fields.push(text_field(
+                        "reference",
+                        source.question.to_owned(),
+                        None,
+                        check,
+                    ));
                 }
             }
             _ => {}
@@ -159,6 +154,10 @@ impl Kind for SecretForm {
 
     fn creates(&self) -> Option<NewPart> {
         Some(NewPart::Secret(None))
+    }
+
+    fn title(&self) -> Option<&'static str> {
+        self.existing.is_none().then_some("New secret")
     }
 }
 

@@ -354,6 +354,7 @@ fn the_package_is_read_again_for_a_newer_invalidation() {
     let answered = |read: u64| Loaded {
         read,
         rows: Ok(Vec::new()),
+        environment: Vec::new(),
     };
     tab.loaded(answered(0));
     assert!(!read(&tab), "once read");

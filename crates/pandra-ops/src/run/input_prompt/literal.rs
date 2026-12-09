@@ -13,7 +13,7 @@ use crate::server_block::{Row, shown_lines};
 
 /// The most choices an input declares that are listed for the arrow keys alone; more are listed
 /// for typing to narrow, as a search's matches are.
-const LISTED_CHOICES: usize = 10;
+pub(crate) const LISTED_CHOICES: usize = 10;
 
 /// Whether a list offers to leave an optional input unset.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -96,6 +96,7 @@ pub fn literal_question(decl: &InputDecl, unset: Unset) -> LiteralQuestion {
             },
             cuttable: vec![0],
             checked: vec![0],
+            kept: 0,
         },
         values,
         hint,

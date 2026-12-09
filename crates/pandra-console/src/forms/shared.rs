@@ -61,6 +61,7 @@ impl Sharing {
         let copy = proposed_part_name(&[name], taken);
         let agent = cell(reference);
         Some(Field {
+            need: None,
             id: "shared".to_owned(),
             asked: Asked::Question(Question::Select {
                 message: format!(
@@ -80,6 +81,7 @@ impl Sharing {
                 selection: Selection::One,
                 cuttable: vec![0],
                 checked: Vec::new(),
+                kept: 0,
             }),
             rows: vec![
                 Row::Pick(ALL.to_owned()),

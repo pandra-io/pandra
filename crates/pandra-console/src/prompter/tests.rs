@@ -1,5 +1,4 @@
 use std::fs;
-use std::sync::Arc;
 
 use pandra_fs::CancelToken;
 use pandra_ops::{Answer, Question, TargetSetRequest, config_target_set};
@@ -35,8 +34,7 @@ fn an_operation_asks_through_the_console() {
     let sandbox = Sandbox::new();
     let config = sandbox.config("");
     let (prompter, prompts) = ConsolePrompter::new();
-    let cx = sandbox.context().with_prompter(Arc::new(prompter));
-    let mut jobs = Jobs::new(cx, CancelToken::new());
+    let mut jobs = Jobs::new(sandbox.context(), prompter, CancelToken::new());
     let request = TargetSetRequest {
         name: "t".to_owned(),
         harness: Some(HarnessKind::ClaudeCode),

@@ -362,7 +362,8 @@ fn a_stream_counts_as_a_load() {
     use crate::jobs::{Jobs, MAX_LOADS, ScreenId};
 
     let sandbox = Sandbox::new();
-    let mut jobs = Jobs::new(sandbox.context(), pandra_fs::CancelToken::new());
+    let (prompter, _prompts) = crate::prompter::ConsolePrompter::new();
+    let mut jobs = Jobs::new(sandbox.context(), prompter, pandra_fs::CancelToken::new());
     let (stream, streaming) = held("stream");
     assert!(jobs.load(ScreenId::next(), stream.streaming()));
     streaming.started.recv().expect("the stream starts");

@@ -5,11 +5,12 @@ use std::path::Path;
 
 use pandra_ops::{
     ApplyMode, ApplyRequest, ConfigChange, ContextOptions, EditRequest, Force, ListRequest,
-    McpSetRequest, McpUnuseRequest, McpUseRequest, Replace, Scope, SecretInput, SecretSetRequest,
-    SetRequest, SetValue, StoreChoice, TargetRemoveRequest, TargetSetRequest, TargetUnuseRequest,
-    TargetUseRequest, config_add, config_apply, config_edit, config_mcp_rm, config_mcp_set,
-    config_mcp_unuse, config_mcp_use, config_remove, config_secret_rm, config_secret_set,
-    config_setup, config_target_rm, config_target_set, config_target_unuse, config_target_use,
+    McpSetRequest, McpUnuseRequest, McpUseRequest, NewTargetFor, Replace, Scope, SecretInput,
+    SecretSetRequest, SetRequest, SetValue, StoreChoice, TargetRemoveRequest, TargetSetRequest,
+    TargetUnuseRequest, TargetUseRequest, ask_new_target, config_add, config_apply, config_edit,
+    config_mcp_rm, config_mcp_set, config_mcp_unuse, config_mcp_use, config_remove,
+    config_secret_rm, config_secret_set, config_setup, config_target_rm, config_target_set,
+    config_target_unuse, config_target_use,
 };
 use pandra_protocol::{ErrorCode, SecretName};
 use pandra_test_support::TempDir;
@@ -249,6 +250,10 @@ fn mcp_writers() -> Vec<(&'static str, Writer)> {
         (
             "config setup",
             Box::new(|cx| block_on(config_setup(cx, "ghcr.io/acme/notifier".to_owned())).map(drop)),
+        ),
+        (
+            "the console's new target",
+            Box::new(|cx| block_on(ask_new_target(cx, NewTargetFor::Nothing)).map(drop)),
         ),
     ]
 }

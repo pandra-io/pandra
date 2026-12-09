@@ -583,6 +583,17 @@ fn the_blockers_filter_shows_its_words_and_the_cursor() {
     assert_eq!(cursor, Some(("b".to_owned(), "filter: a".to_owned())));
     app.paste("c");
     assert!(bottom(&mut app).0.starts_with("filter: acb"));
+    // Ctrl-U clears the words typed, as in any text, and pages nothing.
+    app.key(ratatui::crossterm::event::KeyEvent::new(
+        KeyCode::Char('u'),
+        ratatui::crossterm::event::KeyModifiers::CONTROL,
+    ));
+    let line = bottom(&mut app).0;
+    assert!(
+        line.starts_with("filter:") && !line.contains("acb"),
+        "{line}"
+    );
+    type_text(&mut app, "acb");
     app.key(key(KeyCode::Enter));
     let line = bottom(&mut app).0;
     assert!(line.starts_with("filter: acb · esc clear"), "{line}");
@@ -596,4 +607,80 @@ fn the_blockers_filter_shows_its_words_and_the_cursor() {
     app.key(key(KeyCode::Esc));
     assert!(app.popup_open(), "Escape clears the filter first");
     assert!(!bottom(&mut app).0.starts_with("filter:"));
+}
+
+#[test]
+fn the_check_takes_no_paging_key_but_pgup_and_pgdn() {
+    use ratatui::crossterm::event::{KeyEvent, KeyModifiers};
+
+    let sandbox = Sandbox::new();
+    sandbox.config("");
+    let _harness = sandbox.harness();
+    sandbox.project(
+        "needs",
+        "\n[env.FIRST_VAR]\nrequired = true\n\n[env.SECOND_VAR]\nrequired = true\n",
+    );
+    let mut app = blocked(&sandbox, "needs");
+    for letter in ['f', 'd'] {
+        app.key(KeyEvent::new(KeyCode::Char(letter), KeyModifiers::CONTROL));
+        let rows = crate::testing::popup_lines(&mut app, 160, 40);
+        assert!(
+            rows.iter()
+                .any(|row| row.starts_with("› 1. ") && row.contains("FIRST_VAR")),
+            "ctrl+{letter} moved the selection: {rows:#?}"
+        );
+    }
+}
+
+/// A way to select a problem in the check's pop-up.
+type Select = fn(&mut App);
+
+#[test]
+fn another_problems_steps_page_as_single_keys() {
+    let sandbox = Sandbox::new();
+    sandbox.config("");
+    let _harness = sandbox.harness();
+    // The second problem's steps wrap to about three pages of the steps' rows on 60 by 15.
+    let long = format!("SECOND_{}", "LONG_".repeat(40));
+    sandbox.project(
+        "needs",
+        &format!("\n[env.FIRST_VAR]\nrequired = true\n\n[env.{long}]\nrequired = true\n"),
+    );
+    // Each row selects the second problem its own way.
+    let rows: [(&str, Select); 2] = [
+        ("a_key", |app| {
+            app.key(key(KeyCode::Down));
+        }),
+        ("a_pasted_filter", |app| {
+            app.key(key(KeyCode::Char('/')));
+            app.paste("SECOND");
+        }),
+    ];
+    for (row, select) in rows {
+        let mut app = blocked(&sandbox, "needs");
+        crate::testing::popup_lines(&mut app, 60, 15);
+        // The second problem, then past its steps' end and a page back, with no frame between.
+        select(&mut app);
+        for _ in 0..5 {
+            app.key(key(KeyCode::PageDown));
+        }
+        app.key(key(KeyCode::PageUp));
+        let lines = crate::testing::popup_lines(&mut app, 60, 15);
+        assert!(
+            lines
+                .iter()
+                .any(|line| line.starts_with("› ") && line.contains("requires SECOND")),
+            "{row}: the second problem: {lines:#?}"
+        );
+        assert!(
+            !lines.iter().any(|line| line.ends_with("=...")),
+            "{row}: a page above the steps' end: {lines:#?}"
+        );
+        assert!(
+            !lines
+                .iter()
+                .any(|line| line.starts_with("set the environment variable")),
+            "{row}: below the steps' top: {lines:#?}"
+        );
+    }
 }

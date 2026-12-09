@@ -854,6 +854,7 @@ pub(crate) fn confirm(
         question: "Allow it?".to_owned(),
         refused: None,
         allowance: Some(view.clone()),
+        placeholder: None,
     };
     if cx.prompter().ask_framed(&question, &framing)? == Answer::Yes {
         Ok(())

@@ -9,7 +9,7 @@ use std::os::unix::fs::PermissionsExt as _;
 use std::path::Path;
 use std::time::Duration;
 
-use pandra_backend::{BackendError, CaptureSpec, Captured, ExitStatus, capture};
+use pandra_backend::{BackendError, CaptureSpec, Captured, ExitStatus, capture_bounded};
 use pandra_config::{ConfigRead, Configuration, HarnessPin};
 use pandra_fs::{Cancelled, LockDir, NamedLock, NetworkMode};
 use pandra_harness::managed::{
@@ -466,8 +466,9 @@ async fn download_artifact(
     Ok(())
 }
 
-/// Runs a harness's `--version` probe, `spec`: the program, or under the `failpoints` feature a
-/// test's [version fixture](crate::testing::version_fixture) read in its place.
+/// Runs a harness's `--version` probe, `spec`: the program, stopped at the first byte past its
+/// bound, or under the `failpoints` feature a test's
+/// [version fixture](crate::testing::version_fixture) read in its place.
 pub(crate) async fn version_capture(
     cx: &Context,
     spec: &CaptureSpec,
@@ -477,7 +478,7 @@ pub(crate) async fn version_capture(
         return read_version_fixture(spec);
     }
     let _ = cx;
-    capture(spec).await
+    capture_bounded(spec).await
 }
 
 /// Reads the program of `spec` as a version fixture, which prints what follows its header. A
@@ -539,6 +540,10 @@ async fn post_install_check(
         tokio::time::sleep(BUSY_WAIT).await;
     };
     let reason = match captured {
+        // The overflow comes first: a program can exit 0 before its overflow is read.
+        Ok(captured) if captured.overflowed => {
+            format!("it printed more than {} KiB", CHECK_MAX_BYTES / 1024)
+        }
         Ok(captured) if captured.status == ExitStatus::Code(0) => return Ok(()),
         Ok(captured) => match captured.status {
             ExitStatus::Code(code) => format!("it ended with exit status {code}"),

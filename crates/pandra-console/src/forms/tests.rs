@@ -11,16 +11,18 @@ use crate::forms::mcp::{Assign, McpEdit, McpForm};
 use crate::forms::picker::TargetPicker;
 use crate::forms::secret::SecretForm;
 use crate::forms::shared::Sharing;
-use crate::forms::target::TargetForm;
 use crate::forms::target::{CredentialSecret, TargetEdit, TargetField};
 use crate::forms::variable::VariableForm;
 use crate::forms::{Facts, Form, FormScreen, Kind, Row};
 use crate::style::Coloring;
 use crate::testing::{
-    Sandbox, answer_field as answer, block_on, changes_heading, choose, drawn, idle, key, lines,
-    popup_lines, popup_text, settle, shown, type_text, wait_until,
+    Do, Sandbox, answer_field as answer, block_on, changes_heading, choose, drawn, idle, key,
+    lines, popup_lines, popup_text, settle, shown, type_text, wait_until,
 };
 use crate::widgets::question::{Asked, Reply};
+
+mod empty;
+mod opened;
 
 /// A value a test types, which must reach only the keychain.
 const CANARY: &str = "tok-7f3a";
@@ -54,19 +56,24 @@ fn listing(dir: &Path) -> Vec<PathBuf> {
     paths
 }
 
-/// From the agent's target picker to the save screen of a new target `work` whose credential is
-/// a new secret `work-key` read from `WORK_KEY`.
-fn new_target_with_new_secret(app: &mut App) {
-    open(
-        app,
-        "Target",
-        TargetPicker {
-            agent: Some("notifier".to_owned()),
-            current: None,
-        },
-    );
-    choose(app, "+ New target");
-    choose(app, "claude-code");
+/// A file with the target `work` of Claude Code.
+const WORK: &str = "[targets.work]\nharness = \"claude-code\"\n";
+
+/// The form of the credential of [`WORK`]'s target.
+fn work_credential() -> TargetEdit {
+    TargetEdit {
+        name: "work".to_owned(),
+        harness: HarnessKind::ClaudeCode,
+        field: TargetField::Credential,
+        current: None,
+        sharing: Sharing::default(),
+    }
+}
+
+/// From the credential of [`WORK`]'s target to the save screen of its new secret `work-key`,
+/// read from `WORK_KEY`.
+fn credential_with_new_secret(app: &mut App) {
+    open(app, "target work", work_credential());
     choose(app, "anthropic api-key");
     choose(app, "+ New secret");
     answer(app, "work-key");
@@ -75,20 +82,15 @@ fn new_target_with_new_secret(app: &mut App) {
     answer(app, "WORK_KEY");
     // The picker comes back with the new secret selected.
     choose(app, "work-key");
-    answer(app, "");
-    choose(app, "The model's default");
-    answer(app, "work");
-    choose(app, "work");
     wait_until(app, |shown| shown.contains("The same change from a shell"));
 }
 
 #[test]
-fn a_new_target_with_a_new_secret_saves_in_one_edit() {
+fn a_credential_with_a_new_secret_saves_in_one_edit() {
     let sandbox = Sandbox::new();
-    sandbox.project("notifier", "");
-    let file = sandbox.config("");
+    let file = sandbox.config(WORK);
     let mut app = sandbox.app(Coloring::On);
-    new_target_with_new_secret(&mut app);
+    credential_with_new_secret(&mut app);
     // A form takes every key, so the console's own are not listed.
     assert_eq!(
         lines(&drawn(&mut app, 160, 60))[59],
@@ -99,15 +101,14 @@ fn a_new_target_with_a_new_secret_saves_in_one_edit() {
     let unbroken: String = popup_text(&screen).split_whitespace().collect();
     for command in [
         "pandra config secret set work-key --env WORK_KEY",
-        "pandra config target set work --harness claude-code --login api-key --secret work-key",
-        "pandra config target use work --agent notifier",
+        "pandra config target set work --provider anthropic --login api-key --secret work-key",
     ] {
         let command: String = command.split_whitespace().collect();
         assert!(unbroken.contains(&command), "{command}: {screen}");
     }
     assert_eq!(
         fs::read_to_string(&file).expect("read"),
-        "",
+        WORK,
         "nothing before Enter"
     );
     app.key(key(KeyCode::Enter));
@@ -115,8 +116,7 @@ fn a_new_target_with_a_new_secret_saves_in_one_edit() {
     let written = fs::read_to_string(&file).expect("read the configuration");
     for table in [
         "[secrets.work-key]",
-        "[targets.work]",
-        "[agents.\"notifier\"]",
+        "env.ANTHROPIC_API_KEY = { secret = \"work-key\" }",
     ] {
         assert!(written.contains(table), "{table}: {written}");
     }
@@ -126,12 +126,11 @@ fn a_new_target_with_a_new_secret_saves_in_one_edit() {
 #[test]
 fn escape_on_the_outer_form_writes_nothing() {
     let sandbox = Sandbox::new();
-    sandbox.project("notifier", "");
-    let file = sandbox.config("");
+    let file = sandbox.config(WORK);
     let data = sandbox.root.path().join("data");
     let mut app = sandbox.app(Coloring::On);
     let before = listing(&data);
-    new_target_with_new_secret(&mut app);
+    credential_with_new_secret(&mut app);
     for _ in 0..30 {
         if app.stack.is_empty() {
             break;
@@ -139,7 +138,7 @@ fn escape_on_the_outer_form_writes_nothing() {
         app.key(key(KeyCode::Esc));
     }
     assert!(app.stack.is_empty(), "the form is closed");
-    assert_eq!(fs::read_to_string(&file).expect("read"), "");
+    assert_eq!(fs::read_to_string(&file).expect("read"), WORK);
     assert_eq!(listing(&data), before);
 }
 
@@ -190,14 +189,23 @@ fn a_typed_value_goes_only_to_the_keychain() {
 #[test]
 fn a_refused_save_writes_nothing() {
     let sandbox = Sandbox::new();
-    let file = sandbox.config("");
+    let pi = "[targets.pi]\nharness = \"pi\"\n";
+    let file = sandbox.config(pi);
     let data = sandbox.root.path().join("data");
     let mut app = sandbox.app(Coloring::On);
     let before = listing(&data);
-    open(&mut app, "New target", TargetForm);
-    choose(&mut app, "pi");
+    open(
+        &mut app,
+        "target pi",
+        TargetEdit {
+            name: "pi".to_owned(),
+            harness: HarnessKind::Pi,
+            field: TargetField::Credential,
+            current: None,
+            sharing: Sharing::default(),
+        },
+    );
     // Pi's first credential, which needs a model.
-    app.key(key(KeyCode::Down));
     app.key(key(KeyCode::Enter));
     choose(&mut app, "+ New secret");
     answer(&mut app, "pk");
@@ -205,9 +213,6 @@ fn a_refused_save_writes_nothing() {
     choose(&mut app, "Environment variable");
     answer(&mut app, "PK");
     choose(&mut app, "pk");
-    answer(&mut app, "");
-    choose(&mut app, "The model's default");
-    answer(&mut app, "");
     wait_until(&mut app, |shown| {
         shown.contains("pi needs a model with a credential")
     });
@@ -217,13 +222,13 @@ fn a_refused_save_writes_nothing() {
         "{screen}"
     );
     // The form comes back on its last field, its other answers kept.
-    assert!(screen.contains("Target name"), "{screen}");
+    assert!(screen.contains("Credential secret"), "{screen}");
     let rows = popup_lines(&mut app, 160, 60);
     assert!(
-        rows.windows(2).any(|pair| pair == ["◇ Harness", "│ pi"]),
+        rows.iter().any(|row| row == "◇ How does it log in?"),
         "{rows:#?}"
     );
-    assert_eq!(fs::read_to_string(&file).expect("read"), "");
+    assert_eq!(fs::read_to_string(&file).expect("read"), pi);
     assert_eq!(listing(&data), before);
 }
 
@@ -337,10 +342,9 @@ fn cancelling_a_field_closes_the_whole_form_and_not_the_console() {
         ),
     ] {
         let sandbox = Sandbox::new();
-        sandbox.config("");
+        sandbox.config(WORK);
         let mut app = sandbox.app(Coloring::On);
-        open(&mut app, "New target", TargetForm);
-        choose(&mut app, "claude-code");
+        open(&mut app, "target work", work_credential());
         choose(&mut app, "anthropic api-key");
         choose(&mut app, "+ New secret");
         // At the inner form's field.
@@ -388,6 +392,7 @@ fn a_command_wider_than_the_screen_reads_as_one() {
     let agent = "a-notifier-whose-local-name-is-longer-than-the-screen-is-wide";
     sandbox.project(agent, "");
     sandbox.config("");
+    let _claude = sandbox.harness();
     let mut app = sandbox.app(Coloring::On);
     open(
         &mut app,
@@ -398,12 +403,16 @@ fn a_command_wider_than_the_screen_reads_as_one() {
         },
     );
     choose(&mut app, "+ New target");
-    choose(&mut app, "claude-code");
-    choose(&mut app, "Use the harness's own login");
-    answer(&mut app, "");
-    choose(&mut app, "The model's default");
-    answer(&mut app, "");
-    choose(&mut app, "claude-code");
+    crate::testing::walk(
+        &mut app,
+        &[
+            ("◆ Which harness", Do::Pick("claude-code")),
+            ("◆ How does it log in?", Do::Pick("own login")),
+            ("◆ Model", Do::Pick("claude-code's default")),
+            ("◆ Effort", Do::Pick("The model's default")),
+            ("◆ Target name", Do::Type("")),
+        ],
+    );
     wait_until(&mut app, |shown| {
         shown.contains("The same change from a shell")
     });
@@ -525,22 +534,24 @@ fn a_change_to_a_ready_agent_says_saved() {
 #[test]
 fn a_pop_up_does_not_repeat_its_title() {
     let sandbox = Sandbox::new();
-    sandbox.config("");
+    sandbox.config(WORK);
     let mut app = sandbox.app(Coloring::Off);
-    open(&mut app, "New target", TargetForm);
+    open(&mut app, "target work", work_credential());
     let rows = popup_lines(&mut app, 100, 30);
     assert!(
-        rows.first().is_some_and(|row| row == "◆ Harness"),
+        rows.first()
+            .is_some_and(|row| row == "◆ How does it log in?"),
         "{rows:#?}"
     );
-    assert!(!rows.iter().any(|row| row == "New target"), "{rows:#?}");
+    assert!(!rows.iter().any(|row| row == "target work"), "{rows:#?}");
 }
 
 #[test]
 fn a_save_scrolls_no_further_than_its_end() {
-    let sandbox = crate::testing::notifier("");
+    let sandbox = Sandbox::new();
+    sandbox.config(WORK);
     let mut app = sandbox.app(Coloring::Off);
-    new_target_with_new_secret(&mut app);
+    credential_with_new_secret(&mut app);
     for _ in 0..60 {
         app.key(key(KeyCode::Down));
     }
@@ -555,9 +566,10 @@ fn a_save_scrolls_no_further_than_its_end() {
 fn the_wheel_scrolls_a_forms_save_by_two_lines() {
     use ratatui::crossterm::event::{KeyModifiers, MouseEvent, MouseEventKind};
 
-    let sandbox = crate::testing::notifier("");
+    let sandbox = Sandbox::new();
+    sandbox.config(WORK);
     let mut app = sandbox.app(Coloring::Off);
-    new_target_with_new_secret(&mut app);
+    credential_with_new_secret(&mut app);
     let before = popup_lines(&mut app, 60, 15);
     let inner = app.areas().popup.expect("the pop-up").1;
     app.mouse(MouseEvent {
@@ -574,19 +586,15 @@ fn the_wheel_scrolls_a_forms_save_by_two_lines() {
 fn a_save_shows_its_changes_in_the_parts_words() {
     let mut sandbox = Sandbox::new();
     let _keychain = sandbox.keychain();
-    let file = sandbox.config("");
+    let file = sandbox.config(WORK);
     let mut app = sandbox.app(Coloring::Off);
-    open(&mut app, "New target", TargetForm);
-    choose(&mut app, "claude-code");
+    open(&mut app, "target work", work_credential());
     choose(&mut app, "anthropic api-key");
     choose(&mut app, "+ New secret");
     answer(&mut app, "anthropic-work");
     choose(&mut app, "Type or paste the value");
     answer(&mut app, CANARY);
     choose(&mut app, "anthropic-work");
-    answer(&mut app, "");
-    choose(&mut app, "The model's default");
-    answer(&mut app, "work");
     wait_until(&mut app, |shown| {
         shown.contains("The same change from a shell")
     });
@@ -599,14 +607,14 @@ fn a_save_shows_its_changes_in_the_parts_words() {
         [
             "  Secret anthropic-work (new)",
             "  + store  OS keychain",
-            "  Target work (new)",
-            "  + harness  claude-code",
-            "  + login    api-key, secret anthropic-work",
+            "  Target work",
+            "  + login     api-key, secret anthropic-work",
+            "  + provider  anthropic",
             "",
             "The same change from a shell",
             "  pandra config secret set anthropic-work --keychain",
-            "  pandra config target set work --harness claude-code --login api-key --se",
-            "    cret anthropic-work",
+            "  pandra config target set work --provider anthropic --login api-key --sec",
+            "    ret anthropic-work",
         ],
         "{rows:#?}"
     );
@@ -829,7 +837,6 @@ fn facts_taking(taken: &[&str]) -> Facts {
             .iter()
             .map(|name| [(*name).to_owned(), "env".to_owned(), "TOK".to_owned()])
             .collect(),
-        target_names: vec![(HarnessKind::ClaudeCode, "work".to_owned())],
         ..Facts::default()
     }
 }
@@ -879,17 +886,11 @@ fn a_new_secret_proposes_the_setup_s_name() {
                 identity: "/work/notifier".to_owned(),
                 var: "SLACK_CHANNEL".to_owned(),
                 secret: true,
+                hint: None,
             }),
             taken: &[],
             picks: &[],
             proposed: "notifier-slack-channel",
-        },
-        Opener {
-            name: "a new target, by the name it proposes",
-            form: Form::new(TargetForm),
-            taken: &[],
-            picks: &["claude-code", API_KEY],
-            proposed: "work-api-key",
         },
         Opener {
             name: "a target's credential",
@@ -946,10 +947,9 @@ fn the_secrets_panel_s_new_secret_proposes_none() {
 fn a_new_secret_asks_two_ways() {
     let mut sandbox = Sandbox::new();
     let _keychain = sandbox.keychain();
-    sandbox.config("");
+    sandbox.config(WORK);
     let mut app = sandbox.app(Coloring::Off);
-    open(&mut app, "New target", TargetForm);
-    choose(&mut app, "claude-code");
+    open(&mut app, "target work", work_credential());
     choose(&mut app, "anthropic api-key");
     choose(&mut app, "+ New secret");
     let screen = lines(&drawn(&mut app, 160, 60));

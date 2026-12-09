@@ -403,3 +403,84 @@ fn navigation_lists_the_filter_only_where_a_panel_filters() {
         assert_eq!(listed, filters, "{section:?}: {rows:#?}");
     }
 }
+
+#[test]
+fn navigation_lists_the_paging_keys() {
+    use ratatui::crossterm::event::{KeyEvent, KeyModifiers};
+
+    let sandbox = Sandbox::new();
+    let mut app = keys_of_plain(&sandbox);
+    let rows = popup_lines(&mut app, 100, 80);
+    let navigation = rows
+        .iter()
+        .position(|row| row == "Navigation")
+        .expect("a Navigation heading");
+    for listed in [
+        "ctrl+f ctrl+b  Scroll the main pane a page",
+        "ctrl+d ctrl+u  Scroll the main pane half a page",
+    ] {
+        assert!(
+            rows[navigation..]
+                .iter()
+                .any(|row| row.trim_start() == listed),
+            "{listed}: {rows:#?}"
+        );
+    }
+
+    // Ctrl-D scrolls a box taller than the pop-up leaves it, as PgDn does.
+    let reference = format!("ghcr.io/acme/{}/end", "a-long-name/".repeat(20));
+    let args = Some(
+        ["config", "setup", reference.as_str()]
+            .map(str::to_owned)
+            .to_vec(),
+    );
+    let mut app = sandbox.app(Coloring::Off);
+    app.push(Box::new(KeysScreen::new(
+        "Agents",
+        vec![(SETUP, args)],
+        NAVIGATION_KEYS,
+        &["pandra".to_owned()],
+    )));
+    let top = box_text(&popup_lines(&mut app, 60, 15));
+    assert!(!top.contains("/end"), "a box cut by the pop-up: {top}");
+    app.key(KeyEvent::new(KeyCode::Char('d'), KeyModifiers::CONTROL));
+    let scrolled = box_text(&popup_lines(&mut app, 60, 15));
+    assert_ne!(scrolled, top, "Ctrl-D scrolls the box");
+}
+
+#[test]
+fn a_box_burst_that_turns_at_its_end_lands_as_single_keys() {
+    const SHORT: KeyHint = KeyHint::new("x", "x", "Do x", "Does x.");
+    let reference = format!("ghcr.io/acme/{}/end", "a-long-name/".repeat(20));
+    let args = || {
+        Some(
+            ["config", "setup", reference.as_str()]
+                .map(str::to_owned)
+                .to_vec(),
+        )
+    };
+    // Each row: the keys of the focus, and the `j` that select the long box after the frame.
+    let rows = [
+        ("its_own_box", vec![(SETUP, args())], 0),
+        ("after_a_selection", vec![(SHORT, None), (SETUP, args())], 1),
+    ];
+    for (row, focus, moves) in rows {
+        let mut screen = KeysScreen::new("Agents", focus, NAVIGATION_KEYS, &["pandra".to_owned()]);
+        let drawn_in = |screen: &KeysScreen| lines(&render_screen(screen, 54, 6, Coloring::Off));
+        drawn_in(&screen);
+        // Past the box's end and a page back, with no frame between: a page above its end.
+        for _ in 0..moves {
+            screen.handle(key(KeyCode::Char('j')));
+        }
+        for _ in 0..20 {
+            screen.handle(key(KeyCode::PageDown));
+        }
+        screen.handle(key(KeyCode::PageUp));
+        let shown = drawn_in(&screen).join("\n");
+        assert!(
+            shown.contains("Set up"),
+            "{row}: the long box's row: {shown}"
+        );
+        assert!(!shown.contains("/end "), "{row}: {shown}");
+    }
+}

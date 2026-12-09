@@ -46,7 +46,7 @@ Fix in one wave, with a regression test only where the test policy calls for one
 
 When a finding you answered `fixed` comes back a second time, with the same id and the same point, stop patching it: answer why it recurs, such as the rule read another way or a fix that missed the point, and answer `kept` if you still disagree, so it goes to the owner as a disputed finding instead of another round.
 
-A finding that a line of a journey and the specification differ is fixed by correcting the journey. A fix of what a verification found adds, in the same turn, the journey step that fails if the fix regresses.
+A finding that a line of a journey and the specification differ is fixed by correcting the journey. A fix of what a verification found adds, in the same turn, the test that fails if the fix regresses, or the journey step where no automated test can check it.
 
 When a test that your change does not reach fails, look in `git log origin/main` for a fix of it, or of its cause in another test, and apply that fix instead of keeping the failure: merge `origin/main` for a fix of the test, with the pandra-code-rules skill's checks on the merge, and copy a fix of the cause to this test in a commit of its own.
 

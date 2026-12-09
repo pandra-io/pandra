@@ -61,6 +61,7 @@ impl ChoiceScreen {
                 selection: Selection::One,
                 cuttable: Vec::new(),
                 checked: vec![0],
+                kept: 0,
             }),
             Escape::Cancels,
         ));

@@ -12,7 +12,7 @@ use pandra_protocol::AddedSource;
 
 use super::mcp::{basic_string, key_segment};
 use super::{Answers, Created, Facts, Field, Kind, list_field, text_field};
-use crate::widgets::question::Asked;
+use crate::widgets::question::{Asked, Need};
 
 /// `items` as the TOML list `config set` takes, `["a", "b"]`, each item a basic string, so that
 /// the list reads back as the same items.
@@ -28,7 +28,13 @@ impl Kind for NewVariable {
     fn fields(&self, _answers: &Answers, _facts: &Facts, _created: &Created) -> Vec<Field> {
         vec![
             text_field("name", "Name".to_owned(), None, TextCheck::VariableName),
-            text_field("value", "Value".to_owned(), None, TextCheck::Any),
+            Field {
+                // An empty answer keeps the variable, with an empty value.
+                need: Some(Need::Optional {
+                    placeholder: "empty value".to_owned(),
+                }),
+                ..text_field("value", "Value".to_owned(), None, TextCheck::Any)
+            },
         ]
     }
 

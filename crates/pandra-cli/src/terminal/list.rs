@@ -55,15 +55,17 @@ pub(super) enum EscapeKey {
 impl Picker {
     /// The list a question of `choices` taking `selection` asks, `visible` rows shown at a time,
     /// starting with `checked` toggled for [`Selection::Many`] or the cursor on the first valid
-    /// index of `checked` otherwise: typing narrows a [`Selection::Narrowed`] list.
+    /// index of `checked` otherwise: typing narrows a [`Selection::Narrowed`] list, keeping its
+    /// last `kept` choices.
     pub(super) fn asking(
         choices: &[Choice],
         selection: Selection,
         checked: &[usize],
+        kept: usize,
         visible: usize,
     ) -> Self {
         let mut picker = Self {
-            state: ListPromptState::new(choices, selection, checked),
+            state: ListPromptState::new(choices, selection, checked, kept),
             top: 0,
             visible: visible.max(1),
             query: String::new(),
@@ -317,7 +319,23 @@ mod tests {
 
     fn picker(choices: usize, selection: Selection, checked: &[usize], visible: usize) -> Picker {
         let choices: Vec<Choice> = (0..choices).map(|_| Choice { cells: Vec::new() }).collect();
-        Picker::asking(&choices, selection, checked, visible)
+        Picker::asking(&choices, selection, checked, 0, visible)
+    }
+
+    #[test]
+    fn typing_keeps_the_type_row() {
+        let choices: Vec<Choice> = ["gpt-6", "gpt-6-mini", "+ fast", "+ Type a model name"]
+            .iter()
+            .map(|cell| Choice {
+                cells: vec![(*cell).to_owned()],
+            })
+            .collect();
+        let mut picker = Picker::asking(&choices, Selection::Narrowed, &[], 1, 10);
+        for c in "mini".chars() {
+            picker.press(Char(c));
+        }
+        picker.press(Down);
+        assert_eq!(picker.press(Enter), PickerState::Done(vec![3]));
     }
 
     #[test]
@@ -344,7 +362,7 @@ mod tests {
             })
             .collect();
         for selection in [Selection::One, Selection::Narrowed] {
-            let mut picker = Picker::asking(&choices, selection, &[5], 3);
+            let mut picker = Picker::asking(&choices, selection, &[5], 0, 3);
             assert_eq!(picker.window(), [3, 4, 5], "{selection:?}");
             assert_eq!(
                 picker.press(Enter),
@@ -352,7 +370,7 @@ mod tests {
                 "{selection:?}"
             );
 
-            let mut picker = Picker::asking(&choices[..3], selection, &[7], 10);
+            let mut picker = Picker::asking(&choices[..3], selection, &[7], 0, 10);
             assert_eq!(
                 picker.press(Enter),
                 PickerState::Done(vec![0]),
@@ -402,7 +420,7 @@ mod tests {
             cells: cells.iter().map(|&cell| cell.to_owned()).collect(),
         })
         .collect();
-        let mut picker = Picker::asking(&choices, Selection::Narrowed, &[], 10);
+        let mut picker = Picker::asking(&choices, Selection::Narrowed, &[], 0, 10);
         for c in "GITHUB no".chars() {
             picker.press(Char(c));
         }
@@ -453,6 +471,7 @@ mod tests {
             selection,
             cuttable: vec![1],
             checked: Vec::new(),
+            kept: 0,
         }
     }
 
@@ -462,7 +481,7 @@ mod tests {
         let Question::Select { choices, .. } = &question else {
             unreachable!()
         };
-        let mut picker = Picker::asking(choices, Selection::Narrowed, &[], 10);
+        let mut picker = Picker::asking(choices, Selection::Narrowed, &[], 0, 10);
         for c in "review zzzz".chars() {
             picker.press(Char(c));
         }
@@ -486,7 +505,7 @@ mod tests {
 
         // A query of wide characters keeps the end that fits its columns, cut between
         // characters: six columns keep both wide characters and the two letters after them.
-        let mut picker = Picker::asking(choices, Selection::Narrowed, &[], 10);
+        let mut picker = Picker::asking(choices, Selection::Narrowed, &[], 0, 10);
         for c in "zz\u{6771}\u{4eac}zz".chars() {
             picker.press(Char(c));
         }
@@ -498,7 +517,7 @@ mod tests {
 
         // A pasted format or control character shows escaped, and the escaped form is what is
         // fitted, each escape whole: twelve columns keep `b`, `\u{9b}`, and `c`.
-        let mut picker = Picker::asking(choices, Selection::Narrowed, &[], 10);
+        let mut picker = Picker::asking(choices, Selection::Narrowed, &[], 0, 10);
         for c in "a\u{202e}b\u{9b}c".chars() {
             picker.press(Char(c));
         }
@@ -581,6 +600,7 @@ mod tests {
             selection: Selection::One,
             cuttable: vec![1, 2],
             checked: Vec::new(),
+            kept: 0,
         };
         let picker = picker(1, Selection::One, &[], 10);
 
@@ -612,6 +632,7 @@ mod tests {
             selection: Selection::One,
             cuttable: vec![0],
             checked: Vec::new(),
+            kept: 0,
         };
         let picker = picker(2, Selection::One, &[], 10);
         assert_eq!(

@@ -18,6 +18,7 @@ use super::change::ConfigChange;
 use super::change::{Staged, stage_local};
 use super::mcp::{McpSetRequest, McpUseRequest};
 use super::mcp::{agent_package, stage_mcp_of};
+use super::new_target::{NewTargetFor, new_target_changes};
 use super::secret::{Replace, SecretInput, SecretSetRequest, StoreChoice};
 use super::secret_source::store_choice;
 use super::set::{SetRequest, SetValue, UnsetRequest};
@@ -206,81 +207,21 @@ pub(crate) fn target_changes(
     target: &TargetChoice,
     credential: Option<(&'static CredentialMethod, &Resolved)>,
 ) -> Vec<ConfigChange> {
-    let use_target = |name: &str| {
-        ConfigChange::TargetUse(TargetUseRequest {
-            name: name.to_owned(),
+    match target {
+        TargetChoice::Named(name) => vec![ConfigChange::TargetUse(TargetUseRequest {
+            name: name.clone(),
             agent: Some(reference.to_owned()),
-        })
-    };
-    let new = match target {
-        TargetChoice::Named(name) => return vec![use_target(name)],
+        })],
         // The agent follows `defaults.target` from now on, also after it changes.
-        TargetChoice::Default => {
-            return vec![ConfigChange::Unset(UnsetRequest {
-                scope: Scope::Agent(reference.to_owned()),
-                key: "target".to_owned(),
-            })];
+        TargetChoice::Default => vec![ConfigChange::Unset(UnsetRequest {
+            scope: Scope::Agent(reference.to_owned()),
+            key: "target".to_owned(),
+        })],
+        TargetChoice::Kept(_) => Vec::new(),
+        TargetChoice::New(new) => {
+            new_target_changes(new, credential, &NewTargetFor::Agent(reference.to_owned()))
         }
-        TargetChoice::Kept(_) => return Vec::new(),
-        TargetChoice::New(new) => new,
-    };
-    let mut changes = Vec::new();
-    let mut request = new.request.clone();
-    // The credential's keys follow the target's own, as `config target set` writes them; its
-    // method is the one the question chose, which `--login` alone may not tell apart.
-    let base_url = request.base_url.take();
-    request.login = None;
-    request.secret = None;
-    let secret = credential.map(|(method, resolved)| {
-        let name = match resolved {
-            Resolved::Named(name) => name,
-            Resolved::Source {
-                name,
-                source,
-                warning,
-            } => {
-                changes.push(ConfigChange::SecretSet(SecretSetRequest {
-                    name: name.clone(),
-                    store: Some(store_choice(source)),
-                    replace: Replace::No,
-                    input: SecretInput::AlreadyRead {
-                        length: None,
-                        warning: warning.clone(),
-                    },
-                }));
-                name
-            }
-            Resolved::Typed { name, value } => {
-                changes.push(ConfigChange::SecretSet(SecretSetRequest {
-                    name: name.clone(),
-                    store: Some(StoreChoice::Keychain),
-                    replace: Replace::No,
-                    input: SecretInput::Given(copy(value)),
-                }));
-                name
-            }
-        };
-        (method, name)
-    });
-    let table = Scope::Target(request.name.clone());
-    changes.push(ConfigChange::TargetSet(request));
-    if let Some((method, name)) = secret {
-        // The base URL first: a gateway's token is refused without it, in the commands shown too.
-        if let (Some(url), Some(variable)) = (base_url, method.base_url_variable) {
-            changes.push(ConfigChange::Set(SetRequest {
-                scope: table.clone(),
-                key: format!("env.{variable}"),
-                value: SetValue::Text(url),
-            }));
-        }
-        changes.push(ConfigChange::Set(SetRequest {
-            scope: table,
-            key: format!("env.{}", method.variable),
-            value: SetValue::Secret(name.clone()),
-        }));
     }
-    changes.push(use_target(&new.request.name));
-    changes
 }
 
 /// Checks the changes `answers` make, as `config_apply` checks a list, held to the allowances

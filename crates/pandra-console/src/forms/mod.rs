@@ -15,15 +15,17 @@ mod tests;
 pub(crate) mod unset;
 pub(crate) mod variable;
 
+use std::cell::Cell;
 use std::fmt;
+use std::rc::Rc;
 
 use pandra_ops::{
     Answer, Choice, ConfigChange, Context, Framing, ItemFraming, ItemKind, LiteralQuestion,
-    OpError, Question, SecretAnswer, Selection, TextCheck, adapter_names, config_mcp_ls,
-    config_secret_ls, config_target_ls, fitting_mcp_configurations, keychain_writable,
-    proposed_target_name,
+    ModelListing, NewTargetFor, OpError, Question, SecretAnswer, Selection, TextCheck,
+    config_mcp_ls, config_secret_ls, config_target_ls, fitting_mcp_configurations, harness_models,
+    keychain_writable,
 };
-use pandra_protocol::{ErrorCode, HarnessKind};
+use pandra_protocol::HarnessKind;
 use ratatui::Frame;
 use ratatui::crossterm::event::KeyEvent;
 use ratatui::layout::Rect;
@@ -35,10 +37,11 @@ use crate::jobs::{Job, JobOutput};
 use crate::list::with_lines_above;
 use crate::mouse::{Click, Wheel};
 use crate::screen::{Action, KeyHint, Screen};
+use crate::screens::new_target::NewTargetScreen;
 use crate::screens::save::{Checked, Ended, Save, SaveKey, Saved, check_job, save_job};
 use crate::style::Styles;
 use crate::text::{ErrorView, Naming, error_view};
-use crate::widgets::question::{Answered, Asked, Escape, QuestionBox, QuestionView, Reply};
+use crate::widgets::question::{Answered, Asked, Escape, Need, QuestionBox, QuestionView, Reply};
 use crate::widgets::typed::Typed;
 
 /// What a field holds once answered.
@@ -128,21 +131,26 @@ pub(crate) enum Row {
 /// A part a picker's `+ New` row creates.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum NewPart {
-    Target,
+    /// A target, asked by the new target's own walk; `agent` is the picker's agent, `None` for
+    /// `defaults.target`.
+    Target { agent: Option<String> },
     /// A logical secret, with the name its form proposes.
     Secret(Option<String>),
+    /// An MCP configuration of a server's values, as its form asks them.
+    Mcp(Box<mcp::McpForm>),
 }
 
 impl NewPart {
-    /// An empty form for the part.
-    fn form(&self) -> Form {
-        match self {
-            NewPart::Target => Form::new(target::TargetForm),
+    /// An empty form for the part; `None` for a target, which its own walk asks.
+    fn form(&self) -> Option<Form> {
+        Some(match self {
+            NewPart::Target { .. } => return None,
             NewPart::Secret(proposed) => Form::new(secret::SecretForm {
                 proposed: proposed.clone(),
                 ..secret::SecretForm::default()
             }),
-        }
+            NewPart::Mcp(form) => Form::new(form.as_ref().clone()),
+        })
     }
 }
 
@@ -162,14 +170,18 @@ pub(crate) struct Field {
     pub(crate) asked: Asked,
     /// What each row of a list picks, in the order of its choices; empty for another field.
     pub(crate) rows: Vec<Row>,
-    /// What the question is about, drawn in place of its message's heading, such as an input
-    /// with its hint; `None` for a field drawn from its message.
+    /// What the question is about, such as an input with its hint, drawn as the header's rows
+    /// above the one-line question; `None` for a field with no such rows.
     pub(crate) framing: Option<Framing>,
+    /// Whether a typed field needs an answer, and what leaving it empty means; `None` leaves it
+    /// to what its question says.
+    pub(crate) need: Option<Need>,
 }
 
 /// A list field `id` asking `message`, a row for each of `rows`, each picking itself.
 pub(crate) fn list_field(id: &str, message: String, rows: &[impl AsRef<str>]) -> Field {
     Field {
+        need: None,
         id: id.to_owned(),
         asked: Asked::Question(Question::Select {
             message,
@@ -183,6 +195,7 @@ pub(crate) fn list_field(id: &str, message: String, rows: &[impl AsRef<str>]) ->
             selection: Selection::One,
             cuttable: vec![0],
             checked: Vec::new(),
+            kept: 0,
         }),
         rows: rows
             .iter()
@@ -200,6 +213,7 @@ pub(crate) fn text_field(
     check: TextCheck,
 ) -> Field {
     Field {
+        need: None,
         id: id.to_owned(),
         asked: Asked::Question(Question::Text {
             message,
@@ -212,19 +226,31 @@ pub(crate) fn text_field(
     }
 }
 
-/// The framing of `question` about `input`, a name the package chose, with the input's `hint`.
-pub(crate) fn input_framing(input: &str, hint: &str, question: &str) -> Framing {
+/// The framing of `question` about `input`, a name the package chose, with the input's `hint`
+/// when the package's declaration is known.
+pub(crate) fn input_framing(input: &str, hint: Option<&str>, question: &str) -> Framing {
+    item_framing(ItemKind::Input, input, hint, question)
+}
+
+/// The framing of `question` about the agent's variable `var`, a name the package chose, with
+/// its `hint` when the package's declaration is known.
+pub(crate) fn variable_framing(var: &str, hint: Option<&str>, question: &str) -> Framing {
+    item_framing(ItemKind::Variable, var, hint, question)
+}
+
+fn item_framing(kind: ItemKind, name: &str, hint: Option<&str>, question: &str) -> Framing {
     Framing {
         part: None,
         item: Some(ItemFraming {
-            kind: ItemKind::Input,
-            name: crate::text::cell(input),
-            key: input.to_owned(),
-            hint: Some(hint.to_owned()),
+            kind,
+            name: crate::text::cell(name),
+            key: name.to_owned(),
+            hint: hint.map(str::to_owned),
         }),
         question: question.to_owned(),
         refused: None,
         allowance: None,
+        placeholder: None,
     }
 }
 
@@ -247,8 +273,9 @@ pub(crate) fn literal_field(id: &str, input: &str, literal: LiteralQuestion) -> 
         | Question::Select { message, .. } => message,
     };
     Field {
+        need: None,
         id: id.to_owned(),
-        framing: Some(input_framing(input, &hint, message)),
+        framing: Some(input_framing(input, Some(&hint), message)),
         asked: Asked::Question(question),
         rows: values
             .iter()
@@ -297,8 +324,6 @@ pub(crate) struct Facts {
     pub(crate) secrets: Vec<[String; 3]>,
     /// Whether the OS keychain can take a typed value.
     pub(crate) keychain: bool,
-    /// The name a new target of each harness gets when the user types none.
-    pub(crate) target_names: Vec<(HarnessKind, String)>,
     /// The logical secrets the list being built creates already, which a new one must not take.
     pub(crate) reserved: Vec<String>,
     /// The saved MCP configurations that fit the server the form asks about, read only for a
@@ -307,6 +332,9 @@ pub(crate) struct Facts {
     /// What the package declares about the input the form asks, read only for a form that asks
     /// for it ([`Kind::declared`]), and only once, with the form's first facts.
     pub(crate) declared: Option<pandra_package::InputDecl>,
+    /// The models the harness lists, read only for a form that asks for one ([`Kind::models`]),
+    /// once, when the form opens.
+    pub(crate) models: Option<ModelListing>,
 }
 
 /// An input of an agent's server, by the agent as a command names it, the server, and the input.
@@ -344,6 +372,11 @@ pub(crate) trait Kind {
         None
     }
 
+    /// The harness whose models its facts list; `None` for a form that asks for no model.
+    fn models(&self) -> Option<HarnessKind> {
+        None
+    }
+
     /// The kind of part it creates, if it creates one.
     fn creates(&self) -> Option<NewPart> {
         None
@@ -353,10 +386,34 @@ pub(crate) trait Kind {
     fn note(&self) -> Option<String> {
         None
     }
+
+    /// Its title while a picker's `+ New` row has it open, which names the part it creates;
+    /// `None` for a form that keeps the title of the pop-up it is asked in.
+    fn title(&self) -> Option<&'static str> {
+        None
+    }
+}
+
+/// `field`, which says nothing of what it asks about, under `lent`, the framing of the picker
+/// field whose `+ New` row opened its form, so it keeps the picker's item in sight.
+fn lend(mut field: Field, lent: Option<&Framing>) -> Field {
+    if field.framing.is_none()
+        && let Some(lent) = lent
+    {
+        field.framing = Some(Framing {
+            part: lent.part.clone(),
+            item: lent.item.clone(),
+            question: field.asked.message().to_owned(),
+            refused: None,
+            allowance: None,
+            placeholder: None,
+        });
+    }
+    field
 }
 
 /// What an answer did to a form.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Step {
     /// A field is asked.
     Asked,
@@ -366,6 +423,9 @@ pub(crate) enum Step {
     Left,
     /// A field was cancelled, with Ctrl-C or Ctrl-D, which leaves every form open.
     Cancelled,
+    /// A target picker's `+ New target` row was chosen: the new target's walk is asked for what
+    /// it names.
+    NewTarget(NewTargetFor),
 }
 
 /// A form being filled in.
@@ -406,10 +466,15 @@ impl Form {
     /// The field being asked, in the innermost form open, with what it held before; `None` once
     /// every field is answered.
     pub(crate) fn current(&self, facts: &Facts) -> Option<Field> {
-        if let Some((_, inner)) = &self.inner {
-            return inner.current(facts);
+        self.current_under(facts, None)
+    }
+
+    /// [`current`](Self::current) of a form opened from a picker whose framing is `lent`.
+    fn current_under(&self, facts: &Facts, lent: Option<&Framing>) -> Option<Field> {
+        if let Some((id, inner)) = &self.inner {
+            return inner.current_under(facts, self.picker_framing(facts, id, lent).as_ref());
         }
-        let mut field = self.own_field(facts)?;
+        let mut field = lend(self.own_field(facts)?, lent);
         match (self.drafts.get(&field.id), &mut field.asked) {
             (Some(Value::Picked(key)), Asked::Question(Question::Select { checked, .. })) => {
                 if let Some(row) = field
@@ -431,10 +496,20 @@ impl Form {
         Some(field)
     }
 
-    /// The fields answered, each as its line under its heading, the inner form's after.
+    /// The fields answered, each as its line under its heading; only the inner form's while one
+    /// is open, since a form opened from a picker starts a trail of its own.
     pub(crate) fn answered(&self, facts: &Facts) -> Vec<Answered> {
+        self.answered_under(facts, None)
+    }
+
+    /// [`answered`](Self::answered) of a form opened from a picker whose framing is `lent`.
+    fn answered_under(&self, facts: &Facts, lent: Option<&Framing>) -> Vec<Answered> {
+        if let Some((id, inner)) = &self.inner {
+            return inner.answered_under(facts, self.picker_framing(facts, id, lent).as_ref());
+        }
         let mut lines = Vec::new();
         for field in self.fields(facts) {
+            let field = lend(field, lent);
             if !self.is_answered(&field) {
                 break;
             }
@@ -462,10 +537,26 @@ impl Form {
                 lines.push(line);
             }
         }
-        if let Some((_, inner)) = &self.inner {
-            lines.extend(inner.answered(facts));
-        }
         lines
+    }
+
+    /// What the picker field `id`, whose `+ New` row opened the inner form, is about: its own
+    /// framing, or `lent` when it has none.
+    fn picker_framing(&self, facts: &Facts, id: &str, lent: Option<&Framing>) -> Option<Framing> {
+        let picker = self.own_field(facts).filter(|field| field.id == id);
+        picker.and_then(|field| lend(field, lent).framing)
+    }
+
+    /// The title of the innermost form open, from `own`, the title of the pop-up it is asked in,
+    /// and the title of the pop-up whose picker opened it; `None` while no picker's `+ New` row
+    /// has a form open.
+    pub(crate) fn open_title(&self, own: &Naming) -> (Naming, Option<Naming>) {
+        let Some((_, inner)) = &self.inner else {
+            return (own.clone(), None);
+        };
+        let title = inner.kind.title().map_or_else(|| own.clone(), Naming::from);
+        let (shown, opener) = inner.open_title(&title);
+        (shown, Some(opener.unwrap_or_else(|| own.clone())))
     }
 
     /// Takes the reply to the field [`current`](Self::current) asks.
@@ -475,16 +566,12 @@ impl Form {
             match inner.answer(facts, reply) {
                 Step::Asked => return Step::Asked,
                 Step::Cancelled => return Step::Cancelled,
+                Step::NewTarget(used_for) => return Step::NewTarget(used_for),
                 // Escape at the inner form's first field goes back to the picker that opened it.
                 Step::Left => self.inner = None,
                 Step::Done => {
                     if let Some((_, inner)) = self.inner.take() {
-                        // The picker comes back with the new part selected.
-                        if let Some(name) = inner.kind.created(&inner.answers) {
-                            self.drafts.set(&id, Value::Picked(name));
-                        }
-                        self.created.retain(|(field, _)| *field != id);
-                        self.created.push((id, *inner));
+                        self.keep_created(id, *inner);
                     }
                 }
             }
@@ -521,8 +608,22 @@ impl Form {
                         });
                         Value::Picked(key.clone())
                     }
+                    Some(Row::New(NewPart::Target { agent })) => {
+                        return Step::NewTarget(match agent {
+                            Some(agent) => NewTargetFor::Agent(agent.clone()),
+                            None => NewTargetFor::Defaults,
+                        });
+                    }
                     Some(Row::New(part)) => {
-                        self.inner = Some((field.id.clone(), Box::new(part.form())));
+                        let Some(form) = part.form() else {
+                            return Step::Asked;
+                        };
+                        // A form with nothing to ask is done at once.
+                        if form.complete(facts) {
+                            self.keep_created(field.id, form);
+                        } else {
+                            self.inner = Some((field.id, Box::new(form)));
+                        }
                         return Step::Asked;
                     }
                     None => return Step::Asked,
@@ -549,6 +650,16 @@ impl Form {
         } else {
             Step::Asked
         }
+    }
+
+    /// Keeps `form`, done, as the part the `+ New` row of the picker `id` created: the picker
+    /// comes back with it selected.
+    fn keep_created(&mut self, id: String, form: Form) {
+        if let Some(name) = form.kind.created(&form.answers) {
+            self.drafts.set(&id, Value::Picked(name));
+        }
+        self.created.retain(|(field, _)| *field != id);
+        self.created.push((id, form));
     }
 
     /// Takes the last answer back, keeping what it held for when its field is asked again, as
@@ -712,13 +823,6 @@ async fn read_facts(
         Some(known) => known,
         None => keychain_writable(cx).await,
     };
-    let mut target_names = Vec::new();
-    for name in adapter_names() {
-        let kind: HarnessKind = name
-            .parse()
-            .map_err(|_| OpError::new(ErrorCode::UsageError, "a harness without a kind"))?;
-        target_names.push((kind, proposed_target_name(cx, kind)?));
-    }
     // Read when the form asks for the server's configuration, never with the tree's loads.
     let fitting = match fitting {
         Some((source, server)) => fitting_mcp_configurations(cx, source.shown(), &server)?,
@@ -733,10 +837,10 @@ async fn read_facts(
         mcp,
         secrets,
         keychain,
-        target_names,
         reserved: Vec::new(),
         fitting,
         declared,
+        models: None,
     })
 }
 
@@ -764,6 +868,10 @@ pub(crate) struct FormScreen {
     problem: Option<ErrorView>,
     /// Set once the save ended, with what the bottom line says.
     finished: Option<Vec<ErrorView>>,
+    /// Set once a new target's walk this picker opened saved its choice too, which closes it.
+    saved: Rc<Cell<bool>>,
+    /// The models the harness listed, once read, for a form that asks for one.
+    models: Option<ModelListing>,
 }
 
 impl FormScreen {
@@ -779,14 +887,19 @@ impl FormScreen {
             asked: None,
             problem: None,
             finished: None,
+            saved: Rc::default(),
+            models: None,
         }
     }
 
     /// What the file holds, with the secrets the form's own list creates already counted as
-    /// taken.
+    /// taken and the harness's models; `None` until both are read.
     fn facts(&self) -> Option<Facts> {
         let mut facts = self.facts.clone()?;
         facts.reserved = self.form.reserved();
+        if self.form.kind.models().is_some() {
+            facts.models = Some(self.models.clone()?);
+        }
         Some(facts)
     }
 
@@ -797,11 +910,14 @@ impl FormScreen {
         };
         let field = self.form.current(facts);
         self.questions = QuestionBox::after(self.form.answered(facts));
-        self.questions.set_title(self.title.as_str());
+        let (_, opener) = self.form.open_title(&self.title);
+        self.questions
+            .set_opener(opener.map(|opener| opener.as_str().to_owned()));
         if let Some(field) = &field {
             self.questions.ask(
                 QuestionView::new(field.asked.clone(), Escape::GoesBack)
-                    .framed(field.framing.clone()),
+                    .framed(field.framing.clone())
+                    .with_need(field.need.clone()),
             );
         }
         self.asked = field;
@@ -836,7 +952,15 @@ impl FormScreen {
 
 impl Screen for FormScreen {
     fn title(&self) -> Naming {
-        self.title.clone()
+        self.form.open_title(&self.title).0
+    }
+
+    fn start(&mut self) -> Option<Job> {
+        // Run as a change, so its progress starts the bottom line while the field waits for it.
+        let kind = self.form.kind.models()?;
+        Some(Job::new(move |cx| async move {
+            harness_models(&cx, kind).await
+        }))
     }
 
     fn keys(&self) -> Vec<KeyHint> {
@@ -855,7 +979,7 @@ impl Screen for FormScreen {
             return;
         }
         // A file the facts cannot be read from shows its problems instead.
-        if self.facts.is_none() && self.problem.is_none() {
+        if self.facts().is_none() && self.problem.is_none() {
             frame.render_widget(Span::styled("Loading...", styles.secondary), area);
             return;
         }
@@ -873,7 +997,7 @@ impl Screen for FormScreen {
     fn height(&self, width: u16, styles: &Styles) -> usize {
         match &self.stage {
             Stage::Saving(save) => save.height(width, styles),
-            Stage::Editing if self.facts.is_none() && self.problem.is_none() => 1,
+            Stage::Editing if self.facts().is_none() && self.problem.is_none() => 1,
             Stage::Editing => {
                 crate::list::lines_above_height(self.problem.as_ref(), width, styles)
                     + self.questions.height(width, styles)
@@ -925,6 +1049,15 @@ impl Screen for FormScreen {
                 Action::None
             }
             Step::Left | Step::Cancelled => Action::Pop,
+            Step::NewTarget(used_for) => {
+                // The picker is asked afresh when the walk is left.
+                self.show();
+                Action::Push(Box::new(NewTargetScreen::from_picker(
+                    used_for,
+                    self.title().as_str().to_owned(),
+                    Rc::clone(&self.saved),
+                )))
+            }
             // Answers that change nothing have nothing to save, which would still write the file.
             Step::Done if self.form.changes().is_empty() => Action::Pop,
             Step::Done => {
@@ -957,6 +1090,11 @@ impl Screen for FormScreen {
             }
         };
         let value = match value.downcast::<Facts>() {
+            // The walk it opened saved its choice: it ends with nothing more to say.
+            Ok(_) if self.saved.get() => {
+                self.finished = Some(Vec::new());
+                return;
+            }
             Ok(facts) => {
                 if self.problem.is_some() && self.facts.is_none() {
                     self.problem = None;
@@ -966,6 +1104,14 @@ impl Screen for FormScreen {
                     facts.declared = held.declared;
                 }
                 self.facts = Some(facts);
+                self.refresh();
+                return;
+            }
+            Err(value) => value,
+        };
+        let value = match value.downcast::<ModelListing>() {
+            Ok(listing) => {
+                self.models = Some(*listing);
                 self.refresh();
                 return;
             }

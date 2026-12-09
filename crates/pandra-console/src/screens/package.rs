@@ -17,8 +17,8 @@ use pandra_package::{
 };
 use pandra_protocol::{
     ApprovalChange, ApprovalDetail, ApprovalState, BasePart, BasePartKind, BaseReportDocument,
-    ChangeKind, CommandLine, InspectDocument, InspectedMcpServer, PartFate, RegistryNameState,
-    ServerSummary,
+    ChangeKind, CommandLine, InspectDocument, InspectedInput, InspectedMcpServer, PartFate,
+    RegistryNameState, ServerSummary,
 };
 use ratatui::text::{Line, Span};
 use serde::Deserialize as _;
@@ -706,6 +706,8 @@ pub(crate) fn lines(
 pub(crate) struct Loaded {
     pub(crate) read: u64,
     pub(crate) rows: Result<Vec<PackageRow>, ErrorView>,
+    /// The environment variables the package declares; none when the read failed.
+    pub(crate) environment: Vec<InspectedInput>,
 }
 
 /// The read of an agent's package, which an agent's pane shows under its parts: read at first,
@@ -721,6 +723,8 @@ pub(crate) struct PackageRead {
     /// The Agents row's digest and state as the pane last saw them.
     mark: String,
     rows: Option<Result<Vec<PackageRow>, ErrorView>>,
+    /// The environment variables the last read that arrived declares.
+    environment: Vec<InspectedInput>,
 }
 
 impl PackageRead {
@@ -732,12 +736,19 @@ impl PackageRead {
             done: None,
             mark,
             rows: None,
+            environment: Vec::new(),
         }
     }
 
     /// The rows of the last read that arrived, or `None` before the first.
     pub(crate) fn rows(&self) -> Option<&Result<Vec<PackageRow>, ErrorView>> {
         self.rows.as_ref()
+    }
+
+    /// The environment variables the package of the last read that arrived declares, which a
+    /// variable's form shows the details of.
+    pub(crate) fn environment(&self) -> &[InspectedInput] {
+        &self.environment
     }
 
     /// The number of the read to ask for, or `None` when the last read that arrived answered the
@@ -758,6 +769,7 @@ impl PackageRead {
     pub(crate) fn loaded(&mut self, loaded: Loaded) {
         self.done = self.done.max(Some(loaded.read));
         self.rows = Some(loaded.rows);
+        self.environment = loaded.environment;
     }
 
     /// Learns the Agents row's `mark`; whether it changed since the last, which asks for a read.
@@ -788,10 +800,17 @@ pub(crate) async fn read(
         };
         agent_inspect(cx, request).await
     };
+    let environment = document
+        .as_ref()
+        .map_or_else(|_| Vec::new(), |document| document.environment.clone());
     let rows = document
         .map(|document| package_rows(&document))
         .map_err(|error| crate::text::error_view(&error));
-    Loaded { read, rows }
+    Loaded {
+        read,
+        rows,
+        environment,
+    }
 }
 
 /// What `y` copies of `row`: its value, or none for a title or a blank row.

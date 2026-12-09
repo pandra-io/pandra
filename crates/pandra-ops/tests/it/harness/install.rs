@@ -193,16 +193,28 @@ async fn policy_is_checked_before_requests() {
 
 #[tokio::test]
 async fn post_install_check_rolls_back() {
-    let f = Fixture::new(vec![release("2.1.311", b"#!/bin/sh\nexit 3\n".to_vec())]);
-    let error = f
-        .install(&f.online(), claude(Some("2.1.311")))
-        .await
-        .expect_err("cannot run")
-        .to_error_object();
-    assert_eq!(error.code, ErrorCode::HarnessPlatformUnsupported);
-    assert!(error.message.contains("exit status 3"), "{}", error.message);
-    assert!(!f.installed("2.1.311"));
-    assert_eq!(f.staging(), Vec::<String>::new());
+    for (name, script, reason) in [
+        ("fails", "#!/bin/sh\nexit 3\n", "exit status 3"),
+        // The program exits 0 at once; a child it leaves writes past the bound only once that
+        // exit closed the pipe it reads, so the status is 0 when the overflow is read. Only
+        // builtins run, since the fixture's `PATH` holds none of the system's tools.
+        (
+            "too_long",
+            "#!/bin/bash\nexec 3> >(read -r _; printf '%070000d' 0)\nexit 0\n",
+            "printed more than 64 KiB",
+        ),
+    ] {
+        let f = Fixture::new(vec![release("2.1.311", script.as_bytes().to_vec())]);
+        let error = f
+            .install(&f.online(), claude(Some("2.1.311")))
+            .await
+            .expect_err(name)
+            .to_error_object();
+        assert_eq!(error.code, ErrorCode::HarnessPlatformUnsupported, "{name}");
+        assert!(error.message.contains(reason), "{name}: {}", error.message);
+        assert!(!f.installed("2.1.311"), "{name}");
+        assert_eq!(f.staging(), Vec::<String>::new(), "{name}");
+    }
 }
 
 #[tokio::test]

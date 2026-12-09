@@ -16,6 +16,7 @@ mod layout;
 mod list;
 mod mouse;
 mod names;
+mod paging;
 mod panes;
 pub mod prompt_state;
 mod prompter;
@@ -32,7 +33,6 @@ mod used_by;
 mod widgets;
 
 use std::io::{self, Stdout};
-use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use pandra_fs::CancelToken;
@@ -145,9 +145,9 @@ pub fn serve(cx: Context, handoff: &dyn Handoff, options: ConsoleOptions) -> io:
     };
     let (sink, events) = jobs::events();
     let (prompter, prompts) = ConsolePrompter::new();
-    let cx = cx.with_events(sink).with_prompter(Arc::new(prompter));
+    let cx = cx.with_events(sink);
     let mouse = mouse_setting(&cx);
-    let jobs = Jobs::new(cx, CancelToken::new());
+    let jobs = Jobs::new(cx, prompter, CancelToken::new());
     let panels = Section::ALL.map(Section::panel).into();
     let mut app = App::new(jobs, events, prompts, coloring, panels);
     app.set_words(handoff.words_for(&[]));
@@ -191,31 +191,25 @@ fn run(
             }
             changed = false;
         }
+        // Every event that waits is taken before the next frame, so a held key moves as far as
+        // it was held, as gocui's main loop drains its events before it draws.
         if event::poll(POLL)? {
-            changed = true;
-            let outcome = match event::read()? {
-                // A key's release, which some terminals report, is not a key typed.
-                Event::Key(key) if key.kind != KeyEventKind::Release => app.key(key),
-                Event::Paste(text) => {
-                    app.paste(&text);
-                    Outcome::Continue
-                }
-                // A move or a drag changes nothing, and draws no frame; a press on a selected row
-                // is the Enter it stands for.
-                Event::Mouse(mouse) => app.mouse(mouse).unwrap_or_else(|| {
-                    changed = false;
-                    Outcome::Continue
-                }),
-                _ => Outcome::Continue,
-            };
-            match outcome {
-                Outcome::Continue => {}
-                Outcome::Quit => return Ok(()),
-                Outcome::Handoff(command) => {
-                    if hand(terminal, app, guard, handoff, &command)? == Returned::Close {
-                        return Ok(());
+            loop {
+                // An event can change the arrangement, such as `_`, so the next one acts on the
+                // panels' columns and filters as the next frame would draw them.
+                app.fit(terminal.size()?.into());
+                match take_event(event::read()?, app, terminal, guard, handoff)? {
+                    Taken::Changed => changed = true,
+                    Taken::Unchanged => {}
+                    Taken::HandedBack => {
+                        reloaded = Instant::now();
+                        changed = true;
+                        break;
                     }
-                    reloaded = Instant::now();
+                    Taken::Closed => return Ok(()),
+                }
+                if !event::poll(Duration::ZERO)? {
+                    break;
                 }
             }
         }
@@ -235,6 +229,51 @@ fn run(
             reloaded = Instant::now();
         }
     }
+}
+
+/// What taking one event did.
+enum Taken {
+    /// It may have changed what is shown.
+    Changed,
+    /// It changed nothing, as a mouse move.
+    Unchanged,
+    /// A command had the terminal and gave it back, which ends the events taken before a frame.
+    HandedBack,
+    /// The console closes.
+    Closed,
+}
+
+/// Gives `event` to `app`, and hands the terminal to the command it asks for.
+fn take_event(
+    event: Event,
+    app: &mut App,
+    terminal: &mut Terminal<CrosstermBackend<Stdout>>,
+    guard: &mut TerminalGuard,
+    handoff: &dyn Handoff,
+) -> io::Result<Taken> {
+    let outcome = match event {
+        // A key's release, which some terminals report, is not a key typed.
+        Event::Key(key) if key.kind != KeyEventKind::Release => app.key(key),
+        Event::Paste(text) => {
+            app.paste(&text);
+            Outcome::Continue
+        }
+        // A move or a drag changes nothing, and draws no frame; a press on a selected row is the
+        // Enter it stands for.
+        Event::Mouse(mouse) => match app.mouse(mouse) {
+            Some(outcome) => outcome,
+            None => return Ok(Taken::Unchanged),
+        },
+        _ => Outcome::Continue,
+    };
+    Ok(match outcome {
+        Outcome::Continue => Taken::Changed,
+        Outcome::Quit => Taken::Closed,
+        Outcome::Handoff(command) => match hand(terminal, app, guard, handoff, &command)? {
+            Returned::Close => Taken::Closed,
+            Returned::Back => Taken::HandedBack,
+        },
+    })
 }
 
 /// Hands the terminal to `command` and takes it back, telling the screens unless the user closed

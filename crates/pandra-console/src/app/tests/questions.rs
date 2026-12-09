@@ -281,6 +281,7 @@ fn the_pop_up_keeps_its_place_between_questions() {
             question: question.to_owned(),
             refused: None,
             allowance: None,
+            placeholder: None,
         };
         let rows: Vec<String> = (0..8).map(|row| format!("row {row}")).collect();
         let first = || prompter.ask_framed(&list("Which?", &rows), &framing("Which?"));
@@ -426,6 +427,7 @@ fn list(message: &str, rows: &[String]) -> pandra_ops::Question {
         selection: pandra_ops::Selection::One,
         cuttable: Vec::new(),
         checked: Vec::new(),
+        kept: 0,
     }
 }
 
@@ -505,6 +507,7 @@ fn an_answer_taken_back_leaves_the_pop_up() {
             question: question.to_owned(),
             refused: refused.map(str::to_owned),
             allowance: None,
+            placeholder: None,
         };
         let command = |initial: &str| Question::Text {
             message: "Command?".to_owned(),

@@ -22,6 +22,7 @@ use crate::effort::EffortQuery;
 use crate::guest_login::{GuestLogin, GuestLoginInput, GuestLoginUnsupported};
 use crate::instruction_files::{ForeignSkillDirs, InstructionFiles};
 use crate::launch::{HomeUpdate, Launch, LaunchError, LaunchInput};
+use crate::models::ModelList;
 use crate::prepare::{PrepareError, PreparedSkills};
 use crate::record::{RecordEntry, Unreadable};
 use crate::sign_in::SignIn;
@@ -277,6 +278,12 @@ pub trait Adapter: Send + Sync + fmt::Debug {
         _interaction: InteractionMode,
     ) -> Option<EffortQuery> {
         None
+    }
+
+    /// Where the models a new target may choose come from, with `home` the empty folder a query
+    /// runs in; [`ModelList::None`] by default, for a harness whose list Pandra does not read.
+    fn models(&self, _home: &Path) -> ModelList {
+        ModelList::None
     }
 
     /// Where the harness keeps the conversation `native`, when the adapter knows it before the

@@ -102,9 +102,10 @@ async fn setup_uses_a_saved_configuration_and_sets_variables() {
                 hint: Some("channel to post to · optional".to_owned()),
                 key: "SLACK_CHANNEL".to_owned(),
             }),
-            question: "Value (empty keeps it)".to_owned(),
+            question: "Value".to_owned(),
             refused: None,
             allowance: None,
+            placeholder: Some("keep it".to_owned()),
         })
     );
 
@@ -155,7 +156,7 @@ async fn a_variables_framing_holds_no_value() {
         "the command line still shows the value: {message}"
     );
     let framing = prompter.framings()[2].clone().expect("a framing");
-    assert_eq!(framing.question, "Value (empty keeps it)");
+    assert_eq!(framing.question, "Value");
     assert!(
         !format!("{framing:?}").contains("old-channel"),
         "{framing:?}"
@@ -841,9 +842,12 @@ async fn setup_asks_the_name_of_a_typed_value() {
 }
 
 mod failed_read;
+mod models;
+mod new_target;
 mod not_here;
 mod review;
 mod scope;
 mod server_rows;
 mod target;
+mod target_install;
 mod target_question;

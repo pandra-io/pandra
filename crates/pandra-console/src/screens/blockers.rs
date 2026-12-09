@@ -14,6 +14,8 @@ use pandra_ops::{
 };
 use pandra_package::ShownCommand;
 use pandra_protocol::{InteractionMode, IssueCode, PlannedProblem, SessionId};
+use std::cell::Cell;
+
 use ratatui::Frame;
 use ratatui::crossterm::event::{KeyCode, KeyEvent};
 use ratatui::layout::{Constraint, Layout, Rect};
@@ -175,6 +177,9 @@ pub(crate) struct BlockersScreen {
     handoff: Option<HandoffCommand>,
     /// How far the selected problem's steps are scrolled, clamped as they are drawn.
     scroll: Scroll,
+    /// The area and the styles of the last frame, which another problem's steps are clamped to
+    /// as soon as it is selected.
+    drawn: Cell<Option<(Rect, Styles)>>,
     /// Its title in place of `Blockers`, such as the fix's it ends.
     title: Option<Naming>,
 }
@@ -193,7 +198,45 @@ impl BlockersScreen {
             first: true,
             handoff: None,
             scroll: Scroll::default(),
+            drawn: Cell::new(None),
             title: None,
+        }
+    }
+
+    /// The selected problem's steps at `area`'s width, and the areas of the heading, the list,
+    /// and the steps, which take at most half of what the heading leaves.
+    fn layout(
+        &self,
+        problems: &[PlannedProblem],
+        area: Rect,
+        styles: &Styles,
+    ) -> (Vec<Line<'static>>, [Rect; 3]) {
+        let lines = self
+            .table
+            .selected()
+            .and_then(|index| problems.get(index))
+            .map_or_default(|problem| steps_of(problem).rows(area.width, styles));
+        let share = u16::try_from(lines.len())
+            .unwrap_or(u16::MAX)
+            .min(area.height.saturating_sub(2) / 2);
+        let areas = Layout::vertical([
+            Constraint::Length(2),
+            Constraint::Fill(1),
+            Constraint::Length(share),
+        ])
+        .areas(area);
+        (lines, areas)
+    }
+
+    /// Scrolls another problem's steps to their top, within their last page at the last frame's
+    /// size, so that keys taken before the next frame land as they land one frame at a time.
+    fn steps_changed(&self) {
+        self.scroll.reset();
+        if let (Some((area, styles)), State::Blocked { problems, .. }) =
+            (self.drawn.get(), &self.state)
+        {
+            let (lines, [_, _, steps]) = self.layout(problems, area, &styles);
+            self.scroll.clamp(lines.len(), steps.height);
         }
     }
 
@@ -313,22 +356,10 @@ impl Screen for BlockersScreen {
                 );
             }
             State::Blocked { problems, .. } => {
+                self.drawn.set(Some((area, *styles)));
                 // The steps of the selected problem, as the error pop-up lays them out, under the
                 // list; a problem without steps leaves the list the whole pop-up.
-                let lines = self
-                    .table
-                    .selected()
-                    .and_then(|index| problems.get(index))
-                    .map_or_default(|problem| steps_of(problem).rows(area.width, styles));
-                let share = u16::try_from(lines.len())
-                    .unwrap_or(u16::MAX)
-                    .min(area.height.saturating_sub(2) / 2);
-                let [top, rest, steps] = Layout::vertical([
-                    Constraint::Length(2),
-                    Constraint::Fill(1),
-                    Constraint::Length(share),
-                ])
-                .areas(area);
+                let (lines, [top, rest, steps]) = self.layout(problems, area, styles);
                 frame.render_widget(
                     Line::styled("These keep it from running:", styles.heading),
                     top,
@@ -358,21 +389,29 @@ impl Screen for BlockersScreen {
     }
 
     fn click(&mut self, _area: Rect, column: u16, row: u16) -> Click {
-        self.table.click(column, row)
+        let before = self.table.selected();
+        let click = self.table.click(column, row);
+        if self.table.selected() != before {
+            self.steps_changed();
+        }
+        click
     }
 
     fn handle(&mut self, key: KeyEvent) -> Action {
         if self.scroll.handle_page(key) {
             return Action::None;
         }
-        // Another problem's steps start at their top.
-        if matches!(
-            key.code,
-            KeyCode::Up | KeyCode::Down | KeyCode::Char('j' | 'k')
-        ) {
-            self.scroll.reset();
+        // The steps scroll with PgUp and PgDn alone, and the other paging keys page nothing here,
+        // not the list of problems, while a filter typed takes Ctrl-U to clear it.
+        if !self.table.typing() && crate::paging::paging(key).is_some() {
+            return Action::None;
         }
+        let before = self.table.selected();
         if self.table.handle(key) {
+            // Another problem's steps start at their top.
+            if self.table.selected() != before {
+                self.steps_changed();
+            }
             return Action::None;
         }
         if self.mode == Mode::Listing && key.code == KeyCode::Char('r') && self.state_is_clear() {
@@ -452,6 +491,10 @@ impl Screen for BlockersScreen {
     }
 
     fn paste(&mut self, text: &str) {
+        let before = self.table.selected();
         self.table.paste(text);
+        if self.table.selected() != before {
+            self.steps_changed();
+        }
     }
 }

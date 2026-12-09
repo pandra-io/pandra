@@ -7,6 +7,7 @@ mod tests;
 
 use ratatui::layout::{Constraint, Layout, Rect};
 
+use crate::panes::Focus;
 use crate::sections::{Panel, Section};
 
 /// The fewest rows of the panels' column for every panel to keep one row inside its border;
@@ -62,20 +63,42 @@ pub(crate) enum ScreenMode {
 }
 
 impl ScreenMode {
-    /// The larger mode, full staying full, as `+` changes it.
-    pub(crate) fn next(self) -> ScreenMode {
-        match self {
-            ScreenMode::Normal => ScreenMode::Half,
-            ScreenMode::Half | ScreenMode::Full => ScreenMode::Full,
+    /// The larger mode, as `+` changes it with `focus`: full stays full, and while the main pane
+    /// has the focus, half stays half too, since the main pane shows the same in both.
+    pub(crate) fn next(self, focus: Focus) -> ScreenMode {
+        match (self, focus) {
+            (ScreenMode::Normal, _) | (ScreenMode::Half, Focus::Main) => ScreenMode::Half,
+            (ScreenMode::Half | ScreenMode::Full, _) => ScreenMode::Full,
         }
     }
 
-    /// The smaller mode, normal staying normal, as `_` changes it.
-    pub(crate) fn previous(self) -> ScreenMode {
-        match self {
-            ScreenMode::Full => ScreenMode::Half,
-            ScreenMode::Half | ScreenMode::Normal => ScreenMode::Normal,
+    /// The smaller mode, as `_` changes it with `focus`: normal stays normal, and while the main
+    /// pane has the focus, full goes back to normal, as half does.
+    pub(crate) fn previous(self, focus: Focus) -> ScreenMode {
+        match (self, focus) {
+            (ScreenMode::Full, Focus::Panel(_)) => ScreenMode::Half,
+            _ => ScreenMode::Normal,
         }
+    }
+}
+
+/// Which of `+` and `_` change the screen mode, which the bottom line's zoom hint names.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Zoom {
+    /// Only `+`.
+    In,
+    /// Both.
+    InOut,
+    /// Only `_`.
+    Out,
+}
+
+/// Which of `+` and `_` change `mode` while `focus` has the focus.
+pub(crate) fn zoom(mode: ScreenMode, focus: Focus) -> Zoom {
+    match (mode.next(focus) != mode, mode.previous(focus) != mode) {
+        (true, true) => Zoom::InOut,
+        (false, _) => Zoom::Out,
+        (true, false) => Zoom::In,
     }
 }
 
@@ -123,19 +146,15 @@ pub(crate) fn arrange(area: Rect, view: &View) -> Arrangement {
                 bottom,
             };
         }
-        ScreenMode::Full if view.main_focused => (Rect::default(), above),
+        // The main pane with the focus alone, in either zoomed mode and either layout.
+        ScreenMode::Half | ScreenMode::Full if view.main_focused => (Rect::default(), above),
         ScreenMode::Full => (above, Rect::default()),
         ScreenMode::Half if stacked => {
             let [top, rest] =
                 Layout::vertical([Constraint::Length(above.height / 2), Constraint::Fill(1)])
                     .areas(above);
-            if view.main_focused {
-                (rest, top)
-            } else {
-                (top, rest)
-            }
+            (top, rest)
         }
-        ScreenMode::Half if view.main_focused => (Rect::default(), above),
         ScreenMode::Half => {
             let [left, right] =
                 Layout::horizontal([Constraint::Length(above.width / 2), Constraint::Fill(1)])

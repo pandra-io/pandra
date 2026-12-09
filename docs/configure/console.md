@@ -57,6 +57,7 @@ Each panel is as tall as its rows, counted before a filter narrows them, and the
 | Escape | Undo the last move: back along the links you followed, or from the main pane to its panel |
 | `[` and `]` | Show the previous or next tab of what has the focus: the Targets panel's own tabs, or the main pane's tabs from any other panel |
 | PgUp, PgDn, Home, End | Scroll the main pane, whatever has the focus |
+| Ctrl-F, Ctrl-B, Ctrl-D, Ctrl-U | Scroll the main pane a page down or up, as PgDn and PgUp do, or half a page down or up; the `Keys` pop-up and the pop-up of an agent's whole instructions or prompt scroll with them too |
 | `/` | Show only the rows that hold every word you type |
 | `+` and `_` | Zoom in or out on what has the focus ([screen modes](#screen-modes)) |
 | `y` | Copy the selected value ([copy a value](#copy-a-value)) |
@@ -115,6 +116,8 @@ A question pop-up reads as a trail of steps. At its top, a header names the part
 
 The arrows move the selection, and PgUp and PgDn page a long list. When the pop-up runs out of rows, the oldest answers fold into one row, such as `◇ 1 answer` above. On a terminal of fewer than 24 rows, only the question and its selected row or field stay, with the last row of why a typed answer was refused, and for a question without a list, such as `Allow it?`, one row of what it shows, which PgUp and PgDn page through. An input with a list of allowed values is chosen from it, and an input of more than 10 values from a list that narrows as you type, where digits, `j`, `k`, and `q` are typed too, and ← and → move in the words you typed.
 
+A question you answer by typing says whether it is `required` or `optional`. An empty optional field shows what Enter on it leaves, such as `unset` or `pi's default`. A list offers the same as its first row, such as `Leave it unset`.
+
 The panel with the focus, the main pane, and the Sessions panel are read again every 2 seconds, so a change you make from a shell or an editor shows without a restart. An agent's package and a session's `Log` tab follow their own row instead: the package is read again when the Agents panel finds a new package or state for the agent, and the `Log` tab starts again when its session's row changes after its stream ended. Both are also read again after a command the console handed the terminal to, and after a change.
 
 ## Screen modes
@@ -122,7 +125,7 @@ The panel with the focus, the main pane, and the Sessions panel are read again e
 `+` zooms in on what has the focus, and `_` zooms out again. The mode stays while you move the focus:
 
 - Normal is the layout above.
-- Half gives the panel with the focus the left half of the terminal, alone, and the main pane the right half. While the main pane has the focus, it takes the whole width and the panels are hidden. In the stacked layout, what has the focus takes the top half and the other the bottom half.
+- Half gives the panel with the focus the left half of the terminal, alone, and the main pane the right half. While the main pane has the focus, it takes the whole width and the panels are hidden, as in full, so `+` goes no further. In the stacked layout, the panel with the focus takes the top half and the main pane the bottom half.
 - Full gives what has the focus, a panel or the main pane, the whole terminal above the bottom line.
 
 A panel shows more columns of its rows in the half and full modes, and in any mode when it is wide enough: the half mode's columns from 58 columns inside its border, and the full mode's from 78. The Sessions panel's full columns are those of `pandra ps -a`:
@@ -132,7 +135,7 @@ A panel shows more columns of its rows in the half and full modes, and in any mo
 | Sessions | the agent and when it was updated | also the harness and the last run's outcome |
 | Agents | the harness | also the ref, such as `1.2.0` or `main`, and the origin, such as `ghcr.io/acme`, or `local` for a local name |
 | Targets, Targets tab | the model | also the credential's secret |
-| Targets, Harnesses tab | the version | also where it comes from: `managed`, `PATH`, or `path` |
+| Targets, Harnesses tab | the version, and where it comes from: `managed`, `PATH`, or `path` | also the platform, such as `darwin-arm64` |
 | Secrets | the reference | the reference |
 
 An MCP configuration shows its name alone in every mode; its `Details` tab lists what uses it.
@@ -151,12 +154,12 @@ An agent's pane, in the main pane of the screen above, shows the parts it uses a
 - `s` asks every question of [`pandra config setup`](setup.md), in its order, then shows what the setup would write.
 - Enter on a row that names a part, such as the target or an MCP server's configuration, opens that part ([follow links between parts](#follow-links-between-parts)). On a part that is missing, Enter opens a picker of the parts that fit, which ends with `+ New target`, `+ New MCP configuration`, or `+ New secret`. Space on the `Target` row, a server's `Configuration` row, or a secret's row opens that picker whether the part is set or not.
 - The package's instructions and prompt show their first 2 lines, then a row such as `… 10 more lines`, and a line longer than 200 characters ends with what it leaves out, such as `… 100 more characters`. Enter on either row opens the whole text in a pop-up.
-- A picker shows each part with its state, as its panel does, and `/` narrows it. A part you create from a picker is saved together with the form that opened it, and the picker comes back with it selected.
+- A picker shows each part with its state, as its panel does, and `/` narrows it. A part you create from a picker is saved together with the form that opened it, and the picker comes back with it selected. A new target's save also chooses it, and the picker closes.
 - `U` takes the selected row's setting back to its default, as `pandra config unset` does, after the save pop-up shows what it would write. It works on the agent's own target and backend, a server's MCP configuration, which also removes the server's allowance, an input's value that the MCP configuration gives, a variable the agent's own table sets, and the target's credential, and the bottom line shows `U unset` on these rows only. A row whose value another table sets is not taken back from an agent's pane: a target or a backend that `[defaults]` selects, and a variable that `[defaults.env]`, a harness's `env`, or a target's `env` sets. On such a row, `U` says where the value comes from instead, such as `vm comes from defaults.backend`, and for a key of `[defaults]` also `0`, the key that focuses the Settings panel, where you change it: `vm comes from defaults.backend (0 settings)`. Once the setting is gone, the agent uses the default, and reads `not ready` only when the default leaves a gap, such as a required input without a value.
 - A `Backend` row under the target shows the backend a run uses and the key that selects it, such as `vm (defaults.backend)`. When no key of the configuration file selects the backend, runs use the host and the row is left out. Enter on the row chooses `host` or `vm` for this agent alone, as `pandra config set --agent AGENT backend VALUE` does, so the agent can run on the host while `defaults.backend` is `vm`.
 - A text field starts with its default or its current value, such as `claude-code` under `Target name`, with the cursor after it. Move the cursor with ← and → to edit the text anywhere, or clear it with Ctrl-U, and press Enter.
 - A new secret's form asks its name, then its value or its source, as [`pandra config secret set`](../secrets/stores.md) asks.
-- A value you type for a secret goes to the OS keychain from a hidden field and is never shown. Browsing the console reads no secret value. A value is read when you check a secret with `c`, when the setup walk reads the values it needs before it shows what it would write, as `pandra config setup` reads them (a source given for an MCP server's input, and a new target credential's source), and when a save registers a new source.
+- A value you type for a secret goes to the OS keychain from a hidden field and is never shown. Browsing the console reads no secret value. A value is read when you check a secret with `c`, when the setup walk of `s` or a fix reads the sources you chose before it shows what it would write, as `pandra config setup` does, and when a save registers a new source.
 
 When a save leaves nothing blocking an agent, the bottom line says so, such as `Saved: notifier is ready (r run)`, and its row in the Agents panel reads `ready`.
 
@@ -203,8 +206,10 @@ The bottom line names where each goes, such as `← MCP configurations · esc ba
 
 ## Change targets, MCP configurations, and secrets
 
-- Enter on a field that names no other part changes it in a pop-up. `n` on Targets or Secrets creates a part; an MCP configuration is created from a server's row of an agent's pane.
-- To unset an MCP configuration's input, or a target's provider, model, effort, or credential, select its row and press `U`. For an input typed as text, or a target's provider or model, emptying the field with Ctrl-U and pressing Enter unsets it too. A credential's unset removes the credential's variable only: the base URL variable of a `gateway` login stays, and `e` opens the file, where you can remove it. An agent whose server then lacks a required input reads `1 missing`.
+- Enter on a field that names no other part changes it in a pop-up. `n` on Secrets creates a secret; an MCP configuration is created from a server's row of an agent's pane.
+- `n` on Targets asks the questions of a new target in [`pandra config setup`](setup.md#choose-or-create-the-target), in the pop-up `New target`: the harness, whether to install it, how it logs in, the credential, the model, the effort, and the target's name. A target picker's `+ New target` row asks the same questions.
+- A target's `Model` is chosen from the harness's models, as [`pandra config setup`](setup.md#choose-or-create-the-target) lists them, or typed after `+ Type a model name`. For Codex, the bottom line says `Fetching codex's models...` until they are read.
+- To unset an MCP configuration's input, or a target's provider, model, effort, or credential, select its row and press `U`. For an input typed as text, or a target's provider, emptying the field with Ctrl-U and pressing Enter unsets it too. A credential's unset removes the credential's variable only: the base URL variable of a `gateway` login stays, and `e` opens the file, where you can remove it. An agent whose server then lacks a required input reads `1 missing`.
 - `x` removes the part together with each key that names it, such as an agent's `target`. The save pop-up shows a row for each key it unsets beside the removal's own, and the command that does the same from a shell, with `--force` when another key names the part. On a secret whose value Pandra stored in the OS keychain, the removal's row says `and its value in the OS keychain`, and the save deletes that value too, unless another secret reads it.
 - `c` on a secret checks it as `pandra config secret check` does: it says whether the value can be read, never the value.
 - A target or an MCP configuration that other agents use, changed from one agent's pane, asks whether to change it for all of them or to copy it under a new name for this agent only.
@@ -265,7 +270,7 @@ The Sessions panel, first, lists what `pandra ps -a` lists. A session's `Details
 | `x` | Stop its run, after you confirm; on a session that is not running, the bottom line says so at once, such as `Session 4b1d0e9a2c7f is not running` |
 | `P` | Remove what [`pandra session prune`](../run/workspaces.md) removes, after its question, then say what it removed, such as `Removed 2 sessions and 1 quest`; the sessions it skipped open in one pop-up, each on a row of its own with why |
 
-The Harnesses tab of the Targets panel lists what [`pandra harness list`](../harnesses/choosing.md#installing-and-pinning-versions) lists, with a row for each supported harness that is not installed. Each row ends with its state: `in use`, `pinned`, `not supported`, `not installed`, another platform's name, such as `linux-arm64` for the VM guest's build, or otherwise where the installation comes from, `managed`, `PATH`, or `path`. A row whose state is its source shows its version after its name, such as `codex 0.170.0`, while the panel has no Version column. The harness that a run of the default target uses is marked ` *`, as the default target is on the Targets tab, and Enter on a target's `Harness` row opens it.
+The Harnesses tab of the Targets panel lists what [`pandra harness list`](../harnesses/choosing.md#installing-and-pinning-versions) lists, with a row for each supported harness that is not installed. Each row ends with its state, `in use`, `pinned`, `not supported`, or `not installed`, or with nothing, such as on an installation that runs do not use. In the normal and half modes, another platform's installation, such as the VM guest's build, shows its platform after its name, such as `claude-code linux-arm64`. In the normal mode, several installations of one harness on one platform show after the name what tells them apart, such as `codex managed 0.172.0` beside `codex PATH`; the half and full modes show the version and the source in columns ([screen modes](#screen-modes)). The harness that a run of the default target uses is marked ` *`, as the default target is on the Targets tab, and Enter on a target's `Harness` row opens it.
 
 | Key | Does |
 | --- | --- |

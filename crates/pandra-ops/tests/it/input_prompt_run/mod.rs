@@ -215,6 +215,7 @@ async fn a_typed_secret_runs_for_this_run_only() {
             selection: pandra_ops::Selection::One,
             cuttable: vec![0],
             checked: vec![0],
+            kept: 0,
         },
         "the token's first question continues under the server's heading"
     );

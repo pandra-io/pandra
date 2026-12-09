@@ -21,6 +21,7 @@ use crate::frame::{self, Back, Border, Bottom};
 use crate::jobs::{Arrival, Finished, Job, Jobs, Kind, ScreenId};
 use crate::layout::{self, ScreenMode};
 use crate::mouse::{Areas, Mouse};
+use crate::paging::paging;
 use crate::panes::{Focus, Pane, Panes, Place, Step};
 use crate::prompter::Prompt;
 use crate::ready::ReadyWatch;
@@ -62,6 +63,15 @@ const QUESTION: &str = "Question";
 /// The notice of a key that would start a second change.
 pub(crate) const ANOTHER_CHANGE: &str = "Another change is running";
 
+/// A question that waits to be shown: what it asks, what it is about, where its answer goes, and
+/// the token of the job that asks it.
+type Waiting = (
+    crate::widgets::question::Asked,
+    Option<Box<pandra_ops::Framing>>,
+    Sender<Reply>,
+    Option<pandra_fs::CancelToken>,
+);
+
 /// The console.
 pub(crate) struct App {
     pub(crate) panes: Panes,
@@ -75,12 +85,9 @@ pub(crate) struct App {
     /// Where the operations' questions arrive; dropped as the console closes, which cancels
     /// every question asked after.
     prompts: Option<Receiver<Prompt>>,
-    /// The questions that wait to be shown, each with where its answer goes.
-    waiting: VecDeque<(
-        crate::widgets::question::Asked,
-        Option<Box<pandra_ops::Framing>>,
-        Sender<Reply>,
-    )>,
+    /// The questions that wait to be shown, each with where its answer goes and the token of the
+    /// job that asks it.
+    waiting: VecDeque<Waiting>,
     /// Where the answer of the question shown goes.
     reply: Option<Sender<Reply>>,
     /// What Escape does at the questions asked now: it goes back in a sequence.
@@ -110,11 +117,17 @@ pub(crate) struct App {
     mouse: Mouse,
     /// Where the last frame drew what a press can land on.
     areas: RefCell<Areas>,
+    /// Whether a key, a paste, or the mouse changed the console since the last frame, so that a
+    /// press no longer lands where that frame drew.
+    unseen: Cell<bool>,
     /// The screen mode, for the whole console.
     pub(crate) mode: ScreenMode,
     /// The set of columns each section's screen shows, in [`Section::ALL`]'s order, as the last
     /// [`App::fit`] gave it.
     columns: [ScreenMode; 7],
+    /// The area and the arrangement's inputs the last [`App::fit`] fitted, which a fit of the
+    /// same skips.
+    fitted: Option<(Rect, layout::View)>,
     /// The owner of `y`'s copies among the jobs, and the text of the copy that runs or that waits
     /// for a load's place, and whether it started.
     clipboard: ScreenId,
@@ -159,8 +172,10 @@ impl App {
             ready: ReadyWatch::default(),
             mouse: Mouse::On,
             areas: RefCell::new(Areas::default()),
+            unseen: Cell::new(false),
             mode: ScreenMode::Normal,
             columns: [ScreenMode::Normal; 7],
+            fitted: None,
             clipboard: ScreenId::next(),
             copying: None,
             copy_started: false,
@@ -182,6 +197,16 @@ impl App {
     /// The size of the last frame.
     pub(crate) fn last_size(&self) -> ratatui::layout::Rect {
         self.size.get()
+    }
+
+    /// Whether a key, a paste, or the mouse changed the console since the last frame.
+    pub(crate) fn unseen(&self) -> bool {
+        self.unseen.get()
+    }
+
+    /// Notes that the mouse changed the console since the last frame.
+    pub(crate) fn mark_unseen(&self) {
+        self.unseen.set(true);
     }
 
     /// Where the last frame drew what a press can land on.
@@ -248,6 +273,7 @@ impl App {
 
     /// Takes a key.
     pub(crate) fn key(&mut self, key: KeyEvent) -> Outcome {
+        self.unseen.set(true);
         let control =
             |c| key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char(c);
         let cancels = control('c') || control('d');
@@ -293,8 +319,8 @@ impl App {
                 .is_some_and(|pane| pane.screen.typing()),
         };
         // A screen's keys are plain letters: Ctrl-D, which a closed standard input also sends, is
-        // not `d`.
-        if key.modifiers.contains(KeyModifiers::CONTROL) && !typing {
+        // not `d`. The paging keys are the one exception, while nothing types.
+        if key.modifiers.contains(KeyModifiers::CONTROL) && !typing && paging(key).is_none() {
             return Outcome::Continue;
         }
         // A pop-up takes every key; Escape closes one that does not take it itself, after it
@@ -345,11 +371,12 @@ impl App {
             KeyCode::Left if self.panes.focus() == Focus::Main => self.panes.up(),
             KeyCode::BackTab | KeyCode::Left => focus(self, followed.previous()),
             KeyCode::Char('y') => self.copy(),
-            KeyCode::Char('+') => self.set_mode(self.mode.next()),
-            KeyCode::Char('_') => self.set_mode(self.mode.previous()),
+            KeyCode::Char('+') => self.set_mode(self.mode.next(self.panes.focus())),
+            KeyCode::Char('_') => self.set_mode(self.mode.previous(self.panes.focus())),
             KeyCode::Char('[') => self.panes.switch_tab(Step::Previous),
             KeyCode::Char(']') => self.panes.switch_tab(Step::Next),
-            KeyCode::PageUp | KeyCode::PageDown | KeyCode::Home | KeyCode::End => {
+            // The paging keys scroll the main pane from a panel too, so a panel's list takes none.
+            _ if paging(key).is_some() || matches!(key.code, KeyCode::Home | KeyCode::End) => {
                 if let Some(main) = self.panes.main_mut() {
                     let (id, action) = (main.id, main.screen.handle(key));
                     return self.act(id, action);
@@ -427,9 +454,15 @@ impl App {
     /// Gives each panel the richest set of columns that fits it when the console is drawn on
     /// `area`, since a panel's width is known only from the arrangement; a screen hears only of a
     /// set that changed. A changed set can change what a kept filter keeps: the selected item
-    /// stays selected while the filter keeps it, and the main pane follows the selection.
+    /// stays selected while the filter keeps it, and the main pane follows the selection. A fit of
+    /// the area and the arrangement's inputs fitted last does nothing.
     pub(crate) fn fit(&mut self, area: Rect) {
-        let arrangement = layout::arrange(area, &self.panes.view(self.mode));
+        let view = self.panes.view(self.mode);
+        if self.fitted == Some((area, view)) {
+            return;
+        }
+        self.fitted = Some((area, view));
+        let arrangement = layout::arrange(area, &view);
         let mut changed = false;
         for (panel, rect) in Panel::ALL.into_iter().zip(arrangement.panels) {
             // A panel the screen mode hides keeps its set until it shows again, so that hiding it
@@ -483,6 +516,7 @@ impl App {
 
     /// Takes text the user pasted.
     pub(crate) fn paste(&mut self, text: &str) {
+        self.unseen.set(true);
         if !frame::fits(self.size.get()) {
             return;
         }
@@ -510,7 +544,7 @@ impl App {
     }
 
     /// Tells every screen that the console came back from a command it handed the terminal to,
-    /// and reads every panel, the main pane, and the pop-up on top again.
+    /// and reads every pop-up, the main pane, and every panel again.
     pub(crate) fn handed_back(&mut self) {
         for pane in self.panes.every().chain(&mut self.stack) {
             pane.screen.handed_back();
@@ -518,10 +552,11 @@ impl App {
         self.reload_all();
     }
 
-    /// Reads the pop-up on top, the main pane, and every panel again, the followed one first, in
-    /// the order a load the cap keeps waiting starts in.
+    /// Reads every pop-up, the top one first, the main pane, and every panel again, the followed
+    /// one first, in the order a load the cap keeps waiting starts in. A pop-up under another is
+    /// read too, so a picker whose choice a save under an error pop-up wrote closes.
     fn reload_all(&mut self) {
-        let mut ids: Vec<ScreenId> = self.stack.last().map(|top| top.id).into_iter().collect();
+        let mut ids: Vec<ScreenId> = self.stack.iter().rev().map(|pane| pane.id).collect();
         ids.extend(self.panes.main().map(|main| main.id));
         ids.push(self.panes.panel(self.panes.followed()).id);
         for section in Section::ALL {
@@ -621,6 +656,11 @@ impl App {
                 self.retry();
                 true
             }
+            Some(Arrival::Cancelled) => {
+                self.progress = None;
+                self.retry();
+                true
+            }
             Some(Arrival::Result(finished)) => {
                 let load = finished.kind != Kind::Mutation;
                 if !load {
@@ -678,6 +718,7 @@ impl App {
 
     /// Draws the console on the whole frame.
     pub(crate) fn draw(&self, frame: &mut Frame<'_>) {
+        self.unseen.set(false);
         let area = frame.area();
         self.size.set(area);
         if !frame::fits(area) {
@@ -766,7 +807,7 @@ impl App {
                     self.panes.back_to()
                 },
                 up: self.panes.up_to().filter(|_| kept.is_none()),
-                mode: self.mode,
+                zoom: layout::zoom(self.mode, self.panes.focus()),
             },
             styles,
         );
@@ -865,7 +906,7 @@ impl App {
     pub(crate) fn push(&mut self, mut screen: Box<dyn Screen>) {
         let id = ScreenId::next();
         if let Some(job) = screen.start()
-            && !self.jobs.mutate(id, job)
+            && !self.jobs.open(id, job)
         {
             self.notice = Some(ANOTHER_CHANGE.into());
             return;
@@ -1104,7 +1145,8 @@ impl App {
                     asked,
                     framing,
                     reply,
-                } => self.waiting.push_back((asked, framing, reply)),
+                    cancel,
+                } => self.waiting.push_back((asked, framing, reply, cancel)),
             }
         }
         self.show_next();
@@ -1112,18 +1154,28 @@ impl App {
     }
 
     fn show_next(&mut self) {
+        // A question of a job cancelled meanwhile, as by closing its pop-up, is dropped, which
+        // cancels it.
+        while self.waiting.front().is_some_and(|(.., cancel)| {
+            cancel
+                .as_ref()
+                .is_some_and(pandra_fs::CancelToken::is_cancelled)
+        }) {
+            self.waiting.pop_front();
+        }
         if self.questions.current().is_none()
-            && let Some((asked, framing, reply)) = self.waiting.pop_front()
+            && let Some((asked, framing, reply, _)) = self.waiting.pop_front()
         {
             // The operation waits for the answer, so what it was doing is over.
             self.progress = None;
-            let title = self.jobs.title().map_or(QUESTION, Naming::as_str);
-            self.questions.set_title(title);
             // A fix's checklist goes on top of the first question of its step, and its marks then
             // follow the questions asked.
             if !self.questions.has_checklist() {
                 self.questions.set_checklist(self.jobs.checklist().cloned());
             }
+            // A walk a picker opened names the picker above each of its questions.
+            self.questions
+                .set_opener(self.jobs.opener().map(str::to_owned));
             self.questions
                 .ask(QuestionView::new(asked, self.escape).framed(framing.map(|framing| *framing)));
             self.reply = Some(reply);

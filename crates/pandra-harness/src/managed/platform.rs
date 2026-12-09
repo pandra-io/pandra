@@ -54,6 +54,19 @@ impl Platform {
         (self == Self::LINUX_ARM64).then_some(LINUX_ARM64_NAME)
     }
 
+    /// The name the release builds of Claude Code and Pi give this platform, such as
+    /// `linux-x64-musl`.
+    pub fn label(self) -> &'static str {
+        match (self.os, self.arch) {
+            (Os::MacOs, Arch::Aarch64) => "darwin-arm64",
+            (Os::MacOs, Arch::X86_64) => "darwin-x64",
+            (Os::Linux(Libc::Glibc), Arch::X86_64) => "linux-x64",
+            (Os::Linux(Libc::Glibc), Arch::Aarch64) => "linux-arm64",
+            (Os::Linux(Libc::Musl), Arch::X86_64) => "linux-x64-musl",
+            (Os::Linux(Libc::Musl), Arch::Aarch64) => "linux-arm64-musl",
+        }
+    }
+
     /// Pandra's own target plus the C library found under `root` (`/` in production): musl when
     /// `lib/libc.musl-<arch>.so.1` exists, else glibc. `None` on an operating system or
     /// architecture that [`Os`] and [`Arch`] do not name.
@@ -105,3 +118,23 @@ impl FromStr for Platform {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 #[error("the only platform is linux-arm64")]
 pub struct ParsePlatformError;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn labels_are_the_release_builds_names() {
+        let rows = [
+            (Os::MacOs, Arch::Aarch64, "darwin-arm64"),
+            (Os::MacOs, Arch::X86_64, "darwin-x64"),
+            (Os::Linux(Libc::Glibc), Arch::X86_64, "linux-x64"),
+            (Os::Linux(Libc::Glibc), Arch::Aarch64, "linux-arm64"),
+            (Os::Linux(Libc::Musl), Arch::X86_64, "linux-x64-musl"),
+            (Os::Linux(Libc::Musl), Arch::Aarch64, "linux-arm64-musl"),
+        ];
+        for (os, arch, label) in rows {
+            assert_eq!(Platform { os, arch }.label(), label, "{os:?} {arch:?}");
+        }
+    }
+}

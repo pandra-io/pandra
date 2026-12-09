@@ -5,6 +5,8 @@
 //! the terminal as its standard input, standard output, and standard error unless a row redirects
 //! one, and reads what the terminal shows as an emulator does.
 
+mod configuration;
+
 use std::fs;
 use std::io::{Read as _, Write as _};
 use std::os::fd::OwnedFd;
@@ -151,6 +153,27 @@ impl OnTerminal {
             let Ok(chunk) = self.shown.recv_timeout(left) else {
                 let _ = self.child.kill();
                 panic!("never shown: {text:?}\n{seen:?}");
+            };
+            self.seen.extend(chunk);
+        }
+    }
+
+    /// Reads what the terminal shows until the screen of `size` it has drawn holds for `holds`,
+    /// and returns its rows.
+    fn wait_for_screen(
+        &mut self,
+        size: (u16, u16),
+        holds: impl Fn(&[String]) -> bool,
+    ) -> Vec<String> {
+        loop {
+            let rows = screen(&String::from_utf8_lossy(&self.seen), size);
+            if holds(&rows) {
+                return rows;
+            }
+            let left = self.deadline.saturating_duration_since(Instant::now());
+            let Ok(chunk) = self.shown.recv_timeout(left) else {
+                let _ = self.child.kill();
+                panic!("never shown:\n{}", rows.join("\n"));
             };
             self.seen.extend(chunk);
         }
@@ -402,6 +425,46 @@ fn drawn_at(frame: &str) -> Option<(u16, u16)> {
         }
     }
     None
+}
+
+/// The rows of a terminal of `size` once it drew `drawn`: each move sets the place, a clear
+/// blanks every cell, each other sequence, such as a color, takes none, and each character drawn
+/// takes a column.
+fn screen(drawn: &str, (width, height): (u16, u16)) -> Vec<String> {
+    let blank = || vec![vec![' '; usize::from(width)]; usize::from(height)];
+    let mut cells = blank();
+    let (mut row, mut column) = (0, 0);
+    let mut chars = drawn.chars();
+    while let Some(c) = chars.next() {
+        if c != '\x1b' {
+            if let Some(cell) = cells.get_mut(row).and_then(|cells| cells.get_mut(column)) {
+                *cell = c;
+            }
+            column += 1;
+            continue;
+        }
+        let mut sequence = String::new();
+        for c in chars.by_ref() {
+            sequence.push(c);
+            if c.is_ascii_alphabetic() || c == '~' {
+                break;
+            }
+        }
+        if sequence == "[2J" {
+            cells = blank();
+        } else if let Some((to_row, to_column)) = sequence
+            .strip_prefix('[')
+            .and_then(|moved| moved.strip_suffix('H'))
+            .and_then(|moved| moved.split_once(';'))
+            .and_then(|(r, c)| Some((r.parse::<usize>().ok()?, c.parse::<usize>().ok()?)))
+        {
+            (row, column) = (to_row.saturating_sub(1), to_column.saturating_sub(1));
+        }
+    }
+    cells
+        .into_iter()
+        .map(|row| row.into_iter().collect())
+        .collect()
 }
 
 /// The configuration file of the sandbox, holding `text`.
@@ -721,43 +784,4 @@ fn a_run_hands_the_terminal_to_the_harness_and_comes_back() {
         fs::canonicalize(&invocations[0].cwd).expect("the harness's directory"),
         fs::canonicalize(&fixture.project).expect("the console's directory")
     );
-}
-
-#[test]
-fn u_typed_on_a_terminal_unsets_a_targets_effort() {
-    let sandbox = Sandbox::new();
-    configure(
-        &sandbox,
-        "[targets.work]\nharness = \"claude-code\"\neffort = \"max\"\n",
-    );
-    let file = sandbox.root.path().join("config/pandra/config.toml");
-    let mut console = OnTerminal::start(
-        &sandbox,
-        &[],
-        &[("TERM", "xterm-256color")],
-        (Stream::Terminal, Stream::Terminal),
-    );
-    console.wait_for("┏[2] Agents");
-    console.type_keys("3");
-    console.wait_for("┏[3] Targets");
-    console.wait_for("work");
-    console.type_keys("\r");
-    console.wait_for("Effort");
-    console.wait_for("max");
-    // Down past `Harness`, `Provider`, and `Model`, none of which holds a key, to `Effort`. The
-    // terminal draws only the cells that changed, so the hint is waited for by its word.
-    console.type_keys("jjj");
-    console.wait_for("unset");
-    console.type_keys("U");
-    console.wait_for("targets.work.effort");
-    console.type_keys("\r");
-    // Once the save has ended, so that the pop-up no longer takes `q`.
-    console.wait_for("Saved");
-    assert_eq!(
-        fs::read_to_string(&file).expect("read the configuration"),
-        "[targets.work]\nharness = \"claude-code\"\n"
-    );
-    console.type_keys("q");
-    let (code, shown) = console.wait_exit();
-    assert_eq!(code, Some(0), "{shown:?}");
 }

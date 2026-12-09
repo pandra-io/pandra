@@ -12,10 +12,10 @@ use std::time::Duration;
 
 use pandra_fs::EnvVars;
 use pandra_harness::{
-    Adapter, Codec, CodecEvent, CodecIo, ConversationStart, EnvValue, FileRole, HarnessVersion,
-    HeaderValue, HomeEntry, HomeUpdate, Instructions, LaunchArg, LaunchDescription, LaunchError,
-    LaunchInput, LaunchPlace, LinkTarget, McpLaunchServer, McpLaunchTransport, Preparation,
-    PrepareInput, Relay, RemoteKind, RoleRef, prepare_skills,
+    Adapter, Codec, CodecEvent, CodecIo, ConversationStart, EnvValue, FileRole, HarnessModel,
+    HarnessVersion, HeaderValue, HomeEntry, HomeUpdate, Instructions, LaunchArg, LaunchDescription,
+    LaunchError, LaunchInput, LaunchPlace, LinkTarget, McpLaunchServer, McpLaunchTransport,
+    ModelList, ModelQuery, Preparation, PrepareInput, Relay, RemoteKind, RoleRef, prepare_skills,
 };
 use pandra_harness_codex::CODEX;
 use pandra_package::{FileMode, Hook, Package, PackagePath, Tree, to_canonical_vec};
@@ -121,4 +121,101 @@ fn roots() -> Vec<PathBuf> {
 /// The hooks of a package, as its manifest holds them.
 fn package_hooks(hooks: Value) -> Vec<Hook> {
     serde_json::from_value(hooks).expect("hooks")
+}
+
+/// The query of Codex's models, with its folder at `/tmp/models`.
+fn model_query() -> ModelQuery {
+    match CODEX.models(Path::new("/tmp/models")) {
+        ModelList::Query(query) => query,
+        _ => panic!("Codex's list is a query"),
+    }
+}
+
+/// A model of `model/list` named `name`, which Codex's own `/model` lists.
+fn listed(name: &str) -> Value {
+    json!({
+        "id": name,
+        "model": name,
+        "description": format!("about {name}"),
+        "hidden": false,
+        "supportedReasoningEfforts": [],
+    })
+}
+
+#[test]
+fn the_model_list_parses_model_list() {
+    let many: Vec<Value> = (0..120).map(|n| listed(&format!("m{n}"))).collect();
+    let rows = [
+        (
+            "listed",
+            json!({"id": 2, "result": {"data": [listed("gpt-6"), {"id": "gpt-6-hidden", "model": "gpt-6-hidden", "hidden": true}], "nextCursor": null}}),
+            Ok(vec![HarnessModel {
+                name: "gpt-6".to_owned(),
+                description: "about gpt-6".to_owned(),
+            }]),
+        ),
+        (
+            "error",
+            json!({"id": 2, "error": {"code": -32600, "message": "not allowed"}}),
+            Err("not allowed".to_owned()),
+        ),
+        (
+            "many",
+            json!({"id": 2, "result": {"data": many, "nextCursor": "c"}}),
+            Ok((0..100)
+                .map(|n| HarnessModel {
+                    name: format!("m{n}"),
+                    description: format!("about m{n}"),
+                })
+                .collect()),
+        ),
+    ];
+    let query = model_query();
+    for (name, line, expected) in rows {
+        let line = serde_json::to_vec(&line).expect("a line");
+        assert_eq!((query.parse)(&line), expected, "{name}");
+    }
+}
+
+#[test]
+fn the_model_list_input_asks_once() {
+    let query = model_query();
+    let lines: Vec<Value> = query
+        .input
+        .split(|byte| *byte == b'\n')
+        .filter(|line| !line.is_empty())
+        .map(|line| serde_json::from_slice(line).expect("a JSON line"))
+        .collect();
+    let methods: Vec<&str> = lines
+        .iter()
+        .map(|line| line["method"].as_str().expect("a method"))
+        .collect();
+    assert_eq!(methods, ["initialize", "initialized", "model/list"]);
+    assert_eq!(lines[2]["id"], json!(2));
+    assert_eq!(lines[2]["params"]["limit"], json!(100));
+    assert_eq!(query.args, ["app-server"]);
+    assert_eq!(
+        query.env,
+        [(
+            "CODEX_HOME".to_owned(),
+            PathBuf::from("/tmp/models").into_os_string()
+        )]
+    );
+
+    let answered = [
+        ("first", br#"{"id":1,"result":{}}"#.as_slice(), false),
+        (
+            "notification",
+            br#"{"method":"thread/started","params":{}}"#.as_slice(),
+            false,
+        ),
+        (
+            "models",
+            br#"{"id":2,"result":{"data":[]}}"#.as_slice(),
+            true,
+        ),
+    ];
+    for (name, line, expected) in answered {
+        assert_eq!((query.answered)(line), expected, "{name}");
+    }
 }

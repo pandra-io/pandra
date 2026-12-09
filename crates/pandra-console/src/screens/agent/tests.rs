@@ -106,7 +106,7 @@ fn enter_on_a_missing_part_opens_its_picker() {
             "the target's picker",
             "[targets.work]\nharness = \"claude-code\"\n",
             "Target",
-            ["┏Target━", "+ New target"],
+            ["┏Target of notifier━", "+ New target"],
         ),
         (
             "a server's new configuration",
@@ -118,7 +118,11 @@ fn enter_on_a_missing_part_opens_its_picker() {
             "a variable's form",
             "",
             "SLACK_CHANNEL",
-            ["┏SLACK_CHANNEL━", "How is it set?"],
+            // The header gives the variable's details, as the package declares them.
+            [
+                "┏Variable SLACK_CHANNEL━",
+                "Variable  SLACK_CHANNEL  channel to post to · optional",
+            ],
         ),
         (
             "a secret's screen",
@@ -142,6 +146,8 @@ fn enter_on_a_missing_part_opens_its_picker() {
             .iter()
             .position(|cells| cells[0].trim_start_matches("! ") == label)
             .unwrap_or_else(|| panic!("{name}: no row {label}"));
+        // The package's read, which the variable's details come from, has arrived.
+        wait_until(&mut app, |shown| shown.contains("Environment variables"));
         open_main(&mut app);
         for _ in 0..at {
             app.key(key(KeyCode::Down));
@@ -151,6 +157,25 @@ fn enter_on_a_missing_part_opens_its_picker() {
             wait_until(&mut app, |shown| shown.contains(text));
         }
         assert_eq!(file(&sandbox), config, "{name}: nothing written");
+    }
+}
+
+#[test]
+fn the_pickers_titles_name_what_they_change() {
+    // Each row: the tree's row, the key typed on it, and the pop-up's title.
+    let rows = [("target", "Target", KeyCode::Char(' '), "Target of notifier")];
+    for (name, label, pressed, title) in rows {
+        let sandbox = notifier(SLACK);
+        sandbox.config("[targets.work]\nharness = \"claude-code\"\n");
+        let mut app = opened(&sandbox);
+        to_row(&mut app, label);
+        app.key(key(pressed));
+        crate::testing::settle(&mut app);
+        assert_eq!(
+            crate::testing::popup_title(&mut app, 160, 60),
+            title,
+            "{name}"
+        );
     }
 }
 
@@ -637,18 +662,22 @@ fn a_new_configuration_on_a_set_server_is_a_new_one() {
     choose(&mut app, "tok");
     wait_until(&mut app, |shown| shown.contains("How is it sent?"));
     app.key(key(KeyCode::Enter));
+    // The picker comes back with the new configuration selected, which Enter takes.
+    wait_until(&mut app, |shown| shown.contains("notifier-slack  (new)"));
+    let cursor = crate::testing::cursor_line(&mut app).unwrap_or_default();
+    assert!(cursor.contains("notifier-slack  (new)"), "{cursor}");
+    app.key(key(KeyCode::Enter));
     wait_until(&mut app, |shown| shown.contains("● Don't allow"));
+    // The new configuration's own change assigns it; the picker adds no second one.
+    let shown = crate::testing::popup_lines(&mut app, 160, 80).join("\n");
+    assert!(shown.contains("config mcp set notifier-slack"), "{shown}");
+    assert!(!shown.contains("config mcp use"), "{shown}");
     crate::testing::confirm(&mut app);
     crate::testing::idle(&mut app);
-    let written = file(&sandbox);
-    assert!(
-        written.starts_with("[secrets.tok]\nenv = \"TOK\"\n\n[mcp.own]\ninputs.token = { secret = \"tok\" }\ninputs.tenant = \"T2\"\n"),
-        "the shared configuration is unchanged: {written}"
-    );
-    assert!(written.contains("[mcp.notifier-slack]"), "{written}");
-    assert!(
-        written.contains("mcp.slack = \"notifier-slack\""),
-        "{written}"
+    // The shared configuration is unchanged, and the new one is assigned and allowed once.
+    assert_eq!(
+        file(&sandbox),
+        "[secrets.tok]\nenv = \"TOK\"\n\n[mcp.own]\ninputs.token = { secret = \"tok\" }\ninputs.tenant = \"T2\"\n\n[mcp.notifier-slack]\ninputs.tenant = \"T3\"\ninputs.token = { secret = \"tok\" }\n\n[agents.notifier]\nmcp.slack = \"notifier-slack\"\n\n[allowed-servers.\"notifier\".slack]\ninputs = { tenant = { value = \"T3\" }, token = { secret = \"tok\" } }\nurl = \"https://mcp.slack.com/mcp\"\n"
     );
 }
 
@@ -669,6 +698,13 @@ fn an_unset_secret_input_opens_its_own_picker() {
         let shown = popup(&mut app);
         assert!(
             shown.iter().any(|line| line == "◆ Secret"),
+            "{pressed:?}: {shown:#?}"
+        );
+        // The header gives the input's details, as the package declares them.
+        assert!(
+            shown
+                .iter()
+                .any(|line| line == "Input  token  optional · secret"),
             "{pressed:?}: {shown:#?}"
         );
     }

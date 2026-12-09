@@ -238,6 +238,8 @@ fn setup_prints_the_steps_of_a_new_target() {
             ("Which harness does it use?", "\r"),
             ("after the setup?", "n"),
             ("How does it log in?", "\r"),
+            ("Model", "\r"),
+            ("Effort", "\r"),
             ("Target name", "\r"),
         ],
     );
@@ -369,6 +371,56 @@ fn setup_erases_a_source_that_fails_and_asks_again_with_the_reason_under_it() {
             ("api-key): seq 40 >&2; false", ""),
             ("so secret \"plain-slack-token\" could not be read", ""),
             ("\n...\x1b[29A", "\x03"),
+        ],
+    );
+
+    assert_eq!(code, Some(130), "{terminal}");
+}
+
+#[test]
+fn a_narrowed_model_list_keeps_the_type_row() {
+    use pandra_test_support::{HarnessFixture, Scenario, Step};
+    use serde_json::json;
+
+    let sandbox = Sandbox::new();
+    let project = sandbox.project("plain");
+    let out = sandbox.pandra(&project, ["init"], &[]);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    // A Codex on `PATH` that lists 11 models, so typing narrows the list.
+    let bin = sandbox.root.path().join("tools");
+    fs::create_dir(&bin).expect("create the tools");
+    let models: Vec<serde_json::Value> = (1..=11)
+        .map(|n| json!({"id": format!("gpt-{n}"), "model": format!("gpt-{n}"), "description": ""}))
+        .collect();
+    let _codex = HarnessFixture::install_as(
+        &bin,
+        "codex",
+        &Scenario {
+            version: "codex-cli 0.169.0".to_owned(),
+            steps: vec![
+                Step::expect(json!({"method": "initialize"})),
+                Step::Emit(json!({"id": 1, "result": {}})),
+                Step::expect(json!({"method": "initialized"})),
+                Step::expect(json!({"method": "model/list"})),
+                Step::Emit(json!({"id": 2, "result": {"data": models}})),
+                Step::WaitEof,
+            ],
+        },
+    );
+    let path = format!("{}:/usr/bin:/bin", bin.display());
+
+    let (code, terminal, _) = on_terminal(
+        &sandbox,
+        &project,
+        (&["config", "setup", "."], &[("PATH", &path)]),
+        &[
+            ("Which target runs", "\x1b[B\r"),
+            ("Which harness does it use?", "\x1b[B\r"),
+            ("How does it log in?", "\r"),
+            // Nothing matches, and the type row stays, which Enter chooses.
+            ("+ Type a model name", "zzz"),
+            ("zzz", "\r"),
+            ("Model name", "\x03"),
         ],
     );
 

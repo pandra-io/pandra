@@ -32,11 +32,13 @@ const APART: &str = "  ";
 /// Between two details, and between two answers of the folded row.
 const DOT: &str = " · ";
 
-/// The header's rows within `width` columns: one for `part` and one for `item`, each its label,
-/// dim and padded to the wider of the two labels, its name in bold, then a part's count and both
-/// rows' details, dim. A row wider than `width` is cut with `…` from its end, so its details go
-/// first, and a name wider than what the label leaves is cut too.
+/// The header's rows within `width` columns: `For` and `opener`, the title of the pop-up whose
+/// picker opened the form, then one for `part` and one for `item`, each its label, dim and padded
+/// to the wider of the two labels, its name in bold, then a part's count and both rows' details,
+/// dim. A row wider than `width` is cut with `…` from its end, so its details go first, and a name
+/// wider than what the label leaves is cut too.
 pub(super) fn header(
+    opener: Option<&str>,
     part: Option<&PartFraming>,
     item: Option<&ItemFraming>,
     width: usize,
@@ -71,8 +73,18 @@ pub(super) fn header(
         .map(|(label, _, _)| text::width(label))
         .max()
         .unwrap_or_default();
-    rows.into_iter()
-        .map(|(label, name, rest)| {
+    let opener = opener.map(|opener| {
+        cut(
+            vec![
+                Span::styled(format!("For{APART}"), styles.secondary),
+                Span::styled(opener.to_owned(), styles.heading),
+            ],
+            width,
+        )
+    });
+    opener
+        .into_iter()
+        .chain(rows.into_iter().map(|(label, name, rest)| {
             let label = format!("{label:<column$}{APART}");
             let room = width.saturating_sub(text::width(&label));
             let name = if text::width(name) > room {
@@ -88,7 +100,7 @@ pub(super) fn header(
             .chain(rest)
             .collect();
             cut(spans, width)
-        })
+        }))
         .collect()
 }
 
@@ -115,15 +127,21 @@ fn cut(spans: Vec<Span<'static>>, width: usize) -> Line<'static> {
 }
 
 /// The rows of the question asked now, `question`, wrapped within `room` columns: `◆` and the
-/// question in its own style, each later row after the gutter.
-pub(super) fn asked(question: String, room: usize, styles: &Styles) -> Vec<Line<'static>> {
+/// question in its own style, then two spaces and `mark` dim when it has one, each later row after
+/// the gutter.
+pub(super) fn asked(
+    question: String,
+    mark: Option<&str>,
+    room: usize,
+    styles: &Styles,
+) -> Vec<Line<'static>> {
+    let mut spans = vec![Span::styled(question, styles.question)];
+    if let Some(mark) = mark {
+        spans.push(Span::raw("  "));
+        spans.push(Span::styled(mark.to_owned(), styles.secondary));
+    }
     marked(
-        text::wrap_words(
-            Vec::new(),
-            "",
-            &[Span::styled(question, styles.question)],
-            room,
-        ),
+        text::wrap_words(Vec::new(), "", &spans, room),
         (
             Span::styled(ASKED, styles.question),
             Span::styled(GUTTER, styles.gutter),

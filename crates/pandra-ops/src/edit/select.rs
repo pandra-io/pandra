@@ -533,6 +533,7 @@ fn choose(
                 selection: Selection::Many,
                 cuttable: vec![0, 1],
                 checked: Vec::new(),
+                kept: 0,
             })?;
             match answer {
                 Answer::Selected(indices) if !indices.is_empty() => Ok(indices

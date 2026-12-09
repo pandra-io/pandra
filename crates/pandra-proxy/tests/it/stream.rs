@@ -510,8 +510,13 @@ async fn dial_tunnels_a_name_through_the_user_s_proxy() {
 #[tokio::test]
 async fn dial_reports_why_it_cannot_connect() {
     let user_proxy = PlainServer::start();
-    let (listener, nobody) = listener().await;
-    drop(listener);
+    // Bound and never listened on, so a connection is refused; the port stays this test's, where a
+    // dropped listener's port could be taken by a test beside it.
+    let unlistened = tokio::net::TcpSocket::new_v4().expect("a socket");
+    unlistened
+        .bind("127.0.0.1:0".parse().expect("an address"))
+        .expect("bind");
+    let nobody = unlistened.local_addr().expect("address");
     let rows = [
         ("nobody listens", None, None, ErrorKind::ConnectionRefused),
         (

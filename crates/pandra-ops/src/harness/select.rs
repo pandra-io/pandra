@@ -245,6 +245,7 @@ fn install_one(cx: &Context) -> Result<Implicit, OpError> {
         selection: Selection::One,
         cuttable: vec![0],
         checked: Vec::new(),
+        kept: 0,
     };
     let Some(kind) = selected(cx, &question, &choices)? else {
         return Err(not_found());
@@ -278,6 +279,7 @@ async fn pick(cx: &Context, candidates: &[HarnessKind], ask: Ask) -> Result<Harn
         selection: Selection::One,
         cuttable: vec![1],
         checked: Vec::new(),
+        kept: 0,
     };
     let Some(kind) = selected(cx, &question, candidates)? else {
         return Err(ambiguous(candidates));

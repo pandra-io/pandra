@@ -4,8 +4,11 @@
 //! Unknown fields are ignored, so a newer Codex that adds some still reads; a field the codec needs
 //! that is missing or of another type breaks the protocol.
 
+use pandra_harness::{HarnessModel, MAX_MODELS};
 use serde::Deserialize;
-use serde_json::Value;
+use serde_json::{Value, json};
+
+use crate::codec::initialize_params;
 
 /// One line of the app server's output.
 #[derive(Debug)]
@@ -143,6 +146,12 @@ pub(crate) struct ListedModel {
     pub(crate) id: String,
     /// The model's name, as a thread reports it.
     pub(crate) model: String,
+    /// What Codex says of it.
+    #[serde(default)]
+    pub(crate) description: String,
+    /// Whether Codex's own `/model` leaves it out.
+    #[serde(default)]
+    pub(crate) hidden: bool,
     /// The effort levels it offers, lowest first.
     #[serde(default)]
     pub(crate) supported_reasoning_efforts: Vec<ModelEffort>,
@@ -297,4 +306,62 @@ pub(crate) struct ServerStatus {
     pub(crate) status: String,
     /// Why it failed.
     pub(crate) error: Option<String>,
+}
+
+/// The ID of `model/list` in a listing of the models.
+const MODEL_LIST_ID: u64 = 2;
+
+/// What a listing of the models writes to the app server: the handshake, then one `model/list`
+/// of up to [`MAX_MODELS`] models, one message per line.
+pub(crate) fn model_list_input() -> Vec<u8> {
+    let messages = [
+        json!({"id": 1, "method": "initialize", "params": initialize_params()}),
+        json!({"method": "initialized"}),
+        json!({"id": MODEL_LIST_ID, "method": "model/list", "params": {"limit": MAX_MODELS}}),
+    ];
+    let mut input = Vec::new();
+    for message in messages {
+        input.extend(message.to_string().bytes());
+        input.push(b'\n');
+    }
+    input
+}
+
+/// A line's ID, read without the rest of it.
+#[derive(Deserialize)]
+struct AnswerId {
+    id: Option<u64>,
+}
+
+/// Whether `line` is the answer to the listing's `model/list`.
+pub(crate) fn model_list_answered(line: &[u8]) -> bool {
+    serde_json::from_slice::<AnswerId>(line).is_ok_and(|answer| answer.id == Some(MODEL_LIST_ID))
+}
+
+/// The answer to `model/list`.
+#[derive(Deserialize)]
+struct ModelListAnswer {
+    result: Option<ModelPage>,
+    error: Option<RpcError>,
+}
+
+/// The models of the answer `line` that Codex's own `/model` lists, at most [`MAX_MODELS`] of
+/// them, or the message of an `error` answer, as the server wrote it.
+pub(crate) fn parse_model_list(line: &[u8]) -> Result<Vec<HarnessModel>, String> {
+    let answer: ModelListAnswer =
+        serde_json::from_slice(line).map_err(|error| error.to_string())?;
+    if let Some(error) = answer.error {
+        return Err(error.message);
+    }
+    let page = answer.result.ok_or("the answer has no result")?;
+    Ok(page
+        .data
+        .into_iter()
+        .filter(|model| !model.hidden)
+        .take(MAX_MODELS)
+        .map(|model| HarnessModel {
+            name: model.model,
+            description: model.description,
+        })
+        .collect())
 }

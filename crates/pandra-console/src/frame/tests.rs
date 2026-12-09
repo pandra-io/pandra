@@ -1,7 +1,7 @@
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 
-use crate::layout::ScreenMode;
+use crate::layout::Zoom;
 use crate::style::{Coloring, Styles};
 use crate::testing::lines;
 
@@ -83,14 +83,14 @@ fn the_ways_back_start_the_line() {
             console: true,
             back,
             up,
-            mode: ScreenMode::Normal,
+            zoom: Zoom::In,
         };
         assert_eq!(bottom_text(200, &bottom), want, "{row}");
     }
 }
 
-/// The line a panel with `keys` and no way back gives in `mode` on `width` columns.
-fn panel_line(keys: &[crate::screen::KeyHint], mode: ScreenMode, width: u16) -> String {
+/// The line a panel with `keys` and no way back gives with `zoom` on `width` columns.
+fn panel_line(keys: &[crate::screen::KeyHint], zoom: Zoom, width: u16) -> String {
     let bottom = super::Bottom {
         notice: None,
         filter: None,
@@ -99,30 +99,30 @@ fn panel_line(keys: &[crate::screen::KeyHint], mode: ScreenMode, width: u16) -> 
         console: true,
         back: super::Back::No,
         up: None,
-        mode,
+        zoom,
     };
     bottom_text(width, &bottom)
 }
 
 #[test]
-fn zoom_hints_follow_the_mode() {
+fn zoom_hints_name_the_keys_that_zoom() {
     let keys = panel_keys(&[("enter", "open")]);
     let rows = [
         (
-            ScreenMode::Normal,
+            Zoom::In,
             "enter open · tab next panel · + zoom in · ? keys · q quit",
         ),
         (
-            ScreenMode::Half,
+            Zoom::InOut,
             "enter open · tab next panel · +/_ zoom in/out · ? keys · q quit",
         ),
         (
-            ScreenMode::Full,
+            Zoom::Out,
             "enter open · tab next panel · _ zoom out · ? keys · q quit",
         ),
     ];
-    for (mode, want) in rows {
-        assert_eq!(panel_line(&keys, mode, 200), want, "{mode:?}");
+    for (zoom, want) in rows {
+        assert_eq!(panel_line(&keys, zoom, 200), want, "{zoom:?}");
     }
 }
 
@@ -139,29 +139,29 @@ fn a_narrow_line_keeps_the_way_back_from_a_zoomed_mode() {
     ]);
     let rows = [
         (
-            ScreenMode::Normal,
+            Zoom::In,
             100,
             "enter open · s setup · r run · d dry run · p pull · x remove · tab next panel · ? keys · q quit",
         ),
         (
-            ScreenMode::Half,
+            Zoom::InOut,
             100,
             "enter open · s setup · r run · d dry run · p pull · x remove · +/_ zoom in/out · ? keys · q quit",
         ),
         (
-            ScreenMode::Full,
+            Zoom::Out,
             100,
             "enter open · s setup · r run · d dry run · p pull · x remove · _ zoom out · ? keys · q quit",
         ),
         // `+ zoom in` alone would fit, but the pair is left out whole.
         (
-            ScreenMode::Half,
+            Zoom::InOut,
             90,
             "enter open · s setup · r run · d dry run · p pull · x remove · ? keys · q quit",
         ),
     ];
-    for (mode, width, want) in rows {
-        assert_eq!(panel_line(&keys, mode, width), want, "{mode:?} on {width}");
+    for (zoom, width, want) in rows {
+        assert_eq!(panel_line(&keys, zoom, width), want, "{zoom:?} on {width}");
     }
 }
 
@@ -223,7 +223,7 @@ fn back_to_a_long_name_keeps_the_panels_keys() {
             console: true,
             back: Back::To(name),
             up: Some("MCP configurations"),
-            mode: ScreenMode::Normal,
+            zoom: Zoom::In,
         };
         assert_eq!(bottom_text(width, &bottom), want, "{width}");
     }
@@ -324,7 +324,7 @@ fn a_typed_filter_keeps_the_cursor_on_the_line() {
             console: false,
             back: super::Back::No,
             up: None,
-            mode: ScreenMode::Normal,
+            zoom: Zoom::In,
         };
         let styles = Styles::new(Coloring::Off);
         let mut terminal = Terminal::new(TestBackend::new(width, 1)).expect("a test terminal");

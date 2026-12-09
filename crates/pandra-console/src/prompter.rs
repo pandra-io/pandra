@@ -9,6 +9,7 @@ mod tests;
 
 use std::sync::mpsc::{self, Receiver, Sender};
 
+use pandra_fs::CancelToken;
 use pandra_ops::{Answer, Framing, PromptError, Prompter, Question, SecretAnswer};
 
 use crate::widgets::question::{Asked, Reply};
@@ -16,11 +17,13 @@ use crate::widgets::question::{Asked, Reply};
 /// What the prompter sends the console's thread.
 #[derive(Debug)]
 pub(crate) enum Prompt {
-    /// A question, what it is about when the operation framed it, and where its answer goes.
+    /// A question, what it is about when the operation framed it, where its answer goes, and the
+    /// token of the job that asks it, which drops the question once cancelled.
     Ask {
         asked: Asked,
         framing: Option<Box<Framing>>,
         reply: Sender<Reply>,
+        cancel: Option<CancelToken>,
     },
     /// The questions that follow, until [`Prompt::End`], are a sequence that Escape goes back
     /// through.
@@ -32,20 +35,37 @@ pub(crate) enum Prompt {
 }
 
 /// Asks an operation's questions on the console's screen.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(crate) struct ConsolePrompter {
     prompts: Sender<Prompt>,
+    /// The token of the job that asks through it, whose cancel cancels its questions.
+    cancel: Option<CancelToken>,
 }
 
 impl ConsolePrompter {
     /// A prompter, and where its questions arrive.
     pub(crate) fn new() -> (Self, Receiver<Prompt>) {
         let (prompts, receiver) = mpsc::channel();
-        (Self { prompts }, receiver)
+        (
+            Self {
+                prompts,
+                cancel: None,
+            },
+            receiver,
+        )
+    }
+
+    /// The prompter of the job that `cancel` stops, whose questions the console drops once it is
+    /// cancelled.
+    pub(crate) fn for_job(&self, cancel: CancelToken) -> Self {
+        Self {
+            prompts: self.prompts.clone(),
+            cancel: Some(cancel),
+        }
     }
 
     /// Sends `asked`, framed by `framing`, and waits for the answer; `None` when the console
-    /// closed meanwhile, which cancels the question.
+    /// closed or the job was cancelled meanwhile, which cancels the question.
     fn wait(&self, asked: Asked, framing: Option<&Framing>) -> Option<Reply> {
         let (reply, answer) = mpsc::channel();
         let framing = framing.cloned().map(Box::new);
@@ -54,6 +74,7 @@ impl ConsolePrompter {
                 asked,
                 framing,
                 reply,
+                cancel: self.cancel.clone(),
             })
             .ok()?;
         answer.recv().ok()

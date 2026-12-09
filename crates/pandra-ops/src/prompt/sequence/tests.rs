@@ -382,6 +382,7 @@ async fn a_replay_forwards_the_framing() {
         question: question.to_owned(),
         refused: None,
         allowance: None,
+        placeholder: None,
     };
 
     let (a, value) = in_sequence(&cx, |cx| {

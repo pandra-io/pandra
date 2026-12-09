@@ -176,6 +176,7 @@ fn choose_method(
         selection: prompt::Selection::One,
         cuttable: Vec::new(),
         checked: Vec::new(),
+        kept: 0,
     };
     match cx.prompter().ask(&question) {
         Ok(Answer::Selected(picked)) => Ok(picked

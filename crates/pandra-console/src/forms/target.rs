@@ -1,11 +1,10 @@
-//! The form of a new target: its harness, how it logs in, a gateway's base URL, the credential's
-//! secret from a picker, its model and effort, and its name, which defaults to the one a run
-//! gives a target it saves for the harness.
+//! The forms of a target's fields, each changed on its own from the target's `Details`, and of
+//! its credential's secret; a new target is asked by `screens/new_target.rs`.
 
 use pandra_ops::{
-    ConfigChange, PartKind, Question, Scope, SetRequest, SetValue, TargetSetRequest,
+    ConfigChange, ModelListing, PartKind, Question, Scope, SetRequest, SetValue, TargetSetRequest,
     TargetUseRequest, TextCheck, UnsetRequest, adapter_names, credential_methods, method_label,
-    proposed_part_name,
+    model_question, proposed_part_name,
 };
 use pandra_protocol::{
     CredentialMethod, Effort, HarnessKind, LoginMethod, SecretName, ShownCredential,
@@ -14,39 +13,11 @@ use pandra_protocol::{
 use super::mcp::key_segment;
 use super::picker::{picker, secret_rows};
 use super::shared::{Sharing, copy};
-use super::{Answers, Created, Facts, Field, Kind, NewPart, list_field, secret_taken, text_field};
-use crate::widgets::question::Asked;
-
-/// The heading of every field of the form.
-const HEADING: &str = "New target";
-
-/// The login row of the harness's own login, which needs no secret.
-const OWN_LOGIN: &str = "Use the harness's own login";
-
-/// The effort row that sets none.
-const NO_EFFORT: &str = "The model's default";
-
-/// A new target.
-pub(crate) struct TargetForm;
-
-fn message(question: &str) -> String {
-    format!("{HEADING}\n{question}")
-}
-
-/// A list field `id` asking `question` with `rows`, each picking itself.
-fn list(id: &str, question: &str, rows: &[String]) -> Field {
-    list_field(id, message(question), rows)
-}
-
-/// A text field `id` asking `question`, empty unless `default` answers an empty line.
-fn text(id: &str, question: &str, default: Option<String>, check: TextCheck) -> Field {
-    text_field(id, message(question), default, check)
-}
-
-/// The harness the answers chose.
-fn harness(answers: &Answers) -> Option<HarnessKind> {
-    answers.picked("harness")?.parse().ok()
-}
+use super::{
+    Answers, Created, Facts, Field, Kind, NewPart, Row, list_field, literal_key, secret_taken,
+    text_field,
+};
+use crate::widgets::question::{Asked, Need};
 
 /// The credential method the login row chose; `None` for the harness's own login.
 fn method(kind: HarnessKind, answers: &Answers) -> Option<&'static CredentialMethod> {
@@ -65,96 +36,6 @@ fn credential_secret(target: &str, login: LoginMethod, facts: &Facts) -> String 
 /// Whether `method` needs the gateway's base URL.
 fn needs_base_url(method: &CredentialMethod) -> bool {
     method.method == LoginMethod::Gateway && method.base_url_variable.is_some()
-}
-
-impl Kind for TargetForm {
-    fn fields(&self, answers: &Answers, facts: &Facts, created: &Created) -> Vec<Field> {
-        let mut fields = vec![list_field("harness", message("Harness"), &adapter_names())];
-        let Some(kind) = harness(answers) else {
-            return fields;
-        };
-        let logins: Vec<String> = std::iter::once(OWN_LOGIN.to_owned())
-            .chain(credential_methods(kind).iter().map(method_label))
-            .collect();
-        fields.push(list("login", "How does it log in?", &logins));
-        // The name is asked last, so the credential's new secret is named for the one proposed.
-        let proposed = facts
-            .target_names
-            .iter()
-            .find(|(harness, _)| *harness == kind)
-            .map(|(_, name)| name.clone());
-        if let Some(method) = method(kind, answers) {
-            if needs_base_url(method) {
-                fields.push(text("base-url", "Base URL", None, TextCheck::NotBlank));
-            }
-            let target = answers.text("name").or(proposed.as_deref());
-            fields.push(picker(
-                "secret",
-                message("Credential secret"),
-                secret_rows(facts),
-                created.name("secret"),
-                NewPart::Secret(
-                    target.map(|target| credential_secret(target, method.method, facts)),
-                ),
-                None,
-            ));
-        }
-        fields.push(text("model", "Model", None, TextCheck::Any));
-        let efforts: Vec<&str> = std::iter::once(NO_EFFORT)
-            .chain(Effort::ALL.iter().map(|effort| effort.as_str()))
-            .collect();
-        fields.push(list_field("effort", message("Effort"), &efforts));
-        let taken = facts.targets.iter().map(|[name, _]| name.clone()).collect();
-        fields.push(text(
-            "name",
-            "Target name",
-            proposed,
-            TextCheck::TargetName {
-                taken: std::sync::Arc::new(taken),
-            },
-        ));
-        fields
-    }
-
-    fn changes(&self, answers: &Answers) -> Vec<ConfigChange> {
-        let (Some(kind), Some(name)) = (harness(answers), answers.text("name")) else {
-            return Vec::new();
-        };
-        let method = method(kind, answers);
-        // The provider is named only where the login alone does not tell it.
-        let provider = method.and_then(|method| {
-            let same_login = credential_methods(kind)
-                .iter()
-                .filter(|other| other.method == method.method)
-                .count();
-            (same_login > 1).then(|| method.provider.to_owned())
-        });
-        vec![ConfigChange::TargetSet(TargetSetRequest {
-            name: name.to_owned(),
-            harness: Some(kind),
-            provider,
-            model: answers
-                .text("model")
-                .filter(|model| !model.is_empty())
-                .map(str::to_owned),
-            effort: answers
-                .picked("effort")
-                .and_then(|effort| Effort::ALL.into_iter().find(|e| e.as_str() == effort)),
-            login: method.map(|method| method.method),
-            base_url: method
-                .filter(|method| needs_base_url(method))
-                .and_then(|_| answers.text("base-url"))
-                .map(str::to_owned),
-            secret: method
-                .and_then(|_| answers.picked("secret"))
-                .and_then(|secret| SecretName::try_new(secret).ok()),
-            ..TargetSetRequest::default()
-        })]
-    }
-
-    fn created(&self, answers: &Answers) -> Option<String> {
-        answers.text("name").map(str::to_owned)
-    }
 }
 
 /// A field of a target that its screen changes.
@@ -181,9 +62,8 @@ pub(crate) struct TargetEdit {
 }
 
 impl TargetEdit {
-    /// The field asked, under the target's heading, starting at its value now.
+    /// The field asked, starting at its value now; the pop-up's title names the target.
     fn field(&self, answers: &Answers, facts: &Facts, created: &Created) -> Vec<Field> {
-        let heading = format!("Target {}", crate::text::cell(&self.name));
         let current = self.current.clone().unwrap_or_default();
         let at = |rows: &[String]| {
             rows.iter()
@@ -197,33 +77,33 @@ impl TargetEdit {
             }
             field
         };
-        let message = |question: &str| format!("{heading}\n{question}");
         match self.field {
             TargetField::Harness => {
                 let rows: Vec<String> = adapter_names().into_iter().map(str::to_owned).collect();
                 vec![with_cursor(
-                    list_field("harness", message("Harness"), &rows),
+                    list_field("harness", "Harness".to_owned(), &rows),
                     &rows,
                 )]
             }
-            TargetField::Provider | TargetField::Model => {
-                let (id, question) = match self.field {
-                    TargetField::Provider => ("provider", "Provider"),
-                    _ => ("model", "Model"),
-                };
-                let mut field = text_field(id, message(question), None, TextCheck::Any);
+            TargetField::Provider => {
+                let mut field = text_field("provider", "Provider".to_owned(), None, TextCheck::Any);
                 if let Asked::Question(Question::Text { initial, .. }) = &mut field.asked {
                     initial.clone_from(&current);
                 }
+                // An empty provider is the harness's own choice, which the field says by name.
+                field.need = Some(Need::Optional {
+                    placeholder: format!("{}'s default", self.harness),
+                });
                 vec![field]
             }
+            TargetField::Model => self.model(answers, facts),
             TargetField::Effort => {
                 let rows: Vec<String> = Effort::ALL
                     .iter()
                     .map(|effort| effort.as_str().to_owned())
                     .collect();
                 vec![with_cursor(
-                    list_field("effort", message("Effort"), &rows),
+                    list_field("effort", "Effort".to_owned(), &rows),
                     &rows,
                 )]
             }
@@ -232,12 +112,12 @@ impl TargetEdit {
                     .iter()
                     .map(method_label)
                     .collect();
-                let mut fields = vec![list_field("login", message("How does it log in?"), &rows)];
+                let mut fields = vec![list_field("login", "How does it log in?".to_owned(), &rows)];
                 if let Some(method) = method(self.harness, answers) {
                     if needs_base_url(method) {
                         fields.push(text_field(
                             "base-url",
-                            message("Base URL"),
+                            "Base URL".to_owned(),
                             None,
                             TextCheck::NotBlank,
                         ));
@@ -245,7 +125,7 @@ impl TargetEdit {
                     // The secret it logs in with now is the one Enter keeps.
                     fields.push(picker(
                         "secret",
-                        message("Credential secret"),
+                        "Credential secret".to_owned(),
                         secret_rows(facts),
                         created.name("secret"),
                         NewPart::Secret(Some(credential_secret(&self.name, method.method, facts))),
@@ -258,6 +138,62 @@ impl TargetEdit {
     }
 }
 
+/// The key of the `Model` field's type row, which no listed model's key (`=NAME`, as
+/// [`literal_key`] gives it) can be.
+const TYPED_MODEL: &str = "";
+
+impl TargetEdit {
+    /// The model, chosen from the list a new target's `Model` asks from, without the harness's
+    /// default; its cursor is on the target's model, or on the type row, whose field starts with
+    /// it, when the list does not hold it.
+    fn model(&self, answers: &Answers, facts: &Facts) -> Vec<Field> {
+        let listing = facts.models.clone().unwrap_or(ModelListing {
+            harness: self.harness,
+            models: Vec::new(),
+            problem: None,
+        });
+        let mut question = model_question(None, &listing);
+        let typed = listing.models.len();
+        if let Question::Select { checked, .. } = &mut question {
+            *checked = match &self.current {
+                Some(current) => vec![
+                    listing
+                        .models
+                        .iter()
+                        .position(|model| model.name == *current)
+                        .unwrap_or(typed),
+                ],
+                None => vec![0],
+            };
+        }
+        let mut fields = vec![Field {
+            id: "model".to_owned(),
+            asked: Asked::Question(question),
+            rows: listing
+                .models
+                .iter()
+                .map(|model| Row::Pick(literal_key(Some(&model.name))))
+                .chain(std::iter::once(Row::Pick(TYPED_MODEL.to_owned())))
+                .collect(),
+            framing: None,
+            need: None,
+        }];
+        if answers.picked("model") == Some(TYPED_MODEL) {
+            let mut name = text_field(
+                "model-name",
+                "Model name".to_owned(),
+                None,
+                TextCheck::NotBlank,
+            );
+            if let Asked::Question(Question::Text { initial, .. }) = &mut name.asked {
+                initial.clone_from(&self.current.clone().unwrap_or_default());
+            }
+            fields.push(name);
+        }
+        fields
+    }
+}
+
 impl Kind for TargetEdit {
     fn fields(&self, answers: &Answers, facts: &Facts, created: &Created) -> Vec<Field> {
         let mut fields = self.field(answers, facts, created);
@@ -267,19 +203,17 @@ impl Kind for TargetEdit {
         fields
     }
 
+    fn models(&self) -> Option<HarnessKind> {
+        (self.field == TargetField::Model).then_some(self.harness)
+    }
+
     fn changes(&self, answers: &Answers) -> Vec<ConfigChange> {
-        // An emptied provider or model is unset, on the copy when the answers chose one.
-        let emptied = match self.field {
-            TargetField::Provider => Some("provider"),
-            TargetField::Model => Some("model"),
-            _ => None,
-        }
-        .filter(|id| answers.text(id) == Some(""));
-        if let Some(id) = emptied {
+        // An emptied provider is unset, on the copy when the answers chose one.
+        if self.field == TargetField::Provider && answers.text("provider") == Some("") {
             return for_all_or_copy(&self.name, answers, &self.sharing, |name| {
                 ConfigChange::Unset(UnsetRequest {
                     scope: Scope::Root,
-                    key: format!("targets.{}.{id}", key_segment(name)),
+                    key: format!("targets.{}.provider", key_segment(name)),
                 })
             });
         }
@@ -298,10 +232,12 @@ impl Kind for TargetEdit {
                         .filter(|provider| !provider.is_empty())
                         .map(str::to_owned)
                 }),
-                model: answers
-                    .text("model")
-                    .filter(|model| !model.is_empty())
-                    .map(str::to_owned),
+                model: match answers.picked("model") {
+                    Some(TYPED_MODEL) => answers.text("model-name").map(str::to_owned),
+                    picked => picked
+                        .and_then(|key| key.strip_prefix('='))
+                        .map(str::to_owned),
+                },
                 effort: answers
                     .picked("effort")
                     .and_then(|effort| Effort::ALL.into_iter().find(|e| e.as_str() == effort)),
@@ -357,10 +293,9 @@ pub(crate) struct CredentialSecret {
 
 impl Kind for CredentialSecret {
     fn fields(&self, _answers: &Answers, facts: &Facts, created: &Created) -> Vec<Field> {
-        let heading = format!("Target {}", crate::text::cell(&self.name));
         let mut fields = vec![picker(
             "secret",
-            format!("{heading}\nCredential secret"),
+            "Credential secret".to_owned(),
             secret_rows(facts),
             created.name("secret"),
             NewPart::Secret(Some(credential_secret(

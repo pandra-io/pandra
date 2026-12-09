@@ -19,6 +19,7 @@ use crate::jobs::{Job, JobOutput};
 use crate::list::paragraph_height;
 use crate::mouse::{Click, Wheel};
 use crate::screen::{Action, KeyHint, Screen};
+use crate::screens::common::Scroll;
 use crate::style::Styles;
 use crate::text::Naming;
 use crate::widgets::viewport::{Keep, Viewport};
@@ -127,6 +128,18 @@ pub(crate) const NAVIGATION_KEYS: &[KeyHint] = &[
         "Scrolls the main pane a page, whatever has the focus.",
     ),
     KeyHint::new(
+        "ctrl+f ctrl+b",
+        "page down and up",
+        "Scroll the main pane a page",
+        "Scrolls the main pane a page down or up, as PgDn and PgUp do, whatever has the focus.",
+    ),
+    KeyHint::new(
+        "ctrl+d ctrl+u",
+        "half a page down and up",
+        "Scroll the main pane half a page",
+        "Scrolls the main pane half a page down or up, whatever has the focus. In a text field, Ctrl-U clears the text instead.",
+    ),
+    KeyHint::new(
         "home end",
         "start and end",
         "Go to the start or the end",
@@ -163,8 +176,9 @@ pub(crate) struct KeysScreen {
     viewport: Viewport,
     /// The first row the last frame drew, for a click.
     top: std::cell::Cell<usize>,
-    /// How far the box's text is scrolled, clamped as it is drawn.
-    box_scroll: std::cell::Cell<u16>,
+    /// How far the box's text is scrolled, and where the last frame drew the box.
+    box_scroll: Scroll,
+    boxed: std::cell::Cell<Option<Rect>>,
 }
 
 impl KeysScreen {
@@ -236,7 +250,8 @@ impl KeysScreen {
             selected,
             viewport: Viewport::default(),
             top: std::cell::Cell::new(0),
-            box_scroll: std::cell::Cell::new(0),
+            box_scroll: Scroll::default(),
+            boxed: std::cell::Cell::new(None),
         }
     }
 
@@ -286,11 +301,19 @@ impl KeysScreen {
 
     /// How far the box's text scrolls in `boxed`, at most until its last line shows.
     fn box_scroll(&self, boxed: Rect) -> u16 {
+        self.boxed.set(Some(boxed));
         let lines = paragraph_height(self.explained(), boxed.width.saturating_sub(2));
-        let shown = usize::from(boxed.height.saturating_sub(2));
-        let last = u16::try_from(lines.saturating_sub(shown)).unwrap_or(u16::MAX);
-        self.box_scroll.set(self.box_scroll.get().min(last));
-        self.box_scroll.get()
+        let scroll = self.box_scroll.clamp(lines, boxed.height.saturating_sub(2));
+        u16::try_from(scroll).unwrap_or(u16::MAX)
+    }
+
+    /// Scrolls another row's box to its top, within its last page in the last frame's box, so
+    /// that keys taken before the next frame land as they land one frame at a time.
+    fn box_changed(&self) {
+        self.box_scroll.reset();
+        if let Some(boxed) = self.boxed.get() {
+            self.box_scroll(boxed);
+        }
     }
 
     /// The area of the rows inside `area`, above the box.
@@ -318,7 +341,7 @@ impl KeysScreen {
                 None => return,
                 Some(Row::Key { .. }) => {
                     self.selected = at;
-                    self.box_scroll.set(0);
+                    self.box_changed();
                     return;
                 }
                 Some(_) => {}
@@ -448,7 +471,7 @@ impl Screen for KeysScreen {
             Some(Row::Key { .. }) if at == self.selected => Click::OnSelected,
             Some(Row::Key { .. }) => {
                 self.selected = at;
-                self.box_scroll.set(0);
+                self.box_changed();
                 Click::Selected
             }
             _ => Click::Missed,
@@ -462,11 +485,7 @@ impl Screen for KeysScreen {
             return;
         }
         // Under the rows, the box's text scrolls two lines, as a text does.
-        let scroll = self.box_scroll.get();
-        self.box_scroll.set(match wheel {
-            Wheel::Up => scroll.saturating_sub(2),
-            Wheel::Down => scroll.saturating_add(2),
-        });
+        self.box_scroll.wheel(wheel);
     }
 
     fn handle(&mut self, key: KeyEvent) -> Action {
@@ -477,9 +496,9 @@ impl Screen for KeysScreen {
             // As lazydocker's menu closes on `q` as on Escape.
             KeyCode::Char('q') => return Action::Pop,
             // A box taller than the pop-up leaves, such as one naming a long command, scrolls.
-            KeyCode::PageDown => self.box_scroll.set(self.box_scroll.get().saturating_add(1)),
-            KeyCode::PageUp => self.box_scroll.set(self.box_scroll.get().saturating_sub(1)),
-            _ => {}
+            _ => {
+                self.box_scroll.handle_keys(key);
+            }
         }
         Action::None
     }
