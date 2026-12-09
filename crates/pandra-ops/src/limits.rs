@@ -52,13 +52,16 @@ pub struct OperationLimits {
     /// How long a run waits for the folders of the MCP servers of a harness that reports none, in
     /// place of the wait its servers get; `None` for that wait.
     pub server_wait: Option<Duration>,
+    /// The most bytes of the guest's archive a VM run downloads from its release.
+    pub guest_download_bytes: u64,
 }
 
 impl Default for OperationLimits {
     /// Returns the read budget's [`Limits::default`], a 64 MiB window, a 256 MiB read of a
     /// session log's record, a message of [`PROMPT_STDIN_MAX`], 256 MiB of records for the skills a
     /// run loaded, 1 MiB of their lists, a 16 MiB read of a restored cost, 64 MiB of the quests'
-    /// outputs for a prune, batches of 64 leftover runs, and the servers' own wait.
+    /// outputs for a prune, batches of 64 leftover runs, the servers' own wait, and 512 MiB of the
+    /// guest's archive.
     fn default() -> Self {
         Self {
             read: Limits::default(),
@@ -72,6 +75,7 @@ impl Default for OperationLimits {
             prune_lockfile_bytes: 64 << 20,
             leftovers_held: MAX_LEFTOVERS_HELD,
             server_wait: None,
+            guest_download_bytes: crate::vm::MAX_GUEST_BYTES,
         }
     }
 }

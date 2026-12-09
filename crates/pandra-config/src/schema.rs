@@ -372,7 +372,7 @@ mod file {
         memory: Option<MemorySize>,
         /// A local kernel image to boot instead of the pinned download.
         kernel: Option<String>,
-        /// A local Linux build of Pandra to run in the guest instead of the pinned download.
+        /// A local Linux build of Pandra to run in the guest instead of the one downloaded from Pandra's release.
         guest: Option<String>,
         /// Guest ports published on the host's 127.0.0.1, each `[HOST_PORT:]GUEST_PORT`.
         ports: Option<Vec<Port>>,

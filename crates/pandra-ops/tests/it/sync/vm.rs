@@ -92,7 +92,7 @@ impl VmSync {
     /// The guest's RAM disk, when it is written.
     fn initrd(&self) -> Option<PathBuf> {
         VmStore::new(&self.fixture.sources.dirs(), pandra_image::WRITER_VERSION)
-            .initrd(&Digest::sha256(GUEST))
+            .initrd(&Digest::sha256(b"pandra-local-guest:a guest"))
             .expect("the lookup")
     }
 }

@@ -33,7 +33,7 @@ The details of runs on the microVM backend (`--backend vm`): what they require, 
 - The VM runs the harness version that `--harness-version` or the configuration pins, else the version of the harness on your Mac. Without either, the run fails with `harness_not_found`, and the fix is `pandra harness use NAME@VERSION`. A `path` set for the harness is not used in the VM.
 - Under `[harnesses] downloads = "manual"`, Pandra never downloads the harness's Linux build. Install it with `pandra harness install NAME@VERSION --platform linux-arm64`. `pandra harness list` shows Linux installations with `linux-arm64` in its `PLATFORM` column, and `pandra harness remove NAME@VERSION --platform linux-arm64` removes one.
 - A download whose digest differs is not kept, and the run fails with `digest_mismatch`.
-- `guest` in `[vm]` runs a local Linux build of Pandra in the VM instead of the one Pandra downloads. A binary built from a checkout without `PANDRA_GUEST_IMAGE` downloads none: it uses the guest that `cargo xtask build-vm`, run in the checkout, builds with it, and without one fails with `vm_asset_missing`.
+- `guest` in `[vm]` runs a local Linux build of Pandra in the VM instead of the one Pandra downloads from its release on GitHub. A Mac that cannot reach GitHub's release downloads sets `guest` to the `pandra` binary of a copy of the release's `pandra-aarch64-unknown-linux-musl.tar.gz`. A binary built from a checkout without `PANDRA_GUEST_SOURCE=release` downloads no guest: it uses the guest that `cargo xtask build-vm`, run in the checkout, builds with it, and without one fails with `vm_asset_missing`.
 
 ## Images
 
@@ -166,7 +166,7 @@ pandra policy network-preset SESSION PRESET
 | `backend_unsupported` | Run on the host backend. |
 | `vm_entitlement_missing` | Install a release, or run `cargo xtask sign` in the checkout you built from. |
 | `vm_workspace_too_broad` | Choose a narrower workspace with `--workspace DIR`. |
-| `vm_asset_missing` | Run `pandra sync AGENT --backend vm` while online, or `pandra harness install NAME@VERSION --platform linux-arm64` under manual downloads. For a binary built from a checkout that lacks its guest, run `cargo xtask build-vm` in the checkout, with `--release` for a release build, or set `guest` in `[vm]`. |
+| `vm_asset_missing` | Run `pandra sync AGENT --backend vm` while online, or `pandra harness install NAME@VERSION --platform linux-arm64` under manual downloads. For a binary built from a checkout that lacks its guest, run `cargo xtask build-vm` in the checkout, with `--release` for a release build, or set `guest` in `[vm]`. When the guest downloaded from the release cannot be used, set `guest` in `[vm]`. |
 | `vm_image_unsupported` | Build the image `FROM` the base image, for `linux/arm64`. |
 | `vm_disk_busy` | Wait for the named session's run to end, or stop it. |
 | `vm_server_unsupported` | Run on the host backend, or replace the server. |

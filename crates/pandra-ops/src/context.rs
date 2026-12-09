@@ -641,6 +641,7 @@ mod tests {
                 prune_lockfile_bytes: 64 * 1024 * 1024,
                 leftovers_held: 64,
                 server_wait: None,
+                guest_download_bytes: 512 * 1024 * 1024,
             }
         );
         let budget = cx.read_budget();

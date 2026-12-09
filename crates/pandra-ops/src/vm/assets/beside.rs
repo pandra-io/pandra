@@ -1,5 +1,6 @@
-//! The guest of a build that pins none: a Linux build of Pandra beside the running executable,
-//! of the same version and build commit, read without running it.
+//! The guest of a build that takes none from its release: a Linux build of Pandra beside the
+//! running executable, of the same version and build commit, read without running it; and the
+//! check of a guest's build, which a guest from the release passes too.
 
 use std::fmt::Write as _;
 use std::fs::File;
@@ -7,7 +8,7 @@ use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 
 use pandra_fs::{OpenMode, Opened};
-use pandra_package::Untrusted;
+use pandra_package::{Digest, Untrusted};
 use pandra_protocol::{Issue, IssueCode};
 
 use super::{Part, issue};
@@ -24,9 +25,9 @@ const GUEST_TARGET: &str = "aarch64-unknown-linux-musl";
 /// The text that starts every build's marker.
 const PREFIX: &str = "pandra-build-id:";
 /// This build's version.
-const VERSION: &str = env!("CARGO_PKG_VERSION");
+pub(super) const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// This build's commit, empty when it was built without one.
-const COMMIT: &str = match option_env!("PANDRA_BUILD_COMMIT") {
+pub(super) const COMMIT: &str = match option_env!("PANDRA_BUILD_COMMIT") {
     Some(commit) => commit,
     None => "",
 };
@@ -38,8 +39,16 @@ const MARKER_LEN: usize = PREFIX.len() + VERSION.len() + 1 + COMMIT.len() + 1;
 #[used]
 static MARKER: [u8; MARKER_LEN] = marker();
 
-/// The largest guest binary the lookup reads, the bound of a downloaded guest's file.
-pub(super) const MAX_GUEST_BYTES: u64 = super::PART_LIMITS.file_bytes;
+/// The largest guest binary the lookup reads, and the bound of a downloaded guest's archive.
+pub(crate) const MAX_GUEST_BYTES: u64 = 512 << 20;
+
+/// The key the guest from this build's release is stored under: the SHA-256 of
+/// `pandra-release-guest:` followed by this build's marker, which holds the version and the commit
+/// the guest is checked against. It never equals a local guest's key, whose input starts
+/// `pandra-local-guest:`.
+pub(crate) fn release_guest_key() -> Digest {
+    Digest::sha256(&[b"pandra-release-guest:".as_slice(), &MARKER].concat())
+}
 
 const fn marker() -> [u8; MARKER_LEN] {
     let mut out = [0; MARKER_LEN];
@@ -123,7 +132,7 @@ pub(super) fn guest_beside(executable: &Path) -> Result<PathBuf, Issue> {
         ""
     };
     let message = format!(
-        "this build of pandra pins no guest binary and found none of its version and commit beside {}; build one with `cargo xtask build-vm{release}` in the checkout pandra was built from, put a Linux arm64 build of the same commit beside it as {BESIDE}, or set [vm] guest to a Linux arm64 build of pandra{listed}",
+        "this build of pandra downloads no guest and found none of its version and commit beside {}; build one with `cargo xtask build-vm{release}` in the checkout pandra was built from, put a Linux arm64 build of the same commit beside it as {BESIDE}, or set [vm] guest to a Linux arm64 build of pandra{listed}",
         Untrusted(executable.display())
     );
     Err(issue(IssueCode::VmAssetMissing, message, Part::Guest))
@@ -156,7 +165,7 @@ fn candidates(executable: &Path) -> Vec<PathBuf> {
 /// Why the regular file `file` is not used, or `None` when it is a 64-bit Arm Linux executable
 /// holding this build's marker. It reads at most [`MAX_GUEST_BYTES`] and one byte more, whatever
 /// the file's size becomes while it is read.
-fn verdict(file: File) -> io::Result<Option<&'static str>> {
+pub(super) fn verdict(file: File) -> io::Result<Option<&'static str>> {
     if file.metadata()?.len() > MAX_GUEST_BYTES {
         return Ok(Some("is larger than a guest binary may be"));
     }

@@ -1,6 +1,7 @@
 //! `ensure_vm_assets` and `vm_assets_missing` through their inner functions, against the tests'
-//! registry, which holds the image and the kernel and guest artifacts, and the fake release
-//! bucket, which holds the harness's Linux build; the pins name the tests' registry.
+//! registry, which holds the image and the kernel artifact, the guest's release, and the fake
+//! release bucket, which holds the harness's Linux build; the pins name the tests' registry and
+//! the guest's release.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -12,323 +13,29 @@ use pandra_protocol::{CommandLine, ErrorCode, HarnessKind, IssueCode, OciReferen
 use pandra_state::VmStore;
 use pandra_test_support::{
     FakeOciRegistry, FakeRelease, FakeReleaseServer, HttpRequest, HttpResponse, LayerEntry,
-    PlainServer, TempDir, TlsServer, gzip, hermetic_env, tar_layer,
+    PlainServer, TempDir, TlsServer, gzip, hermetic_env, tar_layer, test_ca_file,
 };
-use pandra_vm::{OciPin, VmPins};
+use pandra_vm::{GuestRelease, OciPin, VmPins};
 use serde_json::{Value, json};
 
 use super::*;
 
 mod beside;
+mod fixture;
+mod guest;
 mod image;
 mod lock;
 use crate::testing::ContextBuilder;
-use crate::{Context, ContextOptions, OpError};
+use crate::{Context, ContextOptions, OpError, OperationLimits};
+use fixture::{
+    AARCH64, Fixture, Recorder, SYNC, X86_64, data, elf, filled, image_config, image_layer, images,
+    issue_parts, marker, own_guest, own_marker, steps, store, tmp,
+};
+use guest::{RELEASE_PATH, Release, release_handler};
 
 const OCI_MANIFEST: &str = "application/vnd.oci.image.manifest.v1+json";
 const OCI_CONFIG: &str = "application/vnd.oci.image.config.v1+json";
 const OCI_GZIP: &str = "application/vnd.oci.image.layer.v1.tar+gzip";
-
-const VERSION: &str = "2.1.327";
-const SYNC: [&str; 7] = [
-    "pandra",
-    "sync",
-    "ghcr.io/acme/reviewer:1.2.0",
-    "--harness",
-    "claude-code",
-    "--backend",
-    "vm",
-];
-
-/// The image's configuration: its label and one variable.
-fn image_config() -> Value {
-    json!({"config": {"Env": ["PATH=/usr/bin"], "Labels": {"io.pandra.vm-base": "1"}}})
-}
-
-fn image_layer() -> Vec<u8> {
-    tar_layer(&[
-        LayerEntry::dir("etc"),
-        LayerEntry::file("etc/os-release", b"ID=debian\n"),
-    ])
-}
-
-/// The registry, the release bucket, a data directory, and pins that name the registry.
-struct Fixture {
-    temp: TempDir,
-    registry: FakeOciRegistry,
-    server: Option<PlainServer>,
-    releases: Option<FakeReleaseServer>,
-    host: String,
-    kernel: Digest,
-    kernel_layer: Digest,
-    guest: Digest,
-    cancel: CancelToken,
-}
-
-impl Fixture {
-    fn new() -> Self {
-        Self::with_kernel(&[("Image", b"kernel")])
-    }
-
-    /// A fixture whose kernel artifact's one layer holds `files`.
-    fn with_kernel(files: &[(&str, &[u8])]) -> Self {
-        let registry = FakeOciRegistry::new();
-        let cancel = CancelToken::new();
-        let server = PlainServer::start(registry.handler());
-        let host = server.url("").trim_start_matches("http://").to_owned();
-        let entries: Vec<LayerEntry<'_>> = files
-            .iter()
-            .map(|(name, content)| LayerEntry::file(name, content))
-            .collect();
-        let (kernel, kernel_layers) = registry.put_image(
-            "acme/vm-kernel",
-            "6.18.60",
-            &[tar_layer(&entries)],
-            json!({}),
-        );
-        let (guest, _) = registry.put_image(
-            "acme/pandra-guest",
-            "0.1.0",
-            &[tar_layer(&[LayerEntry::file("pandra", b"#!/bin/sh\n")])],
-            json!({}),
-        );
-        registry.put_image("acme/dev", "1", &[image_layer()], image_config());
-        let releases = FakeReleaseServer::start(
-            VERSION,
-            vec![FakeRelease::everywhere(
-                VERSION,
-                FakeReleaseServer::script_binary(VERSION),
-            )],
-        );
-        Self {
-            temp: TempDir::new(),
-            registry,
-            server: Some(server),
-            releases: Some(releases),
-            host,
-            kernel,
-            kernel_layer: kernel_layers[0],
-            guest,
-            cancel,
-        }
-    }
-
-    fn pins(&self) -> VmPins {
-        let leak = |text: String| -> &'static str { Box::leak(text.into_boxed_str()) };
-        VmPins {
-            kernel: OciPin {
-                version: "6.18.60",
-                reference: leak(format!("{}/acme/vm-kernel@{}", self.host, self.kernel)),
-            },
-            guest: Some(OciPin {
-                version: "0.1.0",
-                reference: leak(format!("{}/acme/pandra-guest@{}", self.host, self.guest)),
-            }),
-            base_image: "ghcr.io/acme/vm-base@sha256:0000000000000000000000000000000000000000000000000000000000000000",
-        }
-    }
-
-    /// The running executable the context names, as a cargo build lays it out; nothing is there.
-    fn executable(&self) -> PathBuf {
-        self.temp.path().join("target/debug/pandra")
-    }
-
-    fn without_guest(&self) -> VmPins {
-        VmPins {
-            guest: None,
-            ..self.pins()
-        }
-    }
-
-    fn cx(&self, network: NetworkMode) -> Context {
-        self.cx_with(network, "")
-    }
-
-    /// A context with `config` as its configuration file.
-    fn cx_with(&self, network: NetworkMode, config: &str) -> Context {
-        self.cx_started(network, config, &self.executable())
-    }
-
-    /// A context with `config` as its configuration file, whose executable was started by the
-    /// path `executable`.
-    fn cx_started(&self, network: NetworkMode, config: &str, executable: &Path) -> Context {
-        let file = self.temp.path().join("config.toml");
-        fs::write(&file, config).expect("write the configuration");
-        let releases = self.releases.as_ref();
-        let mut builder = ContextBuilder::new(self.temp.path())
-            .vars(hermetic_env(self.temp.path()))
-            .pandra_bin(executable);
-        if let Some(releases) = releases {
-            builder = builder.var("SSL_CERT_FILE", releases.ca_file());
-        }
-        builder
-            .options(ContextOptions {
-                config_file: Some(file),
-                network,
-                harness_releases_base: releases.map(FakeReleaseServer::base_url),
-                ..ContextOptions::default()
-            })
-            .build()
-            .expect("HOME is set")
-            .with_cancel(self.cancel.clone())
-    }
-
-    fn image(&self, tag: &str) -> OciReference {
-        OciReference {
-            registry: self.host.clone(),
-            repository: "acme/dev".to_owned(),
-            tag: Some(tag.to_owned()),
-            digest: None,
-        }
-    }
-
-    fn want(&self) -> VmAssets {
-        VmAssets {
-            image: Some(self.image("1")),
-            harness: HarnessKind::ClaudeCode,
-            harness_version: Some(release_version(VERSION).expect("a release")),
-            harness_version_by: HarnessVersionBy::Selection,
-            kernel_override: None,
-            guest_override: None,
-            sync: CommandLine::new(SYNC),
-        }
-    }
-
-    /// The step that installs the harness's Linux build, on the fixture's configuration file.
-    fn harness_step(&self) -> String {
-        format!(
-            "pandra --config-file {} harness install claude-code@2.1.327 --platform linux-arm64",
-            self.temp.path().join("config.toml").display()
-        )
-    }
-
-    /// How many requests the registry and the bucket have had so far.
-    fn marks(&self) -> (usize, usize) {
-        (
-            self.server
-                .as_ref()
-                .map_or(0, |server| server.requests().len()),
-            self.releases
-                .as_ref()
-                .map_or(0, |releases| releases.requests().len()),
-        )
-    }
-
-    /// The registry's and the bucket's requests after `marks`.
-    fn requests_since(&self, (registry, bucket): (usize, usize)) -> Vec<String> {
-        let mut requests: Vec<String> = self.server.as_ref().map_or_else(Vec::new, |server| {
-            server.requests()[registry..]
-                .iter()
-                .map(|request| request.path.clone())
-                .collect()
-        });
-        requests.extend(
-            self.releases
-                .as_ref()
-                .map_or_else(Vec::new, |releases| releases.requests()[bucket..].to_vec()),
-        );
-        requests
-    }
-
-    /// The registry's and the bucket's requests so far.
-    fn requests(&self) -> Vec<String> {
-        let mut requests: Vec<String> = self.server.as_ref().map_or_else(Vec::new, |server| {
-            server
-                .requests()
-                .into_iter()
-                .map(|request| request.path)
-                .collect()
-        });
-        requests.extend(
-            self.releases
-                .as_ref()
-                .map_or_else(Vec::new, FakeReleaseServer::requests),
-        );
-        requests
-    }
-
-    /// The blob requests of `repository` so far.
-    fn blob_gets(&self, repository: &str) -> Vec<String> {
-        let prefix = format!("/v2/{repository}/blobs/");
-        self.requests()
-            .into_iter()
-            .filter(|path| path.starts_with(&prefix))
-            .collect()
-    }
-}
-
-fn store(cx: &Context) -> VmStore {
-    VmStore::new(cx.dirs(), pandra_image::WRITER_VERSION)
-}
-
-fn data(cx: &Context) -> PathBuf {
-    cx.dirs().data_dir().to_path_buf()
-}
-
-/// The names in the data directory's `tmp/` that start with `prefix`.
-fn tmp(cx: &Context, prefix: &str) -> Vec<String> {
-    let Ok(entries) = fs::read_dir(data(cx).join("tmp")) else {
-        return Vec::new();
-    };
-    entries
-        .map(|entry| {
-            entry
-                .expect("entry")
-                .file_name()
-                .into_string()
-                .expect("UTF-8")
-        })
-        .filter(|name| name.starts_with(prefix))
-        .collect()
-}
-
-fn images(cx: &Context) -> Vec<String> {
-    let Ok(entries) = fs::read_dir(data(cx).join("vm/images")) else {
-        return Vec::new();
-    };
-    entries
-        .map(|entry| {
-            entry
-                .expect("entry")
-                .file_name()
-                .into_string()
-                .expect("UTF-8")
-        })
-        .filter(|name| name != "refs")
-        .collect()
-}
-
-/// Every part present, fetched once online.
-async fn filled(fixture: &Fixture) -> (Context, ReadyAssets) {
-    let cx = fixture.cx(NetworkMode::Online);
-    let ready = ensure_with(&cx, &fixture.want(), &fixture.pins())
-        .await
-        .expect("fetched");
-    (cx, ready)
-}
-
-fn issue_parts(error: &OpError) -> Vec<String> {
-    error
-        .to_error_object()
-        .issues
-        .iter()
-        .map(|issue| {
-            issue.details.as_ref().expect("details")["part"]
-                .as_str()
-                .expect("a part")
-                .to_owned()
-        })
-        .collect()
-}
-
-fn steps(error: &OpError) -> Vec<String> {
-    error
-        .to_error_object()
-        .remediation
-        .into_iter()
-        .filter_map(|step| step.command)
-        .collect()
-}
 
 #[tokio::test]
 async fn all_present() {
@@ -357,16 +64,6 @@ async fn all_present() {
             &first.harness.entry
         )
     );
-}
-
-/// Records every event an operation emits.
-#[derive(Debug, Default)]
-struct Recorder(std::sync::Mutex<Vec<Event>>);
-
-impl crate::EventSink for Recorder {
-    fn emit(&self, event: Event) {
-        self.0.lock().expect("not poisoned").push(event);
-    }
 }
 
 /// The download of the harness's Linux build names its platform, so it does not read as the
@@ -436,10 +133,18 @@ async fn the_kernel_s_download_shows_its_bytes() {
 async fn downloads_each_missing_part() {
     // Each part's directory under the data directory, and what its download requests name.
     let rows = [
-        ("kernel", "vm/kernel", "acme/vm-kernel"),
-        ("guest", "vm/guest", "acme/pandra-guest"),
-        ("image", "vm/images", "acme/dev"),
-        ("harness", "harnesses", "2.1.327/"),
+        ("kernel", "vm/kernel", &["acme/vm-kernel"][..]),
+        (
+            "guest",
+            "vm/guest",
+            &[
+                "sha256.sum",
+                "pandra-aarch64-unknown-linux-musl.tar.gz",
+                "/assets/guest",
+            ][..],
+        ),
+        ("image", "vm/images", &["acme/dev"]),
+        ("harness", "harnesses", &["2.1.327/"]),
     ];
     for (name, dir, fetched) in rows {
         let fixture = Fixture::new();
@@ -452,7 +157,15 @@ async fn downloads_each_missing_part() {
         let requests = fixture.requests_since(before);
         assert!(!requests.is_empty(), "{name}");
         assert!(
-            requests.iter().all(|path| path.contains(fetched)),
+            requests
+                .iter()
+                .all(|path| fetched.iter().any(|named| path.contains(named))),
+            "{name}: {requests:?}"
+        );
+        assert!(
+            fetched
+                .iter()
+                .all(|named| requests.iter().any(|path| path.contains(named))),
             "{name}: {requests:?}"
         );
         assert_eq!(
@@ -584,19 +297,12 @@ async fn guest_override() {
         ..fixture.want()
     };
     let cx = fixture.cx(NetworkMode::Online);
-    let ready = ensure_with(&cx, &want, &fixture.without_guest())
+    let ready = ensure_with(&cx, &want, &fixture.pins())
         .await
         .expect("fetched");
-    let key = Digest::sha256(b"a local guest");
+    let key = Digest::sha256(b"pandra-local-guest:a local guest");
     assert_eq!(store(&cx).initrd(&key).expect("lookup"), Some(ready.initrd));
-    assert!(
-        fixture
-            .requests()
-            .iter()
-            .all(|path| !path.contains("pandra-guest")),
-        "{:?}",
-        fixture.requests()
-    );
+    assert_eq!(fixture.guest_requests(), Vec::new());
 }
 
 #[test]
@@ -605,10 +311,10 @@ fn a_local_guest_s_hash_stops_at_its_bound() {
     let guest = temp.path().join("guest");
     fs::write(&guest, b"12345").expect("write");
     assert_eq!(
-        file_sha256(&guest, 5).expect("at the bound"),
-        Digest::sha256(b"12345")
+        local_guest_key(&guest, 5).expect("at the bound"),
+        Digest::sha256(b"pandra-local-guest:12345")
     );
-    let error = file_sha256(&guest, 4).expect_err("one byte past the bound");
+    let error = local_guest_key(&guest, 4).expect_err("one byte past the bound");
     assert_eq!(error.to_string(), "it is larger than a guest binary may be");
 }
 
@@ -927,22 +633,17 @@ async fn parts_use_the_credential_chain() {
         .await
         .expect("fetched with tokens");
     let tokens = fixture.registry.tokens_issued();
-    for repository in ["acme/vm-kernel", "acme/pandra-guest"] {
-        let scope = format!(
-            "scope=repository%3A{}%3Apull",
-            repository.replace('/', "%2F")
-        );
-        let users: Vec<Option<&str>> = tokens
-            .iter()
-            .filter(|token| token.query.contains(&scope))
-            .map(|token| token.basic_user.as_deref())
-            .collect();
-        assert!(!users.is_empty(), "{repository}: {tokens:?}");
-        assert!(
-            users.iter().all(|user| *user == Some("u")),
-            "{repository}: {tokens:?}"
-        );
-    }
+    let users: Vec<Option<&str>> = tokens
+        .iter()
+        .filter(|token| {
+            token
+                .query
+                .contains("scope=repository%3Aacme%2Fvm-kernel%3Apull")
+        })
+        .map(|token| token.basic_user.as_deref())
+        .collect();
+    assert!(!users.is_empty(), "{tokens:?}");
+    assert!(users.iter().all(|user| *user == Some("u")), "{tokens:?}");
 }
 
 #[tokio::test]

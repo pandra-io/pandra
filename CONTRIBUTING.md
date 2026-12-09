@@ -35,7 +35,7 @@ cp target/aarch64-unknown-linux-musl/release/pandra ~/.cargo/bin/pandra-guest
 
 The rename matters because macOS stops a signed binary that was copied over an existing file when it starts. The guest must be a copy, not a symbolic link, since Pandra refuses a link there.
 
-A binary built another way, such as by `cargo install`, starts a VM only once `cargo xtask sign PATH` has signed it, and needs `[vm] guest` unless a guest of its version and commit lies beside it. A binary built with `PANDRA_GUEST_IMAGE` naming a published guest downloads that guest, as a release does, and never looks beside itself.
+A binary built another way, such as by `cargo install`, starts a VM only once `cargo xtask sign PATH` has signed it, and needs `[vm] guest` unless a guest of its version and commit lies beside it. A binary built with `PANDRA_GUEST_SOURCE=release` downloads the guest of its version's published release, as a release does, and never looks beside itself; it uses that guest only when it was built from the release's commit with `PANDRA_BUILD_COMMIT` naming it.
 
 ## Making a change
 

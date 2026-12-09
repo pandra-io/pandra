@@ -1,22 +1,33 @@
-//! The pins of a VM's parts: the committed `PIN` files and the guest's build variable, each checked
-//! to name a package of the repository owner's `ghcr.io` namespace by digest.
+//! The pins of a VM's parts, the committed `PIN` files, each checked to name a package of the
+//! repository owner's `ghcr.io` namespace by digest, and the guest's build variable, which takes
+//! the guest from the build's own release.
 
 /// A part pinned as an OCI reference by digest.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct OciPin {
-    /// The part's version: the kernel's, or Pandra's for the guest.
+    /// The kernel's version.
     pub version: &'static str,
     /// `ghcr.io/<owner>/<package>@sha256:<64 lowercase hexadecimal digits>`.
     pub reference: &'static str,
 }
 
-/// What this build of Pandra pins for a VM.
+/// The release a build takes its guest's Pandra from: its own version's, unpinned, since a
+/// published release's assets never change.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GuestRelease {
+    /// The version of Pandra the guest is.
+    pub version: &'static str,
+    /// The release's download URL, without a trailing `/`.
+    pub url: &'static str,
+}
+
+/// What this build of Pandra pins for a VM, and where it takes the guest from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct VmPins {
     /// The kernel, `vm-kernel`.
     pub kernel: OciPin,
-    /// The guest's Pandra, `pandra-guest`, pinned only in a release build.
-    pub guest: Option<OciPin>,
+    /// The guest's release, only in a build made with `PANDRA_GUEST_SOURCE=release`.
+    pub guest: Option<GuestRelease>,
     /// `ghcr.io/<owner>/vm-base@sha256:<64 lowercase hexadecimal digits>`.
     pub base_image: &'static str,
 }
@@ -34,8 +45,14 @@ const REGISTRY: &[u8] = b"ghcr.io/";
 const DIGEST: &[u8] = b"@sha256:";
 /// The number of lowercase hexadecimal digits of a SHA-256 digest.
 const DIGEST_DIGITS: usize = 64;
+/// The download URL of this build's own release.
+const GUEST_RELEASE: &str = concat!(
+    env!("CARGO_PKG_REPOSITORY"),
+    "/releases/download/v",
+    env!("CARGO_PKG_VERSION")
+);
 
-/// Parses the kernel's `PIN` text, the base image's, and the guest's variable.
+/// Parses the kernel's `PIN` text, the base image's, and `PANDRA_GUEST_SOURCE`'s value.
 pub(crate) fn parse(
     repository: &str,
     kernel: &'static str,
@@ -77,14 +94,14 @@ pub(crate) fn parse(
         _ => return Err(ParsePinError::Invalid { key: "image" }),
     };
 
-    if !guest_image_is_valid(guest, repository) {
+    if !guest_source_is_valid(guest) {
         return Err(ParsePinError::Invalid {
-            key: "PANDRA_GUEST_IMAGE",
+            key: "PANDRA_GUEST_SOURCE",
         });
     }
-    let guest = guest.map(|reference| OciPin {
+    let guest = guest.map(|_| GuestRelease {
         version: env!("CARGO_PKG_VERSION"),
-        reference,
+        url: GUEST_RELEASE,
     });
 
     Ok(VmPins {
@@ -94,12 +111,11 @@ pub(crate) fn parse(
     })
 }
 
-/// Whether the guest's variable is unset, or the guest's package of `repository`'s owner by digest.
-pub(crate) const fn guest_image_is_valid(value: Option<&str>, repository: &str) -> bool {
-    match (value, owner(repository.as_bytes())) {
-        (None, _) => true,
-        (Some(value), Some(owner)) => is_reference(value.as_bytes(), owner, b"pandra-guest"),
-        (Some(_), None) => false,
+/// Whether `PANDRA_GUEST_SOURCE` is unset or exactly `release`.
+pub(crate) const fn guest_source_is_valid(value: Option<&str>) -> bool {
+    match value {
+        None => true,
+        Some(value) => matches!(value.as_bytes(), b"release"),
     }
 }
 
@@ -188,7 +204,6 @@ mod tests {
     const REPOSITORY: &str = "https://github.com/Example/pandra";
     const KERNEL: &str = "version=6.18.60\nimage=ghcr.io/example/vm-kernel@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\n";
     const BASE: &str = "ghcr.io/example/vm-base@sha256:fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210\n";
-    const GUEST: &str = "ghcr.io/example/pandra-guest@sha256:00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff";
 
     struct Row {
         name: &'static str,
@@ -223,7 +238,7 @@ mod tests {
 
     const IMAGE_INVALID: ParsePinError = ParsePinError::Invalid { key: "image" };
     const GUEST_INVALID: ParsePinError = ParsePinError::Invalid {
-        key: "PANDRA_GUEST_IMAGE",
+        key: "PANDRA_GUEST_SOURCE",
     };
 
     #[test]
@@ -307,16 +322,19 @@ mod tests {
                 ..valid("base with a second line")
             },
             Row {
-                guest: Some(GUEST),
+                guest: Some("release"),
                 expected: Ok(VmPins {
                     kernel: KERNEL_PIN,
-                    guest: Some(OciPin {
+                    guest: Some(GuestRelease {
                         version: env!("CARGO_PKG_VERSION"),
-                        reference: "ghcr.io/example/pandra-guest@sha256:00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
+                        url: concat!(
+                            "https://github.com/pandra-io/pandra/releases/download/v",
+                            env!("CARGO_PKG_VERSION")
+                        ),
                     }),
                     base_image: BASE_IMAGE,
                 }),
-                ..valid("guest")
+                ..valid("guest from the release")
             },
             Row {
                 guest: Some(""),
@@ -324,28 +342,14 @@ mod tests {
                 ..valid("guest empty")
             },
             Row {
-                guest: Some("abc"),
+                guest: Some("Release"),
                 expected: Err(GUEST_INVALID),
-                ..valid("guest not a reference")
+                ..valid("guest in capitals")
             },
             Row {
-                guest: Some(
-                    "ghcr.io/other/pandra-guest@sha256:00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
-                ),
+                guest: Some("releases"),
                 expected: Err(GUEST_INVALID),
-                ..valid("guest of another owner")
-            },
-            Row {
-                guest: Some("ghcr.io/example/pandra-guest:0.1.0"),
-                expected: Err(GUEST_INVALID),
-                ..valid("guest by tag")
-            },
-            Row {
-                guest: Some(
-                    "ghcr.io/example/pandra-guest@sha256:00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff0",
-                ),
-                expected: Err(GUEST_INVALID),
-                ..valid("guest digest of 65 digits")
+                ..valid("guest misspelled")
             },
             Row {
                 repository: "https://example.com/x",

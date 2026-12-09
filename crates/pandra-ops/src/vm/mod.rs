@@ -3,8 +3,8 @@
 mod assets;
 
 pub(crate) use assets::{
-    HarnessVersionBy, ReadyAssets, VmAssets, ensure_vm_assets, listed_assets_missing,
-    prepare_vm_assets, vm_assets_missing,
+    HarnessVersionBy, MAX_GUEST_BYTES, ReadyAssets, VmAssets, ensure_vm_assets,
+    listed_assets_missing, prepare_vm_assets, release_guest_key, vm_assets_missing,
 };
 
 use pandra_package::Digest;

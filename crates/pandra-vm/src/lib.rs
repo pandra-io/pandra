@@ -1,9 +1,10 @@
 //! The microVM backend's machine, and what a Pandra build pins for it.
 //!
 //! The machine runs a Linux guest through Virtualization.framework on macOS; elsewhere the same
-//! API says the host cannot run one. The pins name the kernel, the guest's Pandra, and the base
-//! image, each an OCI reference by digest to a package of the repository owner's `ghcr.io`
-//! namespace. This crate knows nothing of sessions, harnesses, or rules.
+//! API says the host cannot run one. The pins name the kernel and the base image, each an OCI
+//! reference by digest to a package of the repository owner's `ghcr.io` namespace. The guest's
+//! Pandra is taken from the build's own release, unpinned, since a published release never
+//! changes. This crate knows nothing of sessions, harnesses, or rules.
 
 mod config;
 mod console;
@@ -34,7 +35,7 @@ pub use {
     config::{HostLimits, KERNEL_COMMAND_LINE, MachineConfig, Share, check_kernel_image},
     console::CONSOLE_TAIL_BYTES,
     error::{ConfigPart, StopOutcome, StopReason, UnsupportedReason, VmError},
-    pins::{OciPin, VmPins},
+    pins::{GuestRelease, OciPin, VmPins},
 };
 
 #[expect(
@@ -63,11 +64,12 @@ pub use scripted::{MachineScript, ScriptedStart, ScriptedStop};
 
 /// The repository whose owner's packages every pin must name.
 const REPOSITORY: &str = env!("CARGO_PKG_REPOSITORY");
-/// The guest's reference, from `PANDRA_GUEST_IMAGE`, which a release build sets.
-const GUEST_IMAGE: Option<&str> = option_env!("PANDRA_GUEST_IMAGE");
+/// Where the guest comes from, `PANDRA_GUEST_SOURCE`: `release`, which every release build sets,
+/// takes it from the build's own release.
+const GUEST_SOURCE: Option<&str> = option_env!("PANDRA_GUEST_SOURCE");
 const _: () = assert!(
-    pins::guest_image_is_valid(GUEST_IMAGE, REPOSITORY),
-    "PANDRA_GUEST_IMAGE must be ghcr.io/<the repository's owner>/pandra-guest@sha256:<64 lowercase hexadecimal digits>"
+    pins::guest_source_is_valid(GUEST_SOURCE),
+    "PANDRA_GUEST_SOURCE must be release or unset"
 );
 
 /// The pins, parsed once.
@@ -82,7 +84,7 @@ pub fn pins() -> &'static VmPins {
             REPOSITORY,
             include_str!("../../../vm/kernel/PIN"),
             include_str!("../../../vm/base/PIN"),
-            GUEST_IMAGE,
+            GUEST_SOURCE,
         )
         .expect("the committed PIN files parse")
     })

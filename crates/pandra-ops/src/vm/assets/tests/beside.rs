@@ -1,60 +1,18 @@
-//! The guest of a build that pins none, found beside the running executable: which file is used,
-//! that a pinned build never looks, and that another build is not used.
+//! The guest of a build that takes none from its release, found beside the running executable:
+//! which file is used, that a build that takes its guest from its release never looks, and that
+//! another build is not used.
 
 use super::*;
 use std::os::unix::fs::symlink;
 use std::path::Path;
-
-/// `EM_AARCH64` and `EM_X86_64`.
-const AARCH64: u8 = 183;
-const X86_64: u8 = 62;
-
-/// The marker of a build of `version` at `commit`, as the spec gives its form.
-fn marker(version: &str, commit: &str) -> Vec<u8> {
-    format!("pandra-build-id:{version}:{commit};").into_bytes()
-}
-
-/// This build's marker.
-fn own_marker() -> Vec<u8> {
-    marker(
-        env!("CARGO_PKG_VERSION"),
-        option_env!("PANDRA_BUILD_COMMIT").unwrap_or(""),
-    )
-}
-
-/// A 64-bit little-endian ELF executable for `machine`, with one program header after its 64-byte
-/// header, whose bytes then hold `tag`, which tells two such files apart, and `marker` at `offset`
-/// after the header.
-fn elf(machine: u8, marker: &[u8], offset: usize, tag: &[u8]) -> Vec<u8> {
-    let mut bytes = vec![0x7f, b'E', b'L', b'F', 2, 1, 1, 0];
-    bytes.resize(16, 0);
-    // `e_type` `ET_EXEC` and `e_machine`.
-    bytes.extend_from_slice(&[2, 0, machine, 0]);
-    bytes.resize(32, 0);
-    // `e_phoff`.
-    bytes.extend_from_slice(&64u64.to_le_bytes());
-    bytes.resize(52, 0);
-    // `e_ehsize` 64, `e_phentsize` 56, and `e_phnum` 1.
-    bytes.extend_from_slice(&[64, 0, 56, 0, 1, 0]);
-    bytes.resize(64 + 56, 0);
-    bytes.extend_from_slice(tag);
-    bytes.resize(64 + offset, b'p');
-    bytes.extend_from_slice(marker);
-    bytes.extend_from_slice(b"pandra-build-id:");
-    bytes
-}
-
-/// A guest of this build, told apart by `tag`.
-fn own_guest(tag: &[u8]) -> Vec<u8> {
-    elf(AARCH64, &own_marker(), 64, tag)
-}
 
 fn put(path: &Path, bytes: &[u8]) {
     fs::create_dir_all(path.parent().expect("a parent")).expect("mkdir");
     fs::write(path, bytes).expect("write");
 }
 
-/// The RAM disk a run of `fixture` gets from the guest beside `executable`, which pins nothing.
+/// The RAM disk a run of `fixture` gets from the guest beside `executable`, with pins that take
+/// no guest from a release.
 async fn initrd(fixture: &Fixture, executable: &Path) -> Result<PathBuf, OpError> {
     let cx = fixture.cx_started(NetworkMode::Online, "", executable);
     ensure_with(&cx, &fixture.want(), &fixture.without_guest())
@@ -65,7 +23,9 @@ async fn initrd(fixture: &Fixture, executable: &Path) -> Result<PathBuf, OpError
 fn initrd_of(fixture: &Fixture, bytes: &[u8]) -> PathBuf {
     let cx = fixture.cx(NetworkMode::Offline);
     store(&cx)
-        .initrd(&Digest::sha256(bytes))
+        .initrd(&Digest::sha256(
+            &[b"pandra-local-guest:".as_slice(), bytes].concat(),
+        ))
         .expect("lookup")
         .expect("the guest's RAM disk")
 }
@@ -181,7 +141,7 @@ async fn the_marker_is_found_across_a_read_block() {
 }
 
 #[tokio::test]
-async fn a_pinned_build_ignores_a_guest_beside_it() {
+async fn a_build_that_takes_its_guest_from_its_release_ignores_one_beside_it() {
     let fixture = Fixture::new();
     put(
         &fixture.temp.path().join("target/debug/pandra-guest"),
@@ -199,7 +159,7 @@ async fn a_pinned_build_ignores_a_guest_beside_it() {
         fixture
             .requests()
             .iter()
-            .any(|path| path.contains("pandra-guest")),
+            .any(|path| path.contains("sha256.sum")),
         "{:?}",
         fixture.requests()
     );

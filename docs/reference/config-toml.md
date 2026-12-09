@@ -295,7 +295,7 @@ The VM of every run on the VM backend.
 | Key | Type | Description |
 | --- | --- | --- |
 | `cpus` | integer | The VM's CPUs. |
-| `guest` | string | A local Linux build of Pandra to run in the guest instead of the pinned download. |
+| `guest` | string | A local Linux build of Pandra to run in the guest instead of the one downloaded from Pandra's release. |
 | `image` | string | The OCI reference of the image the VM's disk is made from, with a tag or a digest. |
 | `kernel` | string | A local kernel image to boot instead of the pinned download. |
 | `memory` | string | The VM's memory, in MiB or GiB, such as `"8GiB"`. |

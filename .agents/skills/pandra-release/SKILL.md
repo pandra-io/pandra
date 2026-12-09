@@ -5,7 +5,7 @@ description: Use when releasing Pandra - the release and publish workflows, the 
 
 # Releasing Pandra
 
-A release starts when the signed tag `vX.Y.Z` is pushed: `release.yml` builds the four archives, `sha256.sum`, `install.sh`, and every schema that `pandra schema --json` of the built binary lists with the kind `file`, attests the archives and `install.sh`, and creates a draft release. In a release, it first pushes the Linux arm64 binary as the image `ghcr.io/<owner>/pandra-guest:X.Y.Z`, which a VM run boots, and the other builds pin that image by digest. The owner publishes the draft, and publishing starts `publish.yml`, which builds and pushes the container image from the attested Linux archives. The jobs that push, attest, or create a release wait for the owner's approval in the `release` environment. Only an admin can push a `v*` tag, and nobody can move or delete one.
+A release starts when the signed tag `vX.Y.Z` is pushed: `release.yml` builds the four archives, `sha256.sum`, `install.sh`, and every schema that `pandra schema --json` of the built binary lists with the kind `file`, attests the archives and `install.sh`, and creates a draft release. The Linux arm64 archive is also the VM's guest, which every build downloads from the published release and checks against `sha256.sum`. The owner publishes the draft, and publishing starts `publish.yml`, which builds and pushes the container image from the attested Linux archives. The jobs that push, attest, or create a release wait for the owner's approval in the `release` environment. Only an admin can push a `v*` tag, and nobody can move or delete one.
 
 A dispatch of `release.yml` on any ref is a dry run: it builds and checks the assets as the artifact `release-assets`, and pushes, attests, and creates nothing.
 
@@ -41,7 +41,7 @@ A Pandra build pins the guest kernel and the base image by digest, in `vm/kernel
 For each release `X.Y.Z`:
 
 1. Set `[workspace.package] version` in `Cargo.toml` to `X.Y.Z`. Commit it through a pull request into `main`, then tag the merged commit `vX.Y.Z` (signed) and push the tag, which starts `release.yml`.
-2. Approve `guest-push` and then `release` in the `release` environment when each waits. Download `release-assets` (`gh run download <run-id> -n release-assets`) and check them:
+2. Approve `release` in the `release` environment when it waits. Download `release-assets` (`gh run download <run-id> -n release-assets`) and check them:
    - list each archive: `tar -tzf pandra-<target>.tar.gz` shows `pandra-<target>/pandra`, `LICENSE`, and `README.md`;
    - install with the unchanged `install.sh`, with `PANDRA_TEST_RELEASE` set to the downloaded directory and a fake `curl` on `PATH` that copies `$PANDRA_TEST_RELEASE/<archive>` to its `--output` path (the one in `crates/pandra-cli/tests/it/dist.rs`);
    - compare each `*.schema.json` with `pandra schema <name>` of the x86_64 Linux binary;
@@ -49,8 +49,8 @@ For each release `X.Y.Z`:
 
    If the run fails in a way a re-run cannot fix, release the next patch version from a new tag. Delete any draft a failed `release` job left before re-running it.
 
-   Before publishing the draft, check that `docker logout ghcr.io; docker pull --platform linux/arm64 <reference>` exits 0 for the guest image's reference by digest, which the summary of the run's `guest-push` job shows and the builds pinned. If `pandra schema --json` of the new binary lists a file-schema `url` that the previous release did not, point the old URL's rule at `https://github.com/pandra-io/pandra/releases/download/v<previous>/<name>.schema.json` and add a rule for the new URL before publishing.
-3. Edit the draft's notes, then publish the draft, which makes it immutable. Tick "Set as the latest release" only when `X.Y.Z` is the highest version released so far: `https://pandra.io/install.sh`, the schema URLs, and the image's `X.Y` and `latest` tags follow that mark, so a patch of an older minor must not take it.
+   If `pandra schema --json` of the new binary lists a file-schema `url` that the previous release did not, point the old URL's rule at `https://github.com/pandra-io/pandra/releases/download/v<previous>/<name>.schema.json` and add a rule for the new URL before publishing.
+3. Edit the draft's notes. On the publish form, tick "Set as the latest release" only when `X.Y.Z` is the highest version released so far: `https://pandra.io/install.sh`, the schema URLs, and the image's `X.Y` and `latest` tags follow that mark, so a patch of an older minor must not take it. Then publish the draft, which makes it immutable, and run `gh release verify vX.Y.Z --repo pandra-io/pandra`, which fails unless the release is immutable, since the guest that every build downloads from it is checked only against its own `sha256.sum`.
 4. Approve `publish.yml` in the `release` environment, and watch it finish before publishing another release.
 5. For a release marked latest, point the Homebrew tap at it: `gh workflow run update.yml --repo pandra-io/homebrew-tap -f version=X.Y.Z`. The tap's workflow checks each archive's SHA-256 and attestation and commits `pandra X.Y.Z` to `Casks/pandra.rb`; a patch of an older minor leaves the tap alone.
 6. On a clean machine, run `curl -fsSL https://pandra.io/X.Y.Z/install.sh | sh`, the checked install of `docs/installation.md` with the same URL, `docker run --rm ghcr.io/pandra-io/pandra:X.Y.Z version`, and, for a release marked latest, `brew install pandra-io/tap/pandra` (or `brew upgrade pandra`) and `pandra version`.

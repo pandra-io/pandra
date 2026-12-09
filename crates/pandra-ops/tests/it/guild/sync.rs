@@ -615,7 +615,7 @@ async fn a_guild_sync_prepares_its_members_for_the_vm() {
     let store = VmStore::new(cx.dirs(), pandra_image::WRITER_VERSION);
     assert!(
         store
-            .initrd(&Digest::sha256(b"a guest"))
+            .initrd(&Digest::sha256(b"pandra-local-guest:a guest"))
             .expect("the lookup")
             .is_some(),
         "the RAM disk is written"

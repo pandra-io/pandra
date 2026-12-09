@@ -510,7 +510,8 @@ const SUBCOMMANDS_READING_CONFIG: &[(&str, &[&str])] = &[
 ];
 
 /// Constants whose value is the word `pandra` but that name no command: the keychain service, the
-/// skill's directory, the guest binary's file in its artifact, and the guest's host name.
+/// skill's directory, the file of the guest Cargo builds, which a development build looks for, and
+/// the guest's host name.
 const PANDRA_NOT_A_COMMAND: &[&str] = &[
     "KEYCHAIN_SERVICE",
     "SKILL_DIRECTORY",

@@ -1,5 +1,6 @@
 //! Prune's VM step: disks no session's record names, images no record and no kept reference
-//! names, and kernels and RAM disks the running Pandra does not pin. A disk or an image younger
+//! names, kernels the running Pandra does not pin, and RAM disks other than the guest it takes
+//! from its release. A disk or an image younger
 //! than a day stays, since a run may have made it a moment before its session's record names it.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -10,7 +11,7 @@ use pandra_state::{DiskId, Listed, PendingDelete, Sessions, StoredPart, VmStore}
 
 use super::Pruned;
 use super::leftovers::is_old;
-use crate::vm::{kept_image_references, pinned};
+use crate::vm::{kept_image_references, pinned, release_guest_key};
 use crate::{Context, OpError};
 
 /// What the session records name: their disks and their images' manifests.
@@ -47,9 +48,7 @@ pub(super) fn take_vm_parts(
     let pins = pandra_vm::pins();
     let kernel = pinned(pins.kernel.reference)
         .map(|(_, digest)| StoredPart::kernel(pins.kernel.version, &digest));
-    let guest = pins
-        .guest
-        .map(|guest| pinned(guest.reference).map(|(_, digest)| StoredPart::guest(&digest)));
+    let guest = pins.guest.map(|_| StoredPart::guest(&release_guest_key()));
     let now = cx.clock().now();
     let mut taken = Vec::new();
     for part in &parts {
@@ -69,11 +68,8 @@ pub(super) fn take_vm_parts(
                 }),
             // A pin that does not parse keeps every kernel.
             StoredPart::Kernel(_) => kernel.as_ref().is_some_and(|pinned| pinned != part),
-            // A build without a pinned guest keeps none; one whose pin does not parse keeps all.
-            StoredPart::Guest(_) => match &guest {
-                None => true,
-                Some(pinned) => pinned.as_ref().is_some_and(|pinned| pinned != part),
-            },
+            // A build that takes no guest from a release keeps none.
+            StoredPart::Guest(_) => guest.as_ref().is_none_or(|kept| kept != part),
         };
         if unused {
             match store.take(lock, part) {

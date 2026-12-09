@@ -47,6 +47,13 @@ pub enum TarEntry<'a> {
         /// What it points to.
         target: &'a str,
     },
+    /// A hard link to an earlier entry, named by that entry's name.
+    Hardlink {
+        /// The entry's name.
+        path: &'a str,
+        /// The earlier entry's name.
+        target: &'a str,
+    },
 }
 
 /// A gzipped tar file holding `entries` in order, in GNU format.
@@ -82,6 +89,14 @@ pub fn tar_gz(entries: &[TarEntry<'_>]) -> Vec<u8> {
                     .expect("the link target fits");
                 (path.as_bytes(), &[])
             }
+            TarEntry::Hardlink { path, target } => {
+                header.set_entry_type(EntryType::Link);
+                header.set_mode(0o644);
+                header
+                    .set_link_name_literal(target)
+                    .expect("the link target fits");
+                (path.as_bytes(), &[])
+            }
         };
         header.set_size(u64::try_from(data.len()).expect("a test entry fits"));
         header
@@ -101,7 +116,8 @@ pub fn tar_gz(entries: &[TarEntry<'_>]) -> Vec<u8> {
 ///
 /// # Panics
 ///
-/// For a [`TarEntry::RawFile`] whose name is not UTF-8, which a zip entry's name must be.
+/// For a [`TarEntry::RawFile`] whose name is not UTF-8, which a zip entry's name must be, and
+/// for a [`TarEntry::Hardlink`], which a zip file cannot hold.
 pub fn zip_file(entries: &[TarEntry<'_>]) -> Vec<u8> {
     let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
     for entry in entries {
@@ -130,6 +146,7 @@ pub fn zip_file(entries: &[TarEntry<'_>]) -> Vec<u8> {
                     .add_symlink(*path, *target, SimpleFileOptions::default())
                     .expect("add a link");
             }
+            TarEntry::Hardlink { .. } => panic!("zip has no hard links"),
         }
     }
     writer.finish().expect("finish a buffer").into_inner()

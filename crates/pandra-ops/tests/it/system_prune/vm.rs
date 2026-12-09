@@ -149,7 +149,7 @@ fn plant(fixture: &Fixture) -> Planted {
         guest(fixture, &Digest::sha256(b"guest 1")),
         guest(fixture, &Digest::sha256(b"guest 2")),
     ];
-    assert!(pins.guest.is_none(), "a test build pins no guest");
+    assert!(pins.guest.is_none(), "a test build downloads no guest");
     let image_part = |manifest, writer| StoredPart::Image { manifest, writer };
     Planted {
         removed: vec![

@@ -36,7 +36,7 @@ async fn image_without_label() {
         assert!(
             requests
                 .iter()
-                .all(|path| !path.contains("acme/vm-kernel") && !path.contains("acme/pandra-guest")),
+                .all(|path| !path.contains("acme/vm-kernel") && !path.contains("sha256.sum")),
             "{name}: no part was downloaded before the image's refusal: {requests:?}"
         );
         assert!(

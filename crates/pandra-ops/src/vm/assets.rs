@@ -1,11 +1,13 @@
-//! What a VM run needs: the kernel and the guest binary by this build's pins, the image, and the
+//! What a VM run needs: the kernel by this build's pins, the guest binary, the image, and the
 //! harness's Linux build. Each is found without the network; [`ensure_vm_assets`] downloads and
 //! verifies what is missing, and [`vm_assets_missing`] says what a start would fetch and what
 //! blocks it.
 //!
-//! The kernel and the guest binary are images of one gzip layer with one file, fetched by digest
-//! through the registry client and read by the layer reader the image uses, so the manifest, the
-//! layer, and its `diff_id` are each checked against the pinned digest's chain. Every refusal of
+//! The kernel is an image of one gzip layer with one file, fetched by digest through the registry
+//! client and read by the layer reader the image uses, so the manifest, the layer, and its
+//! `diff_id` are each checked against the pinned digest's chain. The guest comes from the Linux
+//! arm64 archive of this build's release, checked against the release's `sha256.sum`, and its
+//! binary against the running Pandra's version and build commit. Every refusal of
 //! a part that is missing or cannot be used, and every check of the image's manifest and
 //! configuration, comes before the first download; the harness's own checks come in its install,
 //! after the other parts. Nothing unverified is kept: a part is built in `tmp/` and published by
@@ -27,7 +29,8 @@ use pandra_state::{StoreError, UnpackedImage, VmStore, VmStoreError};
 use pandra_vm::{OciPin, VmPins};
 use serde_json::json;
 
-use self::fetch::{fetch_image, fetch_part, resolve_image, write_initrd};
+pub(crate) use self::beside::{MAX_GUEST_BYTES, release_guest_key};
+use self::fetch::{fetch_guest, fetch_image, fetch_kernel, resolve_image, write_initrd};
 use super::VM_ASSETS_LOCK;
 use crate::config::load::load;
 use crate::harness::adapter_for;
@@ -43,9 +46,6 @@ mod fetch;
 #[cfg(test)]
 mod tests;
 
-/// The guest binary's file at the root of its artifact's layer.
-const GUEST_FILE: &str = "pandra";
-
 /// The kernel's file at the root of its artifact's layer.
 const KERNEL_FILE: &str = "Image";
 
@@ -53,7 +53,7 @@ const KERNEL_FILE: &str = "Image";
 /// supports.
 const BASE_LABEL: (&str, &str) = ("io.pandra.vm-base", "1");
 
-/// The bounds of a kernel's or a guest binary's layer, each far above what a release publishes.
+/// The bounds of a kernel's layer, each far above what a release publishes.
 const PART_LIMITS: ImageLimits = ImageLimits {
     decompressed_bytes: 1 << 30,
     content_bytes: 512 << 20,
@@ -207,18 +207,17 @@ impl<T> Find<T> {
     }
 }
 
-/// The pins as references by digest.
+/// The kernel's pin as a reference by digest, and the key of the guest from the release.
 struct Pinned {
     kernel: (OciReference, Digest),
-    guest: Option<(OciReference, Digest)>,
+    guest: Option<Digest>,
 }
 
 impl Pinned {
     fn of(pins: &VmPins) -> Result<Self, OpError> {
-        let guest = pins.guest.as_ref().map(pinned).transpose()?;
         Ok(Self {
             kernel: pinned(&pins.kernel)?,
-            guest,
+            guest: pins.guest.map(|_| release_guest_key()),
         })
     }
 }
@@ -290,9 +289,9 @@ fn find(
     };
     let guest = match (&want.guest_override, &pinned.guest) {
         (Some(path), _) => local_guest(path, store, key, u64::MAX),
-        (None, Some((_, digest))) => stored(store.initrd(digest), Part::Guest, Find::Fetch),
+        (None, Some(key)) => stored(store.initrd(key), Part::Guest, Find::Fetch),
         (None, None) => match beside::guest_beside(cx.pandra_bin()) {
-            Ok(path) => local_guest(&path, store, key, beside::MAX_GUEST_BYTES),
+            Ok(path) => local_guest(&path, store, key, MAX_GUEST_BYTES),
             Err(issue) => Find::Blocked(issue),
         },
     };
@@ -344,7 +343,7 @@ fn find(
 fn local_guest(path: &Path, store: &VmStore, key: GuestKey, bound: u64) -> Find<PathBuf> {
     match local_file(path, Part::Guest) {
         Find::Present(path) if key == GuestKey::Skip => Find::Present(path),
-        Find::Present(path) => match file_sha256(&path, bound) {
+        Find::Present(path) => match local_guest_key(&path, bound) {
             Ok(key) => stored(
                 store.initrd(&key),
                 Part::Guest,
@@ -396,11 +395,13 @@ fn local_file(path: &Path, part: Part) -> Find<PathBuf> {
     }
 }
 
-/// The SHA-256 of the file at `path`, read as it is hashed: a local guest's key. It reads at most
-/// `bound` bytes, and refuses a file that is larger by the time it is read.
-fn file_sha256(path: &Path, bound: u64) -> io::Result<Digest> {
+/// A local guest's key: the SHA-256 of `pandra-local-guest:` followed by the file at `path`, read
+/// as it is hashed, so it never equals the key of the guest from the release. It reads at most
+/// `bound` bytes of the file, and refuses a file that is larger by the time it is read.
+fn local_guest_key(path: &Path, bound: u64) -> io::Result<Digest> {
     let mut file = File::open(path)?.take(bound.saturating_add(1));
     let mut context = ring::digest::Context::new(&ring::digest::SHA256);
+    context.update(b"pandra-local-guest:");
     let mut buffer = vec![0; 64 << 10];
     loop {
         let read = file.read(&mut buffer)?;
@@ -889,28 +890,22 @@ async fn fetch_with(
             });
             let staged = store.stage_kernel(pins.kernel.version, digest)?;
             let to = staged.dir().join(KERNEL_FILE);
-            fetch_part(cx, &net, &store, reference, Part::Kernel, &to).await?;
+            fetch_kernel(cx, &net, &store, reference, &to).await?;
             staged.publish()?;
         }
         match &found.guest {
             Find::Fetch => {
-                let (reference, digest) =
-                    pinned.guest.as_ref().expect("a guest to fetch is pinned");
+                let (release, key) = pins
+                    .guest
+                    .as_ref()
+                    .zip(pinned.guest.as_ref())
+                    .expect("a guest to fetch comes from a release");
                 cx.emit(Event::Progress {
                     phase: Phase::Fetching,
                     subject: Some(part_name(Part::Guest, want, pins)),
                 });
-                let staged = store.stage_guest(digest)?;
-                let binary = staged.dir().join(GUEST_FILE);
-                fetch_part(cx, &net, &store, reference, Part::Guest, &binary).await?;
-                write_initrd(&binary, &staged.dir().join("initrd")).await?;
-                // It is inside the RAM disk, which is all that is kept of a guest.
-                std::fs::remove_file(&binary).map_err(|source| {
-                    OpError::from(StoreError::Io {
-                        path: binary,
-                        source,
-                    })
-                })?;
+                let staged = store.stage_guest(key)?;
+                fetch_guest(cx, &net, &store, release, &staged.dir().join("initrd")).await?;
                 staged.publish()?;
             }
             Find::Write { from, key } => {

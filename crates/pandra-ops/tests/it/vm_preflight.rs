@@ -197,7 +197,7 @@ async fn assets_offline() {
     let guest = &error.issues[1].message;
     assert!(
         guest.starts_with(&format!(
-            "this build of pandra pins no guest binary and found none of its version and commit beside {}; build one with `cargo xtask build-vm` in the checkout pandra was built from, put a Linux arm64 build of the same commit beside it as pandra-guest, or set [vm] guest to a Linux arm64 build of pandra",
+            "this build of pandra downloads no guest and found none of its version and commit beside {}; build one with `cargo xtask build-vm` in the checkout pandra was built from, put a Linux arm64 build of the same commit beside it as pandra-guest, or set [vm] guest to a Linux arm64 build of pandra",
             pandra_test_support::workspace_bin("pandra").display()
         )),
         "{guest}"
