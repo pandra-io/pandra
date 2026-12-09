@@ -3,6 +3,8 @@ import GetStarted from './GetStarted.vue'
 import ClosingCta from './ClosingCta.vue'
 import Highlights from './Highlights.vue'
 import AgentFileDiagram from './AgentFileDiagram.vue'
+import PortableDiagram from './PortableDiagram.vue'
+import VendorDiagram from './VendorDiagram.vue'
 import SetupDiagram from './SetupDiagram.vue'
 import ImageDiagram from './ImageDiagram.vue'
 import PandraSymbol from './PandraSymbol.vue'
@@ -57,20 +59,7 @@ const standards = [
           <a class="show-link" href="/share/">Agent sharing docs</a>
         </div>
       </div>
-      <figure class="hl-card-box" aria-label="Sharing an agent via Git or an OCI registry">
-        <div class="hero-term">
-          <div class="hero-term-head"><span class="who who-you">Publish</span></div>
-<pre><code><span class="p">$</span> <span class="c">cd my-agent</span>
-<span class="p">$</span> <span class="c">git tag</span> <span class="a">v0.1.0</span> <span class="o">&amp;&amp;</span> <span class="c">git push</span> <span class="a">origin main v0.1.0</span>
-<span class="p">$</span> <span class="c">pandra push</span> <span class="a">ghcr.io/acme/my-agent</span></code></pre>
-        </div>
-        <div class="hero-hop"><span aria-hidden="true">↓</span> on target machine</div>
-        <div class="hero-term hero-term-alt">
-          <div class="hero-term-head"><span class="who who-mate">Consume</span><span>~/src/api</span></div>
-<pre><code><span class="p">$</span> <span class="c">pandra run</span> <span class="a">github.com/acme/my-agent@v0.1.0</span>
-</code></pre>
-        </div>
-      </figure>
+      <PortableDiagram />
     </div>
   </section>
 
@@ -106,21 +95,7 @@ const standards = [
           <a class="show-link" href="/configure/targets">Targets and settings docs</a>
         </div>
       </div>
-      <figure class="hl-card-box" aria-label="Run the same agent across harnesses and models">
-        <div class="hero-term">
-          <div class="hero-term-head"><span>Terminal</span></div>
-<pre><code><span class="m"># run the same agent on different harnesses and models</span>
-<span class="p">$</span> <span class="c">pandra run</span> <span class="a">my-agent</span> <span class="f">--harness</span> <span class="a">claude-code</span>
-<span class="p">$</span> <span class="c">pandra run</span> <span class="a">my-agent</span> <span class="f">--harness</span> <span class="a">codex</span> <span class="f">--effort</span> <span class="a">high</span>
-<span class="p">$</span> <span class="c">pandra run</span> <span class="a">my-agent</span> <span class="f">--harness</span> <span class="a">pi</span> <span class="f">--model</span> <span class="a">gpt-6.2-sol</span>
-
-<span class="m"># save a target and make it your default harness</span>
-<span class="p">$</span> <span class="c">pandra config target set</span> <span class="a">production</span> <span class="f">--harness</span> <span class="a">pi</span> <span class="a">\</span>
-    <span class="f">--model</span> <span class="a">deepseek/deepseek-v4.1-flash-1017</span>
-<span class="p">$</span> <span class="c">pandra config target use</span> <span class="a">production</span>
-<span class="p">$</span> <span class="c">pandra run</span> <span class="a">my-agent</span></code></pre>
-        </div>
-      </figure>
+      <VendorDiagram />
     </div>
   </section>
 

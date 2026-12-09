@@ -895,36 +895,6 @@ a.page-actions-item:hover,
   color: var(--pd-term-muted);
 }
 
-/* Who is typing, for examples that span two machines. */
-.who {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  color: var(--pd-term-ink);
-}
-
-.who::before {
-  content: '';
-  inline-size: 0.5rem;
-  block-size: 0.5rem;
-  border-radius: 50%;
-}
-
-.who-you::before { background: #a6d9ba; }
-.who-mate::before { background: #8fc0dc; }
-
-/* The second machine's terminal is a cooler dark, so the two read as separate. */
-.hero-term.hero-term-alt {
-  background: #162330;
-}
-
-.hero-hop {
-  padding: 0.5rem 1.5rem;
-  font-size: 0.75rem;
-  color: var(--pd-muted);
-  text-align: center;
-}
-
 .hero-term pre {
   margin: 0;
   padding: 0.875rem 1.5rem 1.25rem;
@@ -1319,12 +1289,8 @@ a.page-actions-item:hover,
   color: var(--pd-ink);
 }
 
-/* The agent file diagram: pandra.toml open in an editor, with a terminal
-   below it where the commands that write it run. */
+/* The agent file diagram. */
 .af {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.875rem;
   min-inline-size: 0;
 }
 
@@ -1361,7 +1327,6 @@ a.page-actions-item:hover,
 
 .af-name .pd-symbol { font-size: 1rem; }
 
-/* The editor has room for every line from the start, as an editor does. */
 .af-code {
   margin: 0;
   padding-block: 0.625rem;
@@ -1375,14 +1340,12 @@ a.page-actions-item:hover,
 .af-line {
   display: grid;
   grid-template-columns: 3.25rem minmax(0, 1fr);
-  opacity: 0;
-  transition: opacity 200ms var(--pd-ease), background-color 200ms var(--pd-ease);
 }
 
-.af-line.is-shown { opacity: 1; }
+.af-line.is-current,
+.af-cmd.is-current { background: rgb(127 207 159 / 0.24); }
 
 .af-gutter {
-  position: relative;
   padding-inline-end: 0.875rem;
   text-align: end;
   color: var(--pd-faint);
@@ -1395,525 +1358,44 @@ a.page-actions-item:hover,
   overflow-wrap: anywhere;
 }
 
-/* The lines a command writes arrive in turn once it has printed, tinted and
-   marked as additions, as in a diff. */
-.af-line.is-new {
-  background: var(--pd-diff-add);
-  transition-delay: calc(900ms + var(--j) * 60ms);
-}
-
-.af-mark {
-  position: absolute;
-  inset-inline-start: 0.5rem;
-  color: var(--pd-accent);
-  visibility: hidden;
-}
-
-.af-line.is-new .af-mark { visibility: visible; }
-
 .af-code .k { color: var(--pd-accent); }
 .af-code .s { color: var(--pd-muted); }
 .af-code .t { color: var(--pd-ink); font-weight: 600; }
 
-/* The terminal, docked under the editor. */
 .af-term {
-  display: grid;
-  padding: 0.625rem 1rem;
-  border-block-start: 1px solid var(--pd-rule);
+  padding-block: 0.625rem;
   background: var(--pd-term);
-  color: var(--pd-term-ink);
   font-family: var(--vp-font-family-mono);
   font-size: 0.75rem;
   line-height: 1.25rem;
 }
 
-/* Every step's lines take one cell, so the terminal is as tall as the longest. */
-.af-run { grid-area: 1 / 1; }
-.af-run:not(.is-current) { visibility: hidden; }
+.af-command-divider { margin: 0.375rem 0.75rem; border: 0; border-block-start: 1px solid rgb(127 207 159 / 0.24); }
 
-.af-run p {
+.af-cmd {
   margin: 0;
+  padding: 0.375rem 1rem;
   white-space: pre-wrap;
   overflow-wrap: break-word;
+  color: var(--pd-term-ink);
 }
 
-.af-cmd { color: #ffffff; }
+button.af-cmd { display: block; inline-size: 100%; border: 0; background: transparent; font: inherit; text-align: start; cursor: pointer; }
+button.af-cmd:focus-visible { outline: 2px solid #7fcf9f; outline-offset: -2px; }
+.af-cmd.is-current { color: #ffffff; }
 .af-p { color: #7fcf9f; font-weight: 600; }
-
-/* The command shows first, and what it printed a moment later. */
-.af.is-live .af-run.is-current .af-cmd { animation: af-in 200ms var(--pd-ease) both; }
-.af.is-live .af-run.is-current .af-out { animation: af-in 200ms var(--pd-ease) 600ms both; }
-
-/* Before pandra init the editor holds no file: the tab and the first lines
-   arrive once it has printed. */
-.af.is-live.is-fresh .af-name { animation: af-in 200ms var(--pd-ease) 800ms both; }
-.af.is-live.is-fresh .af-line.is-init { animation: af-in 200ms var(--pd-ease) calc(900ms + var(--j) * 60ms) both; }
-
-@keyframes af-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
 
 @media (max-width: 639px) {
   .af-line { grid-template-columns: 2.75rem minmax(0, 1fr); }
   .af-gutter { padding-inline-end: 0.625rem; }
-  .af-mark { inset-inline-start: 0.375rem; }
   .af-text { padding-inline-end: 0.75rem; }
-  .af-term { padding-inline: 0.75rem; }
-}
-
-/* The setup diagram: your files lie askew on a desk, the agent stands neat
-   beside the session, and the session loads what it is given. Each item lifts
-   off the file it comes from. Whatever is not shown keeps its room, so the
-   diagram never changes size: the files that move out of your setup leave
-   their slots, and the rest close up within the same desk. */
-.sd {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.875rem;
-}
-
-/* The session sits under your files, with the agent beside it; on a phone
-   the agent comes first. */
-.sd-run {
-  display: grid;
-  grid-template: "agent" "ctx" / minmax(0, 1fr);
-  align-items: start;
-  gap: 0.75rem;
-}
-
-.sd-agent { grid-area: agent; }
-.sd-ctx { grid-area: ctx; }
-
-@media (min-width: 640px) {
-  .sd-run { grid-template: "ctx agent" / minmax(0, 1fr) auto; }
-}
-
-.sd-pile,
-.sd-agent,
-.sd-ctx {
-  border: 1px solid var(--pd-rule);
-  border-radius: 12px;
-  min-inline-size: 0;
-}
-
-.sd-pile {
-  padding: 0.75rem 0.875rem 1rem;
-  background: var(--pd-canvas);
-}
-
-.sd-agent {
-  padding: 0.75rem 0.875rem 0.875rem;
-  background: var(--pd-white);
-  box-shadow: var(--pd-shadow);
-  transition:
-    border-color 400ms var(--pd-ease),
-    background-color 400ms var(--pd-ease),
-    box-shadow 400ms var(--pd-ease);
-}
-
-/* Run with pandra, the agent is what the session is made of. */
-.sd.is-pandra .sd-agent {
-  border-color: var(--pd-accent);
-  background-color: var(--pd-accent-soft);
-  box-shadow:
-    0 0 0 4px color-mix(in oklab, var(--pd-accent) 14%, transparent),
-    var(--pd-shadow);
-}
-
-.sd-head {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-block-end: 0.75rem;
-}
-
-.sd-symbol,
-.sd-logo {
-  flex: none;
-  font-size: 1.125rem;
-  line-height: 0;
-}
-
-
-.sd-logo svg {
-  display: block;
-  inline-size: 1em;
-  block-size: 1em;
-}
-
-.sd-label {
-  display: grid;
-  min-inline-size: 0;
-  margin-inline-end: auto;
-}
-
-.sd-label strong {
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  font-weight: 560;
-}
-
-.sd-label > span {
-  font-size: 0.75rem;
-  line-height: 1rem;
-  color: var(--pd-faint);
-}
-
-/* Your files: in columns, each nudged and tilted a little. */
-.sd-files {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem 0.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-@media (min-width: 640px) {
-  .sd-files { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-
-.sd-slot {
-  justify-self: start;
-  max-inline-size: 100%;
-  margin: var(--y) 0 0 var(--x);
-}
-
-.sd-file,
-.sd-agent-file,
-.sd-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3125rem;
-  max-inline-size: 100%;
-  font-family: var(--vp-font-family-mono);
-  font-size: 0.6875rem;
-  line-height: 1rem;
-  white-space: nowrap;
-}
-
-.sd-file .pd-icon,
-.sd-agent-file .pd-icon,
-.sd-chip .pd-icon {
-  flex: none;
-  color: var(--pd-faint);
-}
-
-.sd-file,
-.sd-agent-file {
-  padding: 0.3125rem 0.5rem;
-  border: 1px solid var(--pd-rule-strong);
-  border-radius: 6px;
-  background: var(--pd-white);
-  box-shadow: 0 1px 2px rgb(31 29 24 / 0.08);
-  color: var(--pd-ink);
-}
-
-.sd-file {
-  transform: rotate(var(--r));
-  transition:
-    border-color 300ms var(--pd-ease),
-    background-color 300ms var(--pd-ease),
-    translate 400ms var(--pd-ease),
-    opacity 300ms var(--pd-ease);
-}
-
-/* The files a review needs stand out while the agent takes them. */
-.sd.is-picking .sd-slot.is-needed .sd-file {
-  border-color: var(--pd-accent);
-  background-color: color-mix(in oklab, var(--pd-accent) 10%, var(--pd-white));
-}
-
-/* .mcp.json stays: it stands out only until its jira entry has lifted off. */
-.sd.is-live.is-picking .sd-slot.is-needed:not(.is-moved) .sd-file {
-  animation: sd-give 1500ms var(--pd-ease) both;
-}
-
-@keyframes sd-give {
-  from,
-  to {
-    border-color: var(--pd-rule-strong);
-    background-color: var(--pd-white);
-  }
-
-  20%,
-  80% {
-    border-color: var(--pd-accent);
-    background-color: color-mix(in oklab, var(--pd-accent) 10%, var(--pd-white));
-  }
-}
-
-/* A file that moves to the agent leaves your setup as it lifts off, and
-   stays gone while pandra runs. */
-.sd.is-picking .sd-slot.is-moved .sd-file,
-.sd.is-pandra .sd-slot.is-moved .sd-file { opacity: 0; }
-
-.sd.is-picking .sd-slot.is-moved .sd-file {
-  transition:
-    border-color 300ms var(--pd-ease),
-    background-color 300ms var(--pd-ease),
-    opacity 150ms var(--pd-ease) calc(600ms + var(--k) * 150ms);
-}
-
-/* Once they have gone, the files that stay close up: your setup is smaller.
-   Too narrow for columns, the files wrap unevenly and keep their places. */
-@media (min-width: 360px) {
-  .sd.is-picking .sd-slot:not(.is-moved) .sd-file,
-  .sd.is-pandra .sd-slot:not(.is-moved) .sd-file { translate: var(--cx) var(--cy); }
-
-  .sd.is-picking .sd-slot:not(.is-moved) .sd-file {
-    transition:
-      border-color 300ms var(--pd-ease),
-      background-color 300ms var(--pd-ease),
-      translate 500ms var(--pd-ease) 1800ms;
-  }
-}
-
-/* The agent: a slot for each file it takes, empty until the file arrives. */
-.sd-agent-files {
-  display: grid;
-  gap: 0.375rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.sd-agent-slot {
-  display: grid;
-  border: 1px dashed var(--pd-rule-strong);
-  border-radius: 6px;
-}
-
-.sd-agent-file {
-  display: flex;
-  max-inline-size: none;
-  margin: -1px;
-  visibility: hidden;
-}
-
-.sd.is-picking .sd-agent-file,
-.sd.is-pandra .sd-agent-file { visibility: visible; }
-
-/* Each file the agent takes lifts off yours: a whole file, or the jira
-   entry of .mcp.json. */
-.sd.is-live.is-picking .sd-agent-file {
-  position: relative;
-  z-index: 2;
-  animation: sd-take 800ms cubic-bezier(0.5, 0, 0.2, 1) calc(600ms + var(--k) * 150ms) both;
-}
-
-@keyframes sd-take {
-  from { transform: translate(var(--dx), var(--dy)) rotate(-3deg); opacity: 0; }
-  20% { opacity: 1; }
-  to { transform: none; opacity: 1; }
-}
-
-/* The session: the command that starts it, over what it loads. */
-.sd-ctx {
-  overflow: visible;
-  background: var(--pd-white);
-  box-shadow: var(--pd-shadow);
-}
-
-.sd-cmds {
-  display: grid;
-  padding: 0.5rem 0.875rem;
-  border-start-start-radius: 11px;
-  border-start-end-radius: 11px;
-  background: var(--pd-term);
-  color: #ffffff;
-  font-family: var(--vp-font-family-mono);
-  font-size: 0.75rem;
-  line-height: 1.25rem;
-}
-
-.sd-cmds > span { grid-area: 1 / 1; }
-.sd-cmds > span:not(.is-current) { visibility: hidden; }
-.sd-p { color: #7fcf9f; font-weight: 600; }
-
-.sd-ctx-title {
-  margin: 0;
-  padding: 0.625rem 0.875rem 0;
-  font-size: 0.75rem;
-  line-height: 1rem;
-  color: var(--pd-faint);
-}
-
-.sd-layers {
-  display: grid;
-  padding: 0.5rem 0.875rem 0.875rem;
-}
-
-.sd-layer {
-  grid-area: 1 / 1;
-  display: flex;
-  flex-wrap: wrap;
-  align-content: start;
-  gap: 0.375rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.sd-layer:not(.is-current) { visibility: hidden; }
-
-.sd-load { position: relative; max-inline-size: 100%; }
-
-.sd-chip {
-  padding: 0.25rem 0.5rem;
-  border: 1px solid var(--pd-rule);
-  border-radius: 999px;
-  background: var(--pd-canvas);
-  color: var(--pd-ink);
-  transition:
-    border-color 300ms var(--pd-ease),
-    background-color 300ms var(--pd-ease);
-}
-
-/* While the agent takes its files, the same items in the session stand out:
-   the few of all it loads that a review needs. With pandra, they are all
-   it loads. */
-.sd.is-picking .sd-load.is-needed .sd-chip,
-.sd.is-pandra .sd-chip {
-  border-color: color-mix(in oklab, var(--pd-accent) 30%, transparent);
-  background: var(--pd-accent-soft);
-}
-
-/* Each item the session loads lifts off its file and flies to its place. */
-.sd.is-live .sd-layer.is-current .sd-load { z-index: 1; }
-
-.sd.is-live .sd-layer.is-current .sd-chip {
-  animation: sd-load 800ms cubic-bezier(0.5, 0, 0.2, 1) calc(var(--sd-start, 300ms) + var(--k) * 140ms) both;
-}
-
-.sd.is-pandra .sd-layer { --sd-start: 600ms; }
-
-@keyframes sd-load {
-  from { transform: translate(var(--dx), var(--dy)) scale(0.9); opacity: 0; }
-  20% { opacity: 1; }
-  to { transform: none; opacity: 1; }
-}
-
-/* How full the context is: a sketch that fills as the items arrive. */
-.sd-meter {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  padding: 0 0.875rem 0.875rem;
-  font-size: 0.75rem;
-  line-height: 1rem;
-  color: var(--pd-faint);
-}
-
-.sd-meter-bar {
-  flex: 1;
-  block-size: 6px;
-  border-radius: 3px;
-  background: var(--pd-canvas-2);
-  overflow: hidden;
-}
-
-.sd-meter-fill {
-  display: block;
-  block-size: 100%;
-  inline-size: calc(var(--sd-full, 0.3) * 100%);
-  border-radius: 3px;
-  background: var(--pd-tone-ask);
-  transition:
-    inline-size 1800ms var(--pd-ease) 400ms,
-    background-color 400ms var(--pd-ease);
-}
-
-.sd.is-pandra .sd-meter-fill {
-  background: var(--pd-accent);
-  transition-duration: 900ms, 400ms;
-  transition-delay: 700ms, 0s;
-}
-
-@media (min-width: 360px) and (max-width: 639px) {
-  .sd-agent-files { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-/* Too narrow for two columns of files: they wrap as they fall. */
-@media (max-width: 359px) {
-  .sd-files {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-  }
-
-  .sd-slot { margin-inline-start: calc(var(--x) / 4); }
+  .af-cmd { padding-inline: 0.75rem; }
 }
 
 /* A diagram waiting for the visitor to reach it holds its first step's
    entrances at their start (see loop.ts). The diagrams' own rules set each
    animation whole, so only this outranks them. */
 .is-waiting * { animation-play-state: paused !important; }
-
-/* Every caption takes one cell and only the current one shows, so the
-   longest sets the height whichever step is showing. */
-.sd-caption,
-.af-caption {
-  display: grid;
-  padding-inline: 0.25rem;
-  font-size: 0.875rem;
-  color: var(--pd-muted);
-}
-
-.sd-caption > span,
-.af-caption > span { grid-area: 1 / 1; }
-
-.sd-caption > span:not(.is-current),
-.af-caption > span:not(.is-current) { visibility: hidden; }
-
-/* The image diagram: a build and a run typed out in a terminal, as the hero's. */
-.id {
-  display: grid;
-  gap: 0.875rem;
-  min-inline-size: 0;
-}
-
-.id-term {
-  border-radius: 10px;
-  background: var(--pd-term);
-  color: var(--pd-term-ink);
-  box-shadow: var(--pd-shadow);
-  overflow: hidden;
-}
-
-.id-term-head {
-  padding: 0.875rem 1.5rem 0;
-  font-size: 0.75rem;
-  line-height: 1rem;
-  color: var(--pd-term-muted);
-}
-
-.id-term pre {
-  margin: 0;
-  padding: 0.875rem 1.5rem 1.25rem;
-  font-family: var(--vp-font-family-mono);
-  font-size: 0.8125rem;
-  line-height: 1.625rem;
-  white-space: pre;
-  overflow-x: auto;
-}
-
-/* A line keeps its room before it appears, so the terminal never changes size. */
-.id-line { opacity: 0; transition: opacity 200ms var(--pd-ease); }
-.id-line.is-shown { opacity: 1; }
-
-.id-p { color: #7fcf9f; font-weight: 600; }
-.id-cmd, .id-cont { color: #ffffff; }
-.id-m, .id-step, .id-done { color: var(--pd-term-muted); }
-.id-out { color: var(--pd-term-ink); }
-.id-key { color: #7fcf9f; }
-
-.id-caption {
-  padding-inline: 0.25rem;
-  font-size: 0.875rem;
-  color: var(--pd-muted);
-}
 
 /* A diagram on a guide page (Diagram.vue): boxes for things, groups for what
    holds them, arrows labelled with commands, drawn whole under the prose that

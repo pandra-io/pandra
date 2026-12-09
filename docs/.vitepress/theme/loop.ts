@@ -10,9 +10,9 @@ export function useLoop(el: Ref<HTMLElement | null>, durations: number[]) {
   const step = ref(last)
   // Whether the story plays: a diagram can lay out room it needs only then.
   const live = ref(false)
-  // Whether the story holds still: the visitor asked
-  // for reduced motion.
-  const paused = ref(false)
+  const manual = ref(false)
+  let resumeOnLeave = false
+  let pressTarget: EventTarget | null = null
   // Whether the story waits on its first step for the visitor to reach it,
   // so it starts from the beginning where they can see it, not while they
   // read the page above. A diagram holds its first step's entrances at
@@ -28,6 +28,24 @@ export function useLoop(el: Ref<HTMLElement | null>, durations: number[]) {
   const stop = () => {
     window.clearTimeout(timer)
     timer = undefined
+  }
+  const rememberPress = (event: PointerEvent) => {
+    pressTarget = event.target
+  }
+  const clearPress = () => {
+    pressTarget = null
+  }
+  const select = (index: number, event: FocusEvent | MouseEvent) => {
+    // A press can focus the button even if a drag prevents the click.
+    const pointerFocus = event.type === 'focus' && pressTarget instanceof Node
+      && event.target instanceof Node && event.target.contains(pressTarget)
+    resumeOnLeave = pointerFocus || event.type === 'mouseenter' || (event instanceof MouseEvent && event.detail > 0)
+    manual.value = true
+    waiting.value = false
+    stop()
+    window.clearTimeout(settle)
+    settle = undefined
+    step.value = index
   }
   const tick = () => {
     timer = window.setTimeout(() => {
@@ -50,15 +68,22 @@ export function useLoop(el: Ref<HTMLElement | null>, durations: number[]) {
     window.clearTimeout(settle)
     settle = undefined
     if (looking) waiting.value = false
-    if (looking && !paused.value) {
+    if (looking && live.value && !manual.value) {
       if (timer === undefined) tick()
     } else stop()
   }
 
+  const resume = () => {
+    clearPress()
+    if (!live.value || !resumeOnLeave) return
+    resumeOnLeave = false
+    manual.value = false
+    sync()
+  }
+
   onMounted(() => {
     if (!el.value || !('IntersectionObserver' in window)) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) paused.value = true
-    else {
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       step.value = 0
       live.value = true
       waiting.value = true
@@ -77,6 +102,10 @@ export function useLoop(el: Ref<HTMLElement | null>, durations: number[]) {
       { threshold: Array.from({ length: 21 }, (_, i) => i / 20) },
     )
     observer.observe(el.value)
+    el.value.addEventListener('pointerdown', rememberPress, true)
+    el.value.addEventListener('mouseleave', resume)
+    window.addEventListener('pointerup', clearPress, true)
+    window.addEventListener('pointercancel', clearPress, true)
     document.addEventListener('visibilitychange', sync)
   })
 
@@ -84,8 +113,12 @@ export function useLoop(el: Ref<HTMLElement | null>, durations: number[]) {
     stop()
     window.clearTimeout(settle)
     observer?.disconnect()
+    el.value?.removeEventListener('pointerdown', rememberPress, true)
+    el.value?.removeEventListener('mouseleave', resume)
+    window.removeEventListener('pointerup', clearPress, true)
+    window.removeEventListener('pointercancel', clearPress, true)
     document.removeEventListener('visibilitychange', sync)
   })
 
-  return { step, live, waiting }
+  return { step, live, waiting, manual, select }
 }
