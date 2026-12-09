@@ -692,11 +692,12 @@ async fn a_capture_until_an_answer() {
                 status: ExitStatus::Code(3),
             },
         },
-        // `read -t` times out on an open input, while a closed one ends it at once and the script
-        // exits 9; macOS's bash takes whole seconds only.
+        // `read -t` waits out its timeout on an open input, while a closed one ends it at once and
+        // the script exits 9. The wait is measured, since macOS's bash 3.2 returns 1 both on a
+        // timeout and at the end of the input, and `SECONDS` counts whole seconds only.
         Row {
             name: "input_kept_open",
-            script: r#"read a; read -t 1 b; s=$?; [ "$s" -gt 128 ] || exit 9; echo ok; sleep 60"#,
+            script: "read a; t=$SECONDS; read -t 2 b; [ $((SECONDS - t)) -ge 1 ] || exit 9; echo ok; sleep 60",
             timeout: LIMIT,
             max_output: 1024,
             expected: Until::Answered(b"ok".to_vec()),

@@ -510,13 +510,21 @@ async fn dial_tunnels_a_name_through_the_user_s_proxy() {
 #[tokio::test]
 async fn dial_reports_why_it_cannot_connect() {
     let user_proxy = PlainServer::start();
-    // Bound and never listened on, so a connection is refused; the port stays this test's, where a
-    // dropped listener's port could be taken by a test beside it.
-    let unlistened = tokio::net::TcpSocket::new_v4().expect("a socket");
-    unlistened
-        .bind("127.0.0.1:0".parse().expect("an address"))
-        .expect("bind");
-    let nobody = unlistened.local_addr().expect("address");
+    // On Linux, bound and never listened on, so a connection is refused and the port stays this
+    // test's, where a dropped listener's port could be taken by a test beside it. macOS leaves a
+    // connection to such a port unanswered until it times out, so there the port is a dropped
+    // listener's.
+    #[cfg(target_os = "linux")]
+    let (_unlistened, nobody) = {
+        let unlistened = tokio::net::TcpSocket::new_v4().expect("a socket");
+        unlistened
+            .bind("127.0.0.1:0".parse().expect("an address"))
+            .expect("bind");
+        let nobody = unlistened.local_addr().expect("address");
+        (unlistened, nobody)
+    };
+    #[cfg(not(target_os = "linux"))]
+    let nobody = listener().await.1;
     let rows = [
         ("nobody listens", None, None, ErrorKind::ConnectionRefused),
         (

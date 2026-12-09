@@ -258,7 +258,14 @@ async fn the_codex_query_runs_in_a_folder_of_its_own() {
     assert_eq!(served.env.get("CODEX_HOME"), Some(&served.env["HOME"]));
     assert_eq!(served.cwd, folder);
     assert_eq!(folder.parent(), Some(walk.lists().as_path()));
-    let mut names: Vec<&str> = served.env.keys().map(String::as_str).collect();
+    // On macOS, CoreFoundation, which the fake harness links, sets `__CF_USER_TEXT_ENCODING` in the
+    // environment of the process it starts in.
+    let mut names: Vec<&str> = served
+        .env
+        .keys()
+        .map(String::as_str)
+        .filter(|name| *name != "__CF_USER_TEXT_ENCODING")
+        .collect();
     names.sort_unstable();
     assert_eq!(names, ["CODEX_HOME", "HOME", "PATH"]);
     assert!(!folder.exists(), "the folder is removed");
@@ -497,21 +504,23 @@ async fn the_listing_asks_the_program_a_run_uses() {
         .home()
         .join(".local/share/pandra/harnesses/codex/0.169.0/bin");
     fs::create_dir_all(&entry).expect("create the managed Codex");
-    let _managed = HarnessFixture::install_as(&entry, "codex", &codex_listing(&["gpt-managed"]));
+    let _managed =
+        HarnessFixture::install_managed_as(&entry, "codex", &codex_listing(&["gpt-managed"]));
     let prompter = codex_defaults();
 
     config_setup(&walk.cx(&prompter, None), "notifier".to_owned())
         .await
         .expect("set up");
 
-    let (_, listed) = model_question(&prompter);
+    let (message, listed) = model_question(&prompter);
     assert_eq!(
         listed,
         [
             "codex's default",
             "gpt-managed about gpt-managed",
             "+ Type a model name"
-        ]
+        ],
+        "{message}"
     );
     // The program on `PATH` is asked its version alone.
     assert!(

@@ -52,10 +52,19 @@ impl HarnessFixture {
     ///
     /// As [`Self::install_as`].
     pub fn install_managed(dir: &Path, scenario: &Scenario) -> HarnessFixture {
-        let fixture = Self::install(dir, scenario);
+        Self::install_managed_as(dir, CLAUDE, scenario)
+    }
+
+    /// As [`Self::install_managed`], as `program`.
+    ///
+    /// # Panics
+    ///
+    /// As [`Self::install_as`].
+    pub fn install_managed_as(dir: &Path, program: &str, scenario: &Scenario) -> HarnessFixture {
+        let fixture = Self::install_as(dir, program, scenario);
         #[cfg(target_os = "macos")]
         {
-            let entry = dir.join(CLAUDE);
+            let entry = dir.join(program);
             fs::remove_file(&entry).expect("remove the fake harness link");
             fs::copy(workspace_bin("pandra-fake-harness"), &entry).expect("copy the fake harness");
         }
