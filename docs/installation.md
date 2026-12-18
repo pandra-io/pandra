@@ -1,5 +1,13 @@
 # Installation
 
+## With your coding agent
+
+Paste this into your coding agent:
+
+```
+Help me install and set up Pandra. Follow the instructions at: `https://pandra.io/installation.md`. Install the CLI, install the Pandra skill for yourself, and set yourself as the default target.
+```
+
 ## Prerequisites
 
 Supported platforms:
@@ -39,15 +47,39 @@ On macOS or Linux with [Homebrew](https://brew.sh):
 brew install pandra-io/tap/pandra
 ```
 
-## Agent setup
+## Coding Agent integration
 
-Pandra ships with a skill that helps your coding agent use it:
+Once the Pandra CLI is installed, you should integrate your coding agent with Pandra, and Pandra with your coding agent.
+
+Pandra refers to a coding agent as a "harness". The following harnesses are supported:
+
+Harness | Referred to as
+--- | ---
+[Claude Code](https://claude.com/product/claude-code) | `claude-code`
+[Codex](https://openai.com/codex/) | `codex`
+[Pi](https://pi.dev) | `pi`
+[Antigravity](https://antigravity.google/) | `antigravity`
+
+The following commands use the name specified in the table for `$HARNESS`.
+
+### Make Pandra use your coding agent
+
+Pandra will automatically look for a compatible harness the first time you run it, and prompt you to use it. You can also do it explicitly:
 
 ```sh
-pandra skill --harness claude-code
-pandra skill --harness codex
-pandra skill --harness pi
-pandra skill --harness antigravity
+# Optionally verify pandra recognizes your installed harness
+pandra harness list
+# "default" is an arbitrary name
+pandra config target set default --harness $HARNESS
+pandra config target use default
+```
+
+### Make your coding agent use Pandra
+
+Install Pandra's skill:
+
+```sh
+pandra skill --harness $HARNESS
 ```
 
 Run the command again after upgrading Pandra so the skill matches your installed version. See [AI agents using Pandra](automate/ai-agents.md).

@@ -7,15 +7,6 @@ Before you continue, make sure you have Pandra installed and ready by following 
 
 ## Run Agents
 
-### Check your harness
-
-Pandra works with the harness and subscription that you already have installed (Claude Code, Codex, Pi, or Antigravity CLI for example):
-
-```sh
-# Check that Pandra recognizes your installed harness
-pandra harness list
-```
-
 ### Run an agent
 
 ```sh
