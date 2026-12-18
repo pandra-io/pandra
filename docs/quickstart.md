@@ -181,8 +181,3 @@ pandra run github.com/acme/python-developer \
 ```
 
 There are more ways to share an agent, such as sharing a package archive, or sharing through OCI registries, but sharing through Git is the most straightforward way.
-
-
-## Next steps
-
-Continue learning about Pandra features in [Pandra at a glance](/glance), and go play with Pandra on your own!

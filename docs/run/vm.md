@@ -228,7 +228,7 @@ Push it to a registry, and name it in the `vm` tables:
 image = "ghcr.io/acme/dev-image:3"
 ```
 
-Pandra pulls the image with the credentials `pandra pull` uses. To use an image you built on your Mac without a remote registry, see [Run an agent in a VM with your own image](../examples/vm-image.md). An MCP server distributed as an OCI image cannot run in the VM.
+Pandra pulls the image with the credentials `pandra pull` uses. To use an image you built on your Mac without a remote registry, see [Run an agent in a VM with your own image](../guides/vm-image.md). An MCP server distributed as an OCI image cannot run in the VM.
 
 ## Publish a port
 

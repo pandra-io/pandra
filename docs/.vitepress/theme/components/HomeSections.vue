@@ -110,7 +110,7 @@ const standards = [
           Use standard input and output like other commands.
         </p>
         <div class="show-links">
-          <a class="show-link" href="/glance#agent-runtime-and-lifecycle">Walkthrough scripting with agents</a>
+          <a class="show-link" href="/features#agent-runtime-and-lifecycle">Walkthrough scripting with agents</a>
           <a class="show-link" href="/automate/">Automation documentation</a>
         </div>
       </div>
@@ -149,7 +149,7 @@ const standards = [
             Use GitOps, Terraform, or other modern DevOps practices.
         </p>
         <div class="show-links">
-          <a class="show-link" href="/glance#agents-in-production">Walkthrough agent containerization</a>
+          <a class="show-link" href="/features#agents-in-production">Walkthrough agent containerization</a>
           <a class="show-link" href="/integrations/containers">Containerization docs</a>
         </div>
       </div>

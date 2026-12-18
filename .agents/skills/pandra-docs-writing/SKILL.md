@@ -20,9 +20,9 @@ The scope is the files you were given, or the Markdown files a range changed (`g
 
 | Pages | Reader | Job | Holds | Links to, instead of restating |
 |---|---|---|---|---|
-| `docs/examples/` | a user with a goal | tutorial | one story, start to finish, each step with what the user sees | guide pages for each step's details |
-| Guide pages: `docs/*.md` and every section directory whose pages no other row holds (`docs/run/`, `docs/build/`, ...) | a user doing a task | how-to | how to do it, the common cases first | reference for the full lists |
-| `docs/reference/` | a user looking something up | reference | every command, field, and code, complete and dry | guide pages for how to use them |
+| `docs/guides/` | a user with a goal | tutorial | one story, start to finish, each step with what the user sees | guide pages for each step's details |
+| Docs pages: `docs/*.md` and every section directory whose pages no other row holds (`docs/run/`, `docs/build/`, ...) | a user looking to learn about a topic | explanation | the entire surface area of the product, usage and explanations. common cases first | reference for the full lists |
+| `docs/reference/` | a user looking up technical information | reference | every command, field, and code, complete and dry | guide pages for how to use them |
 | The specification | whoever builds or checks Pandra | reference | the exact behavior: inputs, outputs, errors, edge cases | design for why |
 | The design documents | whoever changes the design | explanation | why, the precedent, the alternatives rejected | spec for the behavior |
 | The records of the work | the owner and the agents | record | the development plan, the plans of each piece of work, research, and deferred work; never a development rule, style, or guideline, which goes to an agent's instructions or a skill | the spec and design |

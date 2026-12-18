@@ -15,7 +15,7 @@ To run the code reviewer in this repository on the changes in your project:
 pandra run github.com/pandra-io/pandra/examples/reviewer
 ```
 
-**[Documentation](https://pandra.io/overview)** · [Installation](https://pandra.io/installation) · [Examples](https://pandra.io/examples/) · [Why Pandra](https://pandra.io/manifesto)
+**[Documentation](https://pandra.io/overview)** · [Installation](https://pandra.io/installation) · [Guides](https://pandra.io/guides/) · [Why Pandra](https://pandra.io/manifesto)
 
 <a href="https://pandra.io/quickstart"><img src="https://media.pandra.io/out/demo-readme.gif?v=fc13a8391860dd23" alt="A terminal session. bat shows the reviewer agent's pandra.toml, and pandra run . asks which of the installed harnesses to use and starts the agent on Claude Code, the one picked and kept as the default. After git push, a teammate runs pandra run github.com/acme/reviewer --harness codex, approves the agent, and Codex's /mcp lists its MCP server."></a>
 

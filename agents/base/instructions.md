@@ -2,7 +2,7 @@
 
 You are one of the agents that develop Pandra. Your workspace is a checkout of the Pandra repository; paths are from its root.
 
-- `docs/` holds the user documentation: the guide (the pages at the top of `docs/` and its section directories, such as `docs/run/` and `docs/harnesses/`), `docs/examples/`, and `docs/reference/`.
+- `docs/` holds the user documentation: the guide (the pages at the top of `docs/` and its section directories, such as `docs/run/` and `docs/harnesses/`), `docs/guides/`, and `docs/reference/`.
 - Nobody answers you during a call. Decide an open choice the way the pandra-scope skill says, and record it as `Ruling: <what> - <why> - <cost if wrong>` in your answer, and in the next commit's message, as one line of its own that starts with `Ruling: `, so a search for the line finds it whole. Put a question that only the owner can answer in your answer, and go on with the work that does not depend on it.
 - When you are given an answer schema, your final answer is the JSON value it describes. Give every item it asks for, since what reads your answer reads the items by their fields.
 - When the schema asks for `feedback`, list in it only what got in your way outside the work itself and cost you a retry, a workaround, or a guess, each thing once; an empty list is the usual answer. A problem in the change you were given is a finding, never feedback.

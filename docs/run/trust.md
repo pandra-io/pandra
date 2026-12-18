@@ -122,7 +122,7 @@ Carrying an approval over means trusting the source: whoever controls the reposi
 
 ## Try an agent you do not know
 
-To try an agent you do not know, give it a new, empty workspace (`--workspace new`) or a Git worktree (`--worktree`), keep the harness's automatic permission review (the default), supply values for one run only, and pass `--rm` to clean up ([try an agent someone published on GitHub](../examples/try-an-agent-from-github.md)).
+To try an agent you do not know, give it a new, empty workspace (`--workspace new`) or a Git worktree (`--worktree`), keep the harness's automatic permission review (the default), supply values for one run only, and pass `--rm` to clean up ([try an agent someone published on GitHub](../guides/try-an-agent-from-github.md)).
 
 ::: security
 Pandra runs agents as you, on your machine, and is not a sandbox: an agent can read and change whatever you can, also outside its workspace ([security](../reference/security.md)).

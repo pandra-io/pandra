@@ -68,7 +68,7 @@ async function copy(which: 'install' | 'example', text: string) {
           <div class="gs-card gs-step">
             <div class="gs-step-head">
               <h2><Icon class="gs-icon" :svg="icons.play" />Try an example</h2>
-              <a class="gs-link" href="/examples/">Browse examples <Icon :svg="icons.arrowRight" /></a>
+              <a class="gs-link" href="/guides/">Browse guides <Icon :svg="icons.arrowRight" /></a>
             </div>
             <div class="install-line gs-cmd">
               <code><span class="prompt" aria-hidden="true">$</span> {{ exampleCmd }}</code>

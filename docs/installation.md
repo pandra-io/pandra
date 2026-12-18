@@ -76,7 +76,3 @@ To make your shell autocomplete Pandra commands, edit your shell setup as follow
 | zsh | `~/.zshrc` (after `compinit`) | `source <(pandra completion zsh)` |
 | fish | `~/.config/fish/completions/pandra.fish` | `pandra completion fish \| source` |
 | PowerShell | `$PROFILE` | `pandra completion powershell \| Out-String \| Invoke-Expression` |
-
-## Next steps
-
-Next, follow the [Quickstart](quickstart.md).
