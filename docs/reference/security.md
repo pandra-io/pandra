@@ -4,7 +4,7 @@ This page says what Pandra protects, what it does not, and which flaws count as 
 
 ## The principle
 
-Fetching, building, and inspecting an agent is safe, even when running it is not. An agent you run runs as you, with your files, environment variables, and credentials, and Pandra is not a sandbox: it does not contain the agent. To keep an agent apart from the rest of your machine, run it in a container, as [your agent in a container](../examples/your-agent-in-a-container.md) does.
+Fetching, building, and inspecting an agent is safe, even when running it is not. An agent you run runs as you, with your files, environment variables, and credentials, and Pandra is not a sandbox: it does not contain the agent. To keep an agent apart from the rest of your machine, run it in a container, as [your agent in a container](../guides/your-agent-in-a-container.md) does.
 
 A flaw is a vulnerability when it lets someone get an effect that this page says they cannot get: a party that was not given a capability gains it. You already hold every capability of your account, and so does anything that runs as you, an agent you run included. A report that needs that position to start from shows nothing that the position could not already do, so it is not a vulnerability.
 

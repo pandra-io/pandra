@@ -1,8 +1,6 @@
-# Pandra at a glance
+# Features
 
 This guide gives a brief overview of Pandra's main features and capabilities.
-
-Before continuing, read the [Quickstart](/quickstart).
 
 ## Agent runtime and lifecycle
 
@@ -164,7 +162,3 @@ docker run \
     --workspace /work \
     --prompt "hello"
 ```
-
-## Next steps
-
-By now you've read more than enough to take your first steps with Pandra, so go try it for yourself! What agents will you build and run?

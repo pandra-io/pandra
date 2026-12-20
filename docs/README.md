@@ -24,7 +24,3 @@ With Pandra, you use lean, purposeful custom agents instead of a bloated mega-ag
 ::: security
 An agent runs as you and inherits your shell's environment variables, credentials included. Pandra asks before it runs someone else's agent, but it is not a sandbox: [security](reference/security.md) says what it protects and what it does not.
 :::
-
-## Next steps
-
-Before you continue, make sure you install Pandra: [Installation](installation.md). Then follow the [Quickstart](quickstart.md).

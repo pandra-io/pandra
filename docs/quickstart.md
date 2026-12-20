@@ -7,15 +7,6 @@ Before you continue, make sure you have Pandra installed and ready by following 
 
 ## Run Agents
 
-### Check your harness
-
-Pandra works with the harness and subscription that you already have installed (Claude Code, Codex, Pi, or Antigravity CLI for example):
-
-```sh
-# Check that Pandra recognizes your installed harness
-pandra harness list
-```
-
 ### Run an agent
 
 ```sh
@@ -181,8 +172,3 @@ pandra run github.com/acme/python-developer \
 ```
 
 There are more ways to share an agent, such as sharing a package archive, or sharing through OCI registries, but sharing through Git is the most straightforward way.
-
-
-## Next steps
-
-Continue learning about Pandra features in [Pandra at a glance](/glance), and go play with Pandra on your own!

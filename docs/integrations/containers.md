@@ -35,10 +35,10 @@ ENTRYPOINT ["pandra", "run", "--offline", "--harness", "claude-code", "/agent"]
 
 - `ghcr.io/pandra-io/pandra:0.1.0` is the official Pandra image, which holds only the binary, at `/pandra`. Choose a base image that has the runners your agent's MCP servers need (`npx`, `uvx`, `docker`, `node`, or `uv`), `git` if the project has Git sources or is built inside a repository, and `ca-certificates`, which the harness and MCP servers can need.
 - A package built from your own project needs no approval, so the Dockerfile has no `pandra agent trust` line.
-- `config.toml` is a configuration file you prepared with `pandra config` commands, such as the one in [Review every pull request in CI](../examples/review-pull-requests-in-ci.md). The image runs the project at `/agent`, so its agent settings go in `[agents."/agent"]`. To build the configuration in the image instead, see [configure in the Dockerfile](#configure-in-the-dockerfile).
+- `config.toml` is a configuration file you prepared with `pandra config` commands, such as the one in [Review every pull request in CI](../guides/review-pull-requests-in-ci.md). The image runs the project at `/agent`, so its agent settings go in `[agents."/agent"]`. To build the configuration in the image instead, see [configure in the Dockerfile](#configure-in-the-dockerfile).
 - A project that pins no sources has no `pandra.lock`: leave it out of the first `COPY`.
 
-[Run your own agent in a container](../examples/your-agent-in-a-container.md) builds a simpler image of your own agent step by step, with one `pandra sync` and no configuration file.
+[Run your own agent in a container](../guides/your-agent-in-a-container.md) builds a simpler image of your own agent step by step, with one `pandra sync` and no configuration file.
 
 ### Configure in the Dockerfile
 
@@ -96,4 +96,4 @@ docker run --rm -v "$PWD:/work" -e ANTHROPIC_API_KEY \
     --prompt "Review the code in this repository." --json
 ```
 
-`PANDRA_SECRET_GITHUB_TOKEN` supplies the value of the logical secret `github-token` and takes precedence over its source, so the image's configuration can name the same logical secrets as your laptop's without a password manager in the container ([supplying a value without its store](../secrets/using.md#supplying-a-value-without-its-store)). `--offline` stops only Pandra's own fetches: the harness and MCP servers still use the network. [Run a published agent with an MCP server in a container](../examples/agent-in-a-container.md) builds such an image step by step.
+`PANDRA_SECRET_GITHUB_TOKEN` supplies the value of the logical secret `github-token` and takes precedence over its source, so the image's configuration can name the same logical secrets as your laptop's without a password manager in the container ([supplying a value without its store](../secrets/using.md#supplying-a-value-without-its-store)). `--offline` stops only Pandra's own fetches: the harness and MCP servers still use the network. [Run a published agent with an MCP server in a container](../guides/agent-in-a-container.md) builds such an image step by step.

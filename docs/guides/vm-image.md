@@ -1,6 +1,6 @@
 # Run an agent in a VM with your own image
 
-::: warning The microVM backend, which this recipe uses, is [experimental](../reference/experimental.md).
+::: warning The microVM backend, which this guide uses, is [experimental](../reference/experimental.md).
 :::
 
 Build an image with your project's tools on your Mac, and run an agent in a [microVM](../run/vm.md) that boots it, without pushing the image to a remote registry. You end with the image in a registry on your Mac and the reviewer agent running on it. You need Docker and a Mac that runs VMs ([supported platforms](../run/vm.md#supported-platforms)).

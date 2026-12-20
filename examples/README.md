@@ -50,7 +50,7 @@ pandra run github.com/pandra-io/pandra/examples/hello-world --harness claude-cod
 
 ## python-developer
 
-The agent that [Build Agents](../docs/quickstart.md#build-agents) in the Quickstart builds, with its instructions written: the `modern-python` skill of trailofbits, the skills of the ponytail and superpowers plugins, and GitHub's MCP server, pinned in `pandra.lock`. GitHub's server connects only once you give it a token, as [Agent configuration](../docs/glance.md#agent-configuration) shows.
+The agent that [Build Agents](../docs/quickstart.md#build-agents) in the Quickstart builds, with its instructions written: the `modern-python` skill of trailofbits, the skills of the ponytail and superpowers plugins, and GitHub's MCP server, pinned in `pandra.lock`. GitHub's server connects only once you give it a token, as [Agent configuration](../docs/features.md#agent-configuration) shows.
 
 Run it in the project to change, with the task as the prompt:
 
@@ -113,7 +113,7 @@ To give the agent a token:
 1. At [app.notion.com/developers/connections](https://app.notion.com/developers/connections), on the **Developer connections** tab, select **New connection**, name it, choose **API token** as the **Authentication method**, and select **Create connection**. Only a workspace owner can create one.
 2. On the connection's **Configuration** tab, check only **Read content** among the content capabilities, so the token cannot change a page, and set the user capabilities to **No user information**.
 3. On its **Content access** tab, select **Edit access** and add your spec pages, or add the connection from a page's **•••** menu, under **Connections**, **+ Add connection**. Access to a page covers its child pages. The agent reads only these pages, and a page you leave out causes no error: the agent does not find it.
-4. Copy the **API token** from the **Configuration** tab. It starts with `ntn_`. Give it to the server's input `token`, as [Give an MCP server a token](../docs/examples/mcp-server-token.md) does with the keychain. A token from the **Personal access tokens** tab does not replace it, because that token reads everything you can read and has no read-only choice.
+4. Copy the **API token** from the **Configuration** tab. It starts with `ntn_`. Give it to the server's input `token`, as [Give an MCP server a token](../docs/guides/mcp-server-token.md) does with the keychain. A token from the **Personal access tokens** tab does not replace it, because that token reads everything you can read and has no read-only choice.
 
 Before the first run, check that your `npx` starts the server. The command prints the server's options:
 
@@ -157,7 +157,7 @@ pandra run github.com/pandra-io/pandra/examples/changelog --harness claude-code 
 
 ## my-reviewer
 
-The finished agent of [Build on another agent and change part of it](../docs/examples/override-a-base-agent.md): reviewer with one house rule, "Flag every SQL query built with string formatting.", and without its `context7` MCP server. Its `pandra.toml` names reviewer as its [base](../docs/build/base.md) and leaves the server out, and its `instructions.md` holds the rule, which follows reviewer's instructions:
+The finished agent of [Build on another agent and change part of it](../docs/guides/override-a-base-agent.md): reviewer with one house rule, "Flag every SQL query built with string formatting.", and without its `context7` MCP server. Its `pandra.toml` names reviewer as its [base](../docs/build/base.md) and leaves the server out, and its `instructions.md` holds the rule, which follows reviewer's instructions:
 
 ```toml
 # pandra.toml (excerpt)

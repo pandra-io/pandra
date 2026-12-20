@@ -96,7 +96,7 @@ const guide: DefaultTheme.SidebarItem[] = [
     { text: 'Overview', link: '/overview' },
     { text: 'Installation', link: '/installation' },
     { text: 'Quickstart', link: '/quickstart' },
-    { text: 'Pandra at a glance', link: '/glance' },
+    { text: 'Features', link: '/features' },
   ] },
   section('Build', 'package', [
     ['Build an agent', '/build/'],
@@ -176,46 +176,41 @@ const docsPaths = guide.flatMap((g) => g.items!.map((i) => i.link!))
 const docsSidebar = Object.fromEntries(docsPaths.map((l) => [l, guide]))
 const docsActive = '^(' + docsPaths.join('|') + ')'
 
-// An Examples group carries the icon of the Docs group that covers the same
+// A Guides group carries the icon of the Docs group that covers the same
 // part, where one does; the others have icons of their own. Unlike the Docs
-// groups, the Examples groups are never collapsed.
-const examples: DefaultTheme.SidebarItem[] = [
-  { text: group('book-open-text', 'Examples'), items: [{ text: 'Overview', link: '/examples/' }] },
-  // Recipes first: they are the short tasks a reader looks for after the quickstart.
-  { text: group('package', 'Recipes: build'), items: [
-    { text: 'From a Claude Code setup', link: '/examples/claude-code-setup-to-agent' },
-    { text: 'Add and update a skill', link: '/examples/update-a-skill' },
-    { text: 'Skills from a plugin', link: '/examples/skills-from-a-plugin' },
-    { text: 'Build on another agent', link: '/examples/override-a-base-agent' },
+// groups, the Guides groups are never collapsed.
+const guides: DefaultTheme.SidebarItem[] = [
+  { text: group('book-open-text', 'Guides'), items: [{ text: 'Overview', link: '/guides/' }] },
+  { text: group('package', 'Build an agent'), items: [
+    { text: 'From a Claude Code setup', link: '/guides/claude-code-setup-to-agent' },
+    { text: 'Add and update a skill', link: '/guides/update-a-skill' },
+    { text: 'Skills from a plugin', link: '/guides/skills-from-a-plugin' },
+    { text: 'Build on another agent', link: '/guides/override-a-base-agent' },
   ] },
-  { text: group('play', 'Recipes: run'), items: [
-    { text: 'Give a server a token', link: '/examples/mcp-server-token' },
-    { text: 'Run from a script', link: '/examples/run-from-a-script' },
-    { text: 'Continue a conversation', link: '/examples/continue-a-conversation' },
-    { text: experimental('Your own image in a VM'), link: '/examples/vm-image' },
+  { text: group('play', 'Run an agent'), items: [
+    { text: 'Try a published agent', link: '/guides/try-an-agent-from-github' },
+    { text: 'Give a server a token', link: '/guides/mcp-server-token' },
+    { text: 'Run from a script', link: '/guides/run-from-a-script' },
+    { text: 'Continue a conversation', link: '/guides/continue-a-conversation' },
+    { text: experimental('Your own image in a VM'), link: '/guides/vm-image' },
   ] },
-  { text: group('cpu', 'Recipes: harness'), items: [
-    { text: 'Give an API key', link: '/examples/harness-api-key' },
-    { text: 'Pin the version', link: '/examples/pin-a-harness' },
+  { text: group('cpu', 'Set up the harness'), items: [
+    { text: 'Give an API key', link: '/guides/harness-api-key' },
+    { text: 'Pin the version', link: '/guides/pin-a-harness' },
+    { text: 'Switch harnesses', link: '/guides/one-agent-on-two-harnesses' },
   ] },
-  { text: group('share-network', 'Recipes: share and maintain'), items: [
-    { text: 'Share on GitHub', link: '/examples/share-on-github' },
-    { text: 'Publish to ghcr.io', link: '/examples/publish-to-ghcr' },
-    { text: 'Get a new version', link: '/examples/update-an-agent' },
-    { text: 'Remove what you do not use', link: '/examples/remove-unused' },
-  ] },
-  { text: group('users-three', 'Teams and sharing'), items: [
-    { text: 'Share one agent with your team', link: '/examples/share-a-team-agent' },
-    { text: experimental("Pin a repository's agents"), link: '/examples/pin-repository-agents' },
-  ] },
-  { text: group('flask', 'Trying agents'), items: [
-    { text: 'Try a published agent', link: '/examples/try-an-agent-from-github' },
-    { text: 'Switch harnesses', link: '/examples/one-agent-on-two-harnesses' },
+  { text: group('share-network', 'Share and maintain agents'), items: [
+    { text: 'Share on GitHub', link: '/guides/share-on-github' },
+    { text: 'Publish to ghcr.io', link: '/guides/publish-to-ghcr' },
+    { text: 'Get a new version', link: '/guides/update-an-agent' },
+    { text: 'Remove what you do not use', link: '/guides/remove-unused' },
+    { text: 'Share one agent with your team', link: '/guides/share-a-team-agent' },
+    { text: experimental("Pin a repository's agents"), link: '/guides/pin-repository-agents' },
   ] },
   { text: group('cloud-arrow-up', 'CI and production'), items: [
-    { text: 'Your agent in a container', link: '/examples/your-agent-in-a-container' },
-    { text: 'Published agent in a container', link: '/examples/agent-in-a-container' },
-    { text: 'Review pull requests in CI', link: '/examples/review-pull-requests-in-ci' },
+    { text: 'Your agent in a container', link: '/guides/your-agent-in-a-container' },
+    { text: 'Published agent in a container', link: '/guides/agent-in-a-container' },
+    { text: 'Review pull requests in CI', link: '/guides/review-pull-requests-in-ci' },
   ] },
 ]
 
@@ -577,7 +572,7 @@ export default defineConfig({
         // and design documents are an outline, not an order to follow.
         const rel = (state.env.relativePath as string | undefined) ?? ''
         const quickstart = rel === 'quickstart.md'
-        if (!rel.startsWith('examples/') && !quickstart) return
+        if (!rel.startsWith('guides/') && !quickstart) return
         const out: typeof state.tokens = []
         let inSteps = false
         let inStep = false
@@ -721,7 +716,7 @@ export default defineConfig({
     siteTitle: false,
     nav: [
       { text: 'Docs', link: '/overview', activeMatch: docsActive },
-      { text: 'Examples', link: '/examples/', activeMatch: '^/examples/' },
+      { text: 'Guides', link: '/guides/', activeMatch: '^/guides/' },
       { text: 'Reference', activeMatch: '^/(reference/|glossary|manifesto|design-principles)', items: [
         { items: [
           { text: 'Command line', link: '/reference/cli' },
@@ -750,7 +745,7 @@ export default defineConfig({
     ],
     sidebar: {
       ...docsSidebar,
-      '/examples/': examples,
+      '/guides/': guides,
       '/manifesto': reference,
       '/design-principles': reference,
       '/reference/': reference,
