@@ -7,27 +7,37 @@
 
 **Declarative, portable, and reproducible AI agents.**
 
-Pandra (pronounced "PAN-druh") makes it easy to build your own AI agents on the coding agent (harness) you already use, such as Claude Code or Codex, with no agent SDK. An agent is one file, `pandra.toml`, that holds the instructions you would write in `AGENTS.md`, along with its skills, MCP servers, and hooks. Pandra runs each agent with your login, in a configuration of its own that leaves your personal setup untouched. Push the file to Git, and anyone can run the same agent with one command, on the harness they prefer.
+Your coding agent setup has become a dumping ground for skills, rules, MCP servers, and hooks accumulated over time. <!-- hook, emotion -->
+This baggage fills your agent's context window, degrades its performance and wastes your token budget. <!-- problem, FOMO -->
+With Pandra you regain control over your agent by organizing its configuration as lean, purposeful agent packages. <!-- premise, confidence -->
 
-To run the code reviewer in this repository on the changes in your project:
+Agent packages are defined in a *declarative* file which is locked to ensure *reproducibility*, and is *portable* across any coding agent. <!-- the 3 pillars -->
+Pandra runs agents separately from your personal configuration, from repository configuration, and from other agents' configurations. <!-- FAQ -->
+Organize and optimize your coding agent, share agents with your team, and build systems of agents with Pandra. <!-- use cases, inspiration -->
+
+![68% initial token savings in case study [1]. 33.9% to 50.5% pass rate [2].](docs/public/infographic.svg)
+
+Running a packaged agent is just one command with no additional setup:
 
 ```sh
 pandra run github.com/pandra-io/pandra/examples/reviewer
 ```
 
-**[Documentation](https://pandra.io/overview)** · [Installation](https://pandra.io/installation) · [Guides](https://pandra.io/guides/) · [Why Pandra](https://pandra.io/manifesto)
+**[Documentation](https://pandra.io/overview)** · [Installation](https://pandra.io/installation) · [Guides](https://pandra.io/guides/)
 
 <a href="https://pandra.io/quickstart"><img src="https://media.pandra.io/out/demo-readme.gif?v=fc13a8391860dd23" alt="A terminal session. bat shows the reviewer agent's pandra.toml, and pandra run . asks which of the installed harnesses to use and starts the agent on Claude Code, the one picked and kept as the default. After git push, a teammate runs pandra run github.com/acme/reviewer --harness codex, approves the agent, and Codex's /mcp lists its MCP server."></a>
 
 ## Why Pandra
 
-- **Same setup, consistent results**: the same harness and model still give different results when people's setups differ. Everyone who runs a Pandra agent gets the same setup, with none of their own mixed in.
-- **Less context, better results**: a setup with every `AGENTS.md`, skill, and MCP server loads them all into every task, and context a task does not need can make its results worse ([OpenAI](https://openai.com/index/harness-engineering/), [Anthropic](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)). An agent for each purpose loads only what that purpose needs.
-- **From laptop to production**: an agent builds into one package that runs the same on your laptop, in CI, and in a container, with the same instructions, skills, MCP servers, and hooks, at the same versions.
+- **Organize agents**: One configuration file with every possible feature and tweak your agent ever needed is impossible to track and maintain. Splitting the bloated file into smaller portions around clear use cases is the only way to get hold of it.
+- **Optimize agents**: The same configuration for every use case means loading everything always, while you already know that in most cases it is mostly irrelevant. Lean agents mean lean context which helps the model stay focused, consistent and efficient.
+- **Share agents**: Create alignment across your team. Distribute agent packages that team members can use with their own coding agent, IDE, and toolchain. Distribution isn't enforced. The user is always in control.
+- **Switch and mix agents**: Implement with Claude and review with Codex, or implement with Codex and review with Claude. Switch the underlying harness and model instantly while retaining the agent's definition and behavior.
+- **From dev to production**: One tool for the entire agent lifecycle - on your laptop, in CI, and as a container in production.
 
 ## An agent is one file
 
-This `pandra.toml` is a whole agent: a code reviewer with its own instructions, a skill from GitHub, and an MCP server from the [MCP Registry](https://registry.modelcontextprotocol.io):
+This `pandra.toml` is a whole agent: a code reviewer with its own instructions, a skill from GitHub, and an MCP server from the Official MCP Registry:
 
 ```toml
 name = "reviewer"
@@ -99,3 +109,9 @@ Pandra is developed by its own agents, with Pandra. [CONTRIBUTING.md](CONTRIBUTI
 ## License
 
 [Apache-2.0](LICENSE)
+
+---
+
+[1] [Claude Code startup context measurements for headless workers](https://github.com/anthropics/claude-code/issues/116495)
+
+[2] [SkillsBench, version 4](https://arxiv.org/abs/2602.12670v4)

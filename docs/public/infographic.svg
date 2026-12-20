@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1016" height="222" viewBox="0 0 1016 222" role="img" aria-labelledby="title desc">
+  <title id="title">Claude Code startup context and SkillsBench pass rates</title>
+  <desc id="desc">A team using Claude Code reported 45,000 tokens with default settings and 14,200 with restricted tools, a 68% reduction. In a separate study, SkillsBench reported average pass rates of 33.9% without skills and 50.5% with task-specific skills.</desc>
+  <rect width="1016" height="222" rx="14" fill="#1b2733"/>
+  <path stroke="#425969" d="M508 20V202"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#f1f7fa" font-size="17">
+    <g transform="translate(28 0)">
+      <text y="31" font-size="20" font-weight="bold">Context size <tspan fill="#c3d4df" font-size="16" font-weight="normal">(lower is better)</tspan></text>
+      <text y="74" fill="#6ee7cb" font-weight="bold" font-size="40">68%<tspan dx="10" font-size="18">initial token savings</tspan></text>
+      <text y="105">Default setup</text>
+      <text x="452" y="105" text-anchor="end" font-weight="bold">45,000</text>
+      <rect y="114" width="452" height="12" rx="4" fill="#a0bac9"/>
+      <text y="153">Custom agent</text>
+      <text x="452" y="153" text-anchor="end" font-weight="bold" fill="#6ee7cb">14,200</text>
+      <rect y="162" width="452" height="12" rx="4" fill="#324654"/>
+      <rect y="162" width="142.63" height="12" rx="4" fill="#6ee7cb"/>
+      <text x="452" y="202" text-anchor="end" font-size="14" fill="#b7d6df">case study [1]</text>
+    </g>
+    <g transform="translate(536 0)">
+      <text y="31" font-size="20" font-weight="bold">Average pass rate <tspan fill="#c3d4df" font-size="16" font-weight="normal">(higher is better)</tspan></text>
+      <text y="74" fill="#6ee7cb" font-weight="bold" font-size="40">+16.6<tspan dx="10" font-size="18">percentage points</tspan></text>
+      <text y="105">Without skills</text>
+      <text x="452" y="105" text-anchor="end" font-weight="bold">33.9%</text>
+      <rect y="114" width="452" height="12" rx="4" fill="#324654"/>
+      <rect y="114" width="153.23" height="12" rx="4" fill="#a0bac9"/>
+      <text y="153">With task-specific skills</text>
+      <text x="452" y="153" text-anchor="end" font-weight="bold" fill="#6ee7cb">50.5%</text>
+      <rect y="162" width="452" height="12" rx="4" fill="#324654"/>
+      <rect y="162" width="228.26" height="12" rx="4" fill="#6ee7cb"/>
+      <text x="452" y="202" text-anchor="end" font-size="14" fill="#b7d6df">SkillsBench [2]</text>
+    </g>
+  </g>
+</svg>
